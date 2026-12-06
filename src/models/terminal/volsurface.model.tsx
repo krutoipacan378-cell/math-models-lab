@@ -52,6 +52,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
   const atmOpt = blackScholes(p.S, p.S, p.r, atm1y, 1, p.type as OptType)
   return (
     <>
+      <div className="rounded-[6px] border border-dashed border-line px-4 py-2 text-[12px] text-fg-2"><b>Модельные данные:</b> поверхность строится по параметрам модели (уровень, наклон, кривизна) из панели слева — это учебная модель, а не рыночные котировки опционов.</div>
       <StatsCard items={[
         { label: 'ATM IV · 1M', value: pct(impliedVol(p, 1, 1 / 12), 2), tone: 'accent' },
         { label: 'ATM IV · 1Y', value: pct(atm1y, 2), hint: `${p.type === 'call' ? 'колл' : 'пут'} ATM 1Y = ${fmt(atmOpt.price, 4)}` },
