@@ -1,0 +1,116 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", ui-monospace, monospace;
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f7f7f8;
+  --surface: #ffffff;
+  --surface-2: #f1f2f4;
+  --line: #e3e5e9;
+  --grid: #eef0f2;
+  --fg: #0c0f14;
+  --fg-2: #4a5160;
+  --fg-3: #878d98;
+  --accent: #3a5bdc;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(58, 91, 220, 0.10);
+  --good: #008a17;
+  --bad: #d03b3c;
+  --glow: transparent;
+  --surface-solid: #ffffff;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+.dark {
+  color-scheme: dark;
+  --bg: #08090b;
+  --surface: #0e0f12;
+  --surface-solid: #0e0f12;
+  --surface-2: #15171b;
+  --line: #1f2228;
+  --grid: #16181d;
+  --fg: #f2f3f5;
+  --fg-2: #9a9fa8;
+  --fg-3: #5d626b;
+  --accent: #6e8cff;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(110, 140, 255, 0.12);
+  --good: #3fb984;
+  --bad: #ef5b5b;
+  --glow: rgba(110, 140, 255, 0.06);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+}
+
+html, body, #root { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01", "ss03";
+  background-image: radial-gradient(1200px 500px at 70% -10%, var(--glow), transparent 70%);
+  background-attachment: fixed;
+}
+.font-display { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.035em; }
+.eyebrow { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; }
+.panel { background: var(--surface); }
+.glass { background: var(--surface); }
+.dark select option { background: #0e0f12; }
+.gold-rule { background: var(--line); height: 1px; }
+@keyframes tape { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+.tape { animation: tape 90s linear infinite; }
+.tape:hover { animation-play-state: paused; }
+@keyframes pulse-dot { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+.live-dot { animation: pulse-dot 2s ease-in-out infinite; }
+.lab-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track { height: 3px; background: var(--line); border-radius: 2px; }
+input[type="range"]::-moz-range-track { height: 3px; background: var(--line); border-radius: 2px; }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; margin-top: -5.5px;
+  background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent);
+}
+input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); }
+input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.katex { font-size: 1.05em; }
+.katex-display { margin: 0.4em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+/* recharts */
+.recharts-cartesian-axis-tick-value { font-family: var(--font-mono); font-size: 11px; }
+.recharts-tooltip-wrapper { outline: none; }
+.recharts-surface:focus { outline: none; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 2px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }

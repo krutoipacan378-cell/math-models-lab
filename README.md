@@ -1,0 +1,198 @@
+# Math Models Lab
+
+Песочница математических моделей в браузере: 36 интерактивных моделей в 8 категориях — **Терминал риск-аналитики** (3D-поверхность волатильности, риск портфеля в стиле Aladdin, анализ актива), Монте-Карло, финансы, динамические системы, цепи Маркова и очереди, статистика, теория игр, оптимизация. Вверху бежит лента реальных новостей: при открытии сайт около минуты сам собирает свежие заголовки по активам (GDELT, Hacker News). «Анализ актива» охватывает 24 актива: акции (NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta…), крипту (BTC, ETH, SOL, TON), золото и серебро. Сервер не нужен: всё считается в браузере, тяжёлые симуляции идут в Web Worker, настройки сохраняются в `localStorage`.
+
+Стек: Vite + React + TypeScript, Tailwind CSS, Recharts и `<canvas>`, KaTeX для формул, mathjs для пользовательских функций.
+
+## Как запустить
+
+Нужен [Node.js](https://nodejs.org) версии 20 или новее.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Откройте http://localhost:5173 в браузере.
+
+Другие команды:
+
+| Команда | Что делает |
+|---|---|
+| `npm run build` | Проверка типов и сборка в папку `dist/` (её можно выложить на любой статический хостинг) |
+| `npm run preview` | Локальный просмотр собранной версии |
+| `npm run typecheck` | Только проверка типов TypeScript |
+| `node scripts/smoke.mjs` | Смоук-тест: открывает каждую модель в Chrome без окна, жмёт «Запуск», печатает итоговые числа и ошибки консоли (нужен запущенный `npm run dev`) |
+| `node scripts/check-presets.mjs <id>` | То же для всех пресетов одной модели, например `node scripts/check-presets.mjs pi` |
+
+Скрипты проверки используют установленный Google Chrome. Путь меняется переменной окружения `CHROME`.
+
+## Что внутри
+
+```
+src/
+  models/            модели: по папке на категорию
+    types.ts         единый интерфейс модели (ModelDef)
+    categories.ts    список категорий и их цвета
+    registry.ts      автоматически собирает все *.model.tsx
+    terminal/  montecarlo/  finance/  dynamics/  markov/  stats/  games/  optimization/
+  worker/worker.ts   Web Worker: автоматически подхватывает все *.compute.ts
+  components/        общие компоненты: ParamPanel, RunControls, PlaybackBar,
+                     StatsCard, ConvergenceChart, LineChartBox, Histogram,
+                     PhasePortrait, CanvasPlot, StateGraph, FormulaBlock…
+  hooks/             useSim / useTask (связь с воркером), usePlayback, useCanvas, useTheme
+  lib/               утилиты: rng (seed-генератор mulberry32), ode (RK4),
+                     linalg (матрицы, Холецкий, собственные векторы),
+                     stats (среднее, квантили, ДИ, распределения), contour, format, csv
+```
+
+Каждая модель — один файл `<имя>.model.tsx` (параметры, пресеты, объяснение, интерфейс). Если модели нужны тяжёлые вычисления, рядом лежит `<имя>.compute.ts`: этот код выполняется в Web Worker, и интерфейс не подвисает.
+
+Три типа моделей:
+
+- **стохастическая**: кнопки Запуск / Пауза / Сброс, число итераций, seed, живое обновление, оценка с 95% ДИ, график сходимости;
+- **динамическая**: анимация Play / Pause, ползунки сразу пересчитывают модель;
+- **аналитическая**: ввод данных и мгновенный результат с пошаговым объяснением.
+
+## Как добавить новую модель
+
+Ничего регистрировать вручную не нужно: достаточно положить файл `*.model.tsx` в любую папку внутри `src/models/`. Модель сама появится в боковом меню, на главной и в поиске.
+
+### Пример: стохастическая модель «Сумма двух кубиков»
+
+**1. Вычисления в воркере** — `src/models/montecarlo/dice.compute.ts`:
+
+```ts
+import { makeRng, type RNG } from '../../lib/rng'
+import { ConvLog } from '../../lib/mc'
+import { Welford } from '../../lib/stats'
+import type { SimDef } from '../../worker/protocol'
+
+type Args = { target: number; seed: number }
+type S = { a: Args; rng: RNG; n: number; hit: Welford; log: ConvLog }
+
+// Ключ 'dice' — имя симуляции; воркер находит его автоматически.
+export const sims: Record<string, SimDef<Args, S>> = {
+  dice: {
+    init: (a) => ({ a, rng: makeRng(a.seed), n: 0, hit: new Welford(), log: new ConvLog() }),
+    done: (s) => s.n,                       // сколько итераций уже сделано
+    step(s, k) {                            // сделать ещё k итераций
+      for (let i = 0; i < k; i++) {
+        const sum = 1 + s.rng.int(6) + 1 + s.rng.int(6)
+        s.hit.push(sum === s.a.target ? 1 : 0)
+        s.n++
+        if (s.log.due(s.n)) s.log.push(s.n, s.hit.mean, s.hit.ci95)
+      }
+    },
+    snapshot: (s) => ({ p: s.hit.mean, half: s.hit.ci95, history: s.log.history }), // что увидит интерфейс
+  },
+}
+```
+
+**2. Описание и интерфейс** — `src/models/montecarlo/dice.model.tsx`:
+
+```tsx
+import { defineModel, type ViewProps } from '../types'
+import { useSim } from '../../hooks/useWorker'
+import { RunControls } from '../../components/RunControls'
+import { Panel, StatsCard } from '../../components/ui'
+import { ConvergenceChart } from '../../components/charts'
+import { pct } from '../../lib/format'
+
+type P = { target: number; iterations: number; seed: number }
+
+function View({ params: p }: ViewProps<P>) {
+  // 'dice' — имя из dice.compute.ts; при смене параметров симуляция сбрасывается сама
+  const sim = useSim('dice', { target: p.target, seed: p.seed }, p.iterations, () => {})
+  const s = sim.snap
+  const exact = (6 - Math.abs(p.target - 7)) / 36
+  return (
+    <>
+      <Panel><RunControls sim={sim} /></Panel>
+      <StatsCard items={[
+        { label: 'Монте-Карло', value: s ? pct(s.p) : '—', hint: s ? `± ${pct(s.half)}` : undefined, tone: 'accent' },
+        { label: 'Точно', value: pct(exact), hint: `${6 - Math.abs(p.target - 7)} / 36` },
+      ]} />
+      <Panel title="Сходимость">
+        <ConvergenceChart history={s?.history ?? []} exact={exact} label="P(сумма)" />
+      </Panel>
+    </>
+  )
+}
+
+export const model = defineModel<P>({
+  id: 'dice',                    // уникальный id, станет адресом #/m/dice
+  name: 'Сумма двух кубиков',
+  category: 'montecarlo',        // terminal | montecarlo | finance | dynamics | markov | stats | games | optimization
+  type: 'stochastic',            // stochastic | dynamic | analytic
+  order: 10,                     // место внутри категории
+  summary: 'Вероятность выбросить заданную сумму на двух кубиках.',
+  View,                          // не забудьте: без View модель не откроется
+  paramsSchema: [
+    { key: 'target', label: 'Сумма', kind: 'number', min: 2, max: 12, step: 1, default: 7 },
+    { key: 'iterations', label: 'Бросков', kind: 'number', min: 1000, max: 1000000, step: 1000, default: 100000, log: true },
+    { key: 'seed', label: 'Seed', kind: 'number', min: 1, max: 9999, step: 1, default: 1 },
+  ],
+  presets: [
+    { name: 'Семёрка', params: { target: 7 }, note: 'Самая частая сумма: 6/36' },
+    { name: 'Дубль шестёрок', params: { target: 12 } },
+  ],
+  explanation: {
+    what: 'Бросаем два кубика и считаем, как часто выпадает сумма $s$.',
+    formulas: [{ tex: 'P(s) = \\frac{6 - |s - 7|}{36}' }],
+    watch: 'Оценка сходится к точному значению со скоростью $1/\\sqrt n$.',
+    applications: 'Настольные игры, азартные игры, введение в теорию вероятностей.',
+  },
+})
+```
+
+Сохраните оба файла — при запущенном `npm run dev` модель сразу появится в разделе «Монте-Карло».
+
+### Поля модели
+
+| Поле | Назначение |
+|---|---|
+| `id`, `name`, `summary` | адрес, заголовок и описание для карточки |
+| `category`, `type`, `order` | категория, тип и порядок в меню |
+| `paramsSchema` | параметры: `number` (ползунок и поле; `log: true` для логарифмической шкалы), `select`, `boolean`, `text` (`multiline: true` — многострочный). `showIf` — показывать по условию, `hidden` — параметр редактируется внутри интерфейса модели |
+| `presets` | 2–3 готовых набора параметров |
+| `explanation` | блок «Объяснение»: `what`, `formulas`, `watch`, `applications`. В тексте работают `$формула$` и `**жирный**` |
+| `View` | React-компонент с графиками; получает `params`, `setParam`, `setParams` |
+| `preview` | необязательно: мини-картинка для карточки на главной (рисование на canvas) |
+
+### Полезные строительные блоки
+
+- **Стохастика**: `useSim(имя, аргументы, итерации, onSnap)` + `RunControls` + `ConvergenceChart`; в `*.compute.ts` — `makeRng(seed)`, `Welford` (среднее и ДИ), `ConvLog` (история для графика сходимости), `histogram`.
+- **Динамика**: `rk4(f, y0, t0, t1, h)` из `lib/ode`, `usePlayback(n)` + `PlaybackBar` для анимации, `LineChartBox`, `PhasePortrait`.
+- **Аналитика**: `Steps` для пошагового решения, `Tex` и `FormulaBlock` для формул, `tryCompile(expr, ['x'])` для пользовательских функций.
+- **Разовая тяжёлая задача** (не симуляция): экспортируйте `tasks = { 'имя': (args) => результат }` из `*.compute.ts` и вызывайте `useTask('имя', args)` во `View`.
+- **Таблицы и экспорт**: `StatsCard` для ключевых чисел, `CsvButton` для кнопки «Копировать CSV».
+- **3D-поверхность**: `Surface3D` (xs, ys, z[j][i]) — вращение мышью, масштаб колесом, значение при наведении.
+- **Свой график на canvas**: `CanvasPlot` уже рисует оси и сетку; цвета темы берутся из `pal` (`pal.s[0]`…`pal.s[7]` — цвета серий).
+
+После добавления модели проверьте её:
+
+```powershell
+npm run typecheck
+```
+
+```powershell
+node scripts/smoke.mjs dice
+```
+
+## Проверенные эталонные ответы
+
+| Модель | Ожидание | Получено |
+|---|---|---|
+| Оценка π (100 000 точек) | 3.1416 | 3.138 (π внутри 95% ДИ) |
+| Парадокс Монти Холла, менять дверь | 2/3 | 66.80% |
+| Опцион колл: S=100, K=100, r=5%, σ=20%, T=1 | Блэк–Шоулз 10.4506 | МК 10.488 ± 0.065 |
+| Логистическое отображение, первая бифуркация | r = 3 | 2.99999 |
+| Камень-ножницы-бумага, равновесие Нэша | (1/3, 1/3, 1/3) | (1/3, 1/3, 1/3) |
+| M/M/1, λ = 0.8, μ = 1 | L = 4 | 4.022 (симуляция) |
+| Аукционы, n = 3 | доход 0.5 в обоих форматах | 0.5002 / 0.4995 |
+| Отжиг, 40 городов на окружности | 2.82453 | 2.82453 |
+| Метод Ньютона, √2 | порядок сходимости 2 | 1.999 |
