@@ -3,7 +3,7 @@ import { CMAPS, cmap, cmapGradient, type CmapName } from '../lib/colormaps'
 import { InfoButton } from './Info'
 import { D } from '../details/common'
 
-const CMAP_DETAILS = D('Цвет 3D-поверхности по высоте z. «Как было» — прежняя синяя шкала; цветовые карты красят от минимума (синий) к максимуму (красный), как в матанализе.', 'Не число.', 'Не число.', 'Rainbow и Turbo — максимальный контраст; Viridis и Plasma — для дальтоников и печати; Coolwarm — для отклонений от середины.', 'Как физическая карта рельефа: низины синие, вершины красные.', '\text{цвет} = \mathrm{cmap}\Big(\frac{\hl{z} - z_{\min}}{z_{\max} - z_{\min}}\Big)')
+const CMAP_DETAILS = D('Цвет 3D-поверхности по высоте z. «Как было» — прежняя синяя шкала; цветовые карты красят от минимума (синий) к максимуму (красный), как в матанализе.', 'Не число.', 'Не число.', 'Rainbow и Turbo — максимальный контраст; Viridis и Plasma — для дальтоников и печати; Coolwarm — для отклонений от середины.', 'Как физическая карта рельефа: низины синие, вершины красные.', '\\text{цвет} = \\mathrm{cmap}\\Big(\\frac{\\hl{z} - z_{\\min}}{z_{\\max} - z_{\\min}}\\Big)')
 const CMAP_KEY = 'mml:surface-cmap'
 import { usePalette } from '../hooks/useTheme'
 import { niceTicks } from '../hooks/useCanvas'

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { REGISTRY, GROUP_LABEL, assetById, type AssetGroup } from '../../lib/assets'
 import { NEWS_TARGETS, ensureAssetNews, timeAgo, useNews } from '../../lib/news'
+import { NewsImpact } from '../../components/NewsImpact'
 import { defineModel, type ViewProps } from '../types'
 import { Surface3D } from '../../components/Surface3D'
 import { Button, CsvButton, Note, Panel, StatsCard } from '../../components/ui'
@@ -175,6 +176,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
         </Panel>
       )}
       <AssetNews id={p.profile} name={pr.name} />
+      <NewsImpact asset={p.profile} name={pr.name} kw={newsKw(p.profile, pr.name)} />
       <StatsCard items={[
         { label: 'Sharpe', value: fmt(M.sharpe, 3), tone: 'accent' },
         { label: 'Sortino', value: fmt(M.sortino, 3) },
@@ -255,6 +257,11 @@ function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) =>
     </div>
   )
 }
+
+/** Ключевые слова актива для проверки «актив в заголовке». */
+const escRe = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const newsKw = (id: string, name: string) => NEWS_TARGETS.find((t) => t.asset === id)?.kw
+  ?? new RegExp(`\\b(${[name.split(/[ (]/)[0], assetById(id)?.ticker.split(' ')[0] ?? ''].filter(Boolean).map(escRe).join('|')})\\b`, 'i')
 
 function AssetNews({ id, name }: { id: string; name: string }) {
   const news = useNews()

@@ -185,6 +185,90 @@ npm run typecheck
 node scripts/smoke.mjs dice
 ```
 
+## Новости: перевод и оценка влияния
+
+В «Анализе актива» под лентой новостей есть панель «Разбор новостей». Всё считается в браузере, без ключей и без сервера:
+
+- **Фильтр.** Техблоги, туториалы и Show HN скрываются под строкой «Скрыто: N нерелевантных».
+- **Нейросети.** В Web Worker (`src/lib/newsAI.worker.ts`) через transformers.js работают две модели:
+  - **FinBERT** (`Xenova/finbert`) — тональность 🟢/⚪/🔴;
+  - **opus-mt-en-ru** — перевод, с переключателем «Оригинал / Перевод».
+- **Загрузка.** Модели (~230 МБ) скачиваются один раз: на компьютере сразу, на телефоне по кнопке. Прогресс загрузки показан в панели.
+- **Кэш.** Результаты по каждой новости лежат в IndexedDB (база `mml-news`).
+- **Сила 1–10.** Считается по формуле:
+
+```
+сила = 1 + 9 · (уверенность модели × вес события × вес источника × [актив в заголовке ? 1 : 0.6]) ^ 0.75
+```
+
+### Как настроить веса
+
+Все веса собраны в одном файле: `src/lib/newsWeights.ts`.
+
+| Что | Где | Как менять |
+|---|---|---|
+| Типы событий | `EVENTS` | `re` — шаблон по английскому заголовку, `w` — вес от 0 до 1, `dir` — подсказка направления (−1, 0, +1), `label` — подпись. Из совпавших берётся событие с наибольшим весом. |
+| Новость без типа | `DEFAULT_EVENT` | вес «Общая новость» |
+| Источники | `SOURCES` | пары `['часть домена', вес]`; неизвестный домен получает `DEFAULT_SOURCE_WEIGHT` |
+| Актив не упомянут в заголовке | `NOT_IN_TITLE` | множитель, по умолчанию 0.6 |
+| Форма шкалы | `STRENGTH_GAMMA` | меньше 1 — слабые новости получают больше баллов |
+| Подсказка против «нейтрально» | `HINT_CONFIDENCE` | уверенность, если событие однозначное (взлом, банкротство), а FinBERT ответил «нейтрально» |
+| Что скрывать | `IRRELEVANT_TITLE`, `IRRELEVANT_SOURCE` | шаблоны заголовков и доменов |
+
+Кэш хранит только перевод и вероятности FinBERT. Сила пересчитывается из весов при каждом показе, поэтому новые веса действуют сразу, без повторной загрузки моделей.
+
+Проверка (`node scripts/_newstest.mjs` при запущенном `npm run dev`; в режиме разработки в консоли браузера есть `__mmlNewsTest`):
+
+| Заголовок | Итог |
+|---|---|
+| Nvidia delays quarterly earnings report | 🔴, сила 7+ |
+| Crypto exchange hacked, $230M stolen | 🔴, сила 7+ |
+| Why I think Bitcoin could double (medium.com) | сила 1–3 |
+
+## 3D-галерея: как добавить модель
+
+Категория `gallery` лежит в папке `src/models/gallery/`. Общие помощники — в `common.tsx`:
+
+- `GalleryLayout` — раскладка «сцена + формула + показатели + шкала цветов»;
+- `QUALITY`, `CMAP`, `WIRE` — стандартные параметры (качество, цветовая карта, сетка);
+- `num(...)` — числовой параметр сразу со справкой «Подробнее»;
+- `parametric(f, nu, nv, uRange, vRange, scalar, cmap)` — параметрическая поверхность с раскраской;
+- `surface`, `glowLine`, `fit`, `colorize`, `cm01`, `q3(quality, low, med, high)`.
+
+Сцена — `src/components/Scene3D.tsx`. Перетаскивание вращает, колесо масштабирует, сцена сама вращается, пока её не тронули. Функция `build(root, ctx)` наполняет группу `root` объектами three.js. Если она вернёт `tick(t, dt)`, это будет анимация на каждый кадр.
+
+Минимальная модель — файл `src/models/gallery/torus.model.tsx`:
+
+```tsx
+import { defineModel, type ViewProps } from '../types'
+import { Scene3D } from '../../components/Scene3D'
+import { CMAP, GalleryLayout, QUALITY, WIRE, cmOf, fit, num, parametric, q3, surface } from './common'
+
+type P = { R: number; quality: string; cmap: string; wire: boolean }
+function View({ params: p }: ViewProps<P>) {
+  const cm = cmOf(p.cmap), n = q3(p.quality, 40, 80, 160)
+  return (
+    <GalleryLayout
+      scene={<Scene3D deps={[p.R, p.quality, p.cmap, p.wire]} build={(root) => {
+        const g = parametric((u, v) => [(p.R + Math.cos(v)) * Math.cos(u), Math.sin(v), (p.R + Math.cos(v)) * Math.sin(u)],
+          n, n / 2, [0, 2 * Math.PI], [0, 2 * Math.PI], (u) => u, cm, [0, 2 * Math.PI])
+        const s = surface(g, p.wire); root.add(s); fit(s, 2)
+      }} />}
+      tex={'\\vec r = ((R + \\cos v)\\cos u,\\ \\sin v,\\ (R + \\cos v)\\sin u)'}
+      bar={{ name: cm, label: 'u', range: [0, 2 * Math.PI] }}
+    />
+  )
+}
+export const model = defineModel<P>({
+  id: 'torus', name: 'Тор', category: 'gallery', type: 'analytic', order: 50, View,
+  summary: 'Бублик.',
+  paramsSchema: [num('R', 'Радиус R', 1.2, 4, 0.1, 2, 'Что это', 'Если больше', 'Если меньше', 'Диапазон', 'Пример', '\\hl{R}'), QUALITY, CMAP, WIRE],
+  explanation: { what: '…', formulas: [], watch: '…', applications: '…' },
+})
+```
+
+Тяжёлые расчёты (сетки, marching cubes, выборки) выносите в задачу воркера в `gallery.compute.ts`, по образцу `'gallery.zeta'`, и вызывайте через `useTask('gallery.имя', args)`. Новая модель сама появится в меню. Выделение параметра в формуле: `\\hl{...}`.
+
 ## Проверенные эталонные ответы
 
 | Модель | Ожидание | Получено |
