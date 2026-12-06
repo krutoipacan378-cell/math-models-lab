@@ -7,8 +7,11 @@ import { CsvButton, Note, Panel, StatsCard } from '../../components/ui'
 import { CanvasPlot } from '../../components/CanvasCharts'
 import { Steps } from '../../components/Formula'
 import { fmt } from '../../lib/format'
+import { CMAPS, cmapCss, type CmapName } from '../../lib/colormaps'
+import { Colorbar } from '../../components/Colorbar'
+import { D } from '../../details/common'
 
-type P = { objective: string; sense: string; constraints: string; nonneg: boolean }
+type P = { objective: string; sense: string; constraints: string; nonneg: boolean; colorMode: string; cmap: string }
 /** a·x + b·y (op) c */
 export type Con = { a: number; b: number; c: number; op: '<=' | '>='; text: string }
 
@@ -86,6 +89,8 @@ function View({ params: p }: ViewProps<P>) {
   const xs = [0, ...finite.map((v) => v.x)], ys = [0, ...finite.map((v) => v.y)]
   let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
   const pad = Math.max(x1 - x0, y1 - y0, 1) * 0.2; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad
+  const colored = p.colorMode === 'map', cm = (CMAPS.some((c) => c.value === p.cmap) ? p.cmap : 'rainbow') as CmapName
+  const corners = [fval({ x: x0, y: y0 }), fval({ x: x1, y: y0 }), fval({ x: x0, y: y1 }), fval({ x: x1, y: y1 })], fr = [Math.min(...corners), Math.max(...corners)]
   const binding = sol.opt ? cons.filter((k) => Math.abs(k.a * sol.opt!.x + k.b * sol.opt!.y - k.c) < 1e-7 * (1 + Math.abs(k.c))).map((k) => k.text) : []
   return (
     <>
@@ -101,6 +106,16 @@ function View({ params: p }: ViewProps<P>) {
           <CanvasPlot view={{ x0, x1, y0, y1 }} height={440} square deps={[sol, step]} xLabel="x" yLabel="y"
             onPointer={(x, y) => [`(${fmt(x, 3)}, ${fmt(y, 3)})`, `цель = ${fmt(obj.a * x + obj.b * y + obj.c0, 4)}`, cons.every((k) => k.a * x + k.b * y <= k.c + 1e-9) ? 'допустимо' : 'вне области']}
             draw={(ctx, sc, pal) => {
+              if (colored) { // заливка плоскости цветом по значению целевой функции; вне допустимой области — бледнее
+                const N = 90, inside = (x: number, y: number) => cons.every((k) => k.a * x + k.b * y <= k.c + 1e-9)
+                for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+                  const x = x0 + ((i + 0.5) / N) * (x1 - x0), y = y0 + ((j + 0.5) / N) * (y1 - y0)
+                  ctx.globalAlpha = inside(x, y) ? 0.9 : 0.28; ctx.fillStyle = cmapCss(cm, (fval({ x, y }) - fr[0]) / (fr[1] - fr[0] || 1))
+                  const X0 = sc.sx(x0 + (i / N) * (x1 - x0)), X1 = sc.sx(x0 + ((i + 1) / N) * (x1 - x0)), Y0 = sc.sy(y0 + (j / N) * (y1 - y0)), Y1 = sc.sy(y0 + ((j + 1) / N) * (y1 - y0))
+                  ctx.fillRect(Math.min(X0, X1), Math.min(Y0, Y1), Math.abs(X1 - X0) + 0.6, Math.abs(Y1 - Y0) + 0.6)
+                }
+                ctx.globalAlpha = 1
+              }
               // ограничения
               cons.forEach((k, i) => {
                 ctx.strokeStyle = pal.s[(i + 2) % 8]; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.8; ctx.beginPath()
@@ -110,7 +125,7 @@ function View({ params: p }: ViewProps<P>) {
               })
               ctx.globalAlpha = 1
               // область
-              ctx.fillStyle = pal.s[0]; ctx.globalAlpha = 0.16; ctx.beginPath()
+              ctx.fillStyle = pal.s[0]; ctx.globalAlpha = colored ? 0 : 0.16; ctx.beginPath()
               sol.poly.forEach((v, i) => (i ? ctx.lineTo(sc.sx(v.x), sc.sy(v.y)) : ctx.moveTo(sc.sx(v.x), sc.sy(v.y)))); ctx.closePath(); ctx.fill()
               ctx.globalAlpha = 1; ctx.strokeStyle = pal.s[0]; ctx.lineWidth = 2; ctx.stroke()
               // линия уровня через текущую вершину + направление роста
@@ -130,6 +145,7 @@ function View({ params: p }: ViewProps<P>) {
               for (const v of sol.poly) { ctx.fillStyle = pal.surface; ctx.strokeStyle = pal.s[0]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(v.x), sc.sy(v.y), 4, 0, 7); ctx.fill(); ctx.stroke() }
               ctx.fillStyle = pal.s[1]; ctx.beginPath(); ctx.arc(sc.sx(at.x), sc.sy(at.y), 7, 0, 7); ctx.fill()
             }} />
+          {colored && <div className="mt-2"><Colorbar name={cm} label="цель" value={(t) => fr[0] + t * (fr[1] - fr[0])} fmt={(v) => fmt(v, 3)} /></div>}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-fg-2">
             {cons.map((k, i) => <span key={i} className="flex items-center gap-1.5"><span className="inline-block h-0.5 w-4" style={{ background: `var(--s${((i + 2) % 8) + 1})` }} />{k.text}</span>)}
             <span className="flex items-center gap-1.5"><span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-fg-2" />линия уровня цели</span>
@@ -163,6 +179,10 @@ export const model = defineModel<P>({
     { key: 'sense', label: 'Направление', kind: 'select', default: 'max', options: [{ value: 'max', label: 'максимизировать' }, { value: 'min', label: 'минимизировать' }] },
     { key: 'constraints', label: 'Ограничения (по одному в строке)', kind: 'text', multiline: true, default: 'x <= 4\n2y <= 12\n3x + 2y <= 18', hint: 'Знаки <= или >=, например «x + y >= 2»' },
     { key: 'nonneg', label: 'x ≥ 0, y ≥ 0', kind: 'boolean', default: true },
+    { key: 'colorMode', label: 'Раскраска', kind: 'select', default: 'classic', options: [{ value: 'classic', label: 'Как было' }, { value: 'map', label: 'Цветная заливка по целевой функции' }],
+      details: D('Прежний вид или заливка плоскости цветом по значению целевой функции: синий — минимум в окне, красный — максимум. Вне допустимой области цвет бледнее.', 'Не число.', 'Не число.', 'В заливке хорошо видно, что линии уровня — параллельные прямые, и оптимум лежит в самой «горячей» (или холодной) вершине.', 'Как карта цен участков: ищем самый дорогой участок внутри забора.', 'f(x, y) = c_1x + c_2y,\ \text{цвет} = \mathrm{cmap}\big(t(\hl{f})\big)') },
+    { key: 'cmap', label: 'Цветовая карта', kind: 'select', default: 'rainbow', options: CMAPS, showIf: (q) => q.colorMode === 'map',
+      details: D('Палитра заливки. Rainbow: синий (минимум) → зелёный → жёлтый → красный (максимум).', 'Не число.', 'Не число.', 'Viridis/Plasma — для дальтоников и печати; Coolwarm — расходящаяся палитра.', 'Как переключить стиль карты погоды.', '\text{цвет} = \hl{\mathrm{cmap}}(t)') },
   ],
   presets: [
     { name: 'Заводы Wyndor', params: { objective: '3x + 5y', sense: 'max', constraints: 'x <= 4\n2y <= 12\n3x + 2y <= 18', nonneg: true }, note: 'Классика из учебника Хиллера: оптимум (2, 6), прибыль 36' },

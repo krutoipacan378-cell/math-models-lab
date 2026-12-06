@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { CMAPS, cmap, cmapGradient, type CmapName } from '../lib/colormaps'
+import { InfoButton } from './Info'
+import { D } from '../details/common'
+
+const CMAP_DETAILS = D('Цвет 3D-поверхности по высоте z. «Как было» — прежняя синяя шкала; цветовые карты красят от минимума (синий) к максимуму (красный), как в матанализе.', 'Не число.', 'Не число.', 'Rainbow и Turbo — максимальный контраст; Viridis и Plasma — для дальтоников и печати; Coolwarm — для отклонений от середины.', 'Как физическая карта рельефа: низины синие, вершины красные.', '\text{цвет} = \mathrm{cmap}\Big(\frac{\hl{z} - z_{\min}}{z_{\max} - z_{\min}}\Big)')
+const CMAP_KEY = 'mml:surface-cmap'
 import { usePalette } from '../hooks/useTheme'
 import { niceTicks } from '../hooks/useCanvas'
 import { fmt } from '../lib/format'
@@ -29,6 +35,9 @@ function ramp(t: number) {
 /** Интерактивная 3D-поверхность на canvas: перетаскивание — вращение, колесо — масштаб, наведение — значение. */
 export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z', xFmt, yFmt, zFmt, height = 440, markers = [], paths = [], zDomain, initial }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
+  // выбор раскраски (по умолчанию — как было); запоминается для всех 3D-поверхностей
+  const [cm, setCm] = useState<'classic' | CmapName>(() => { const v = localStorage.getItem(CMAP_KEY); return v && CMAPS.some((c) => c.value === v) ? (v as CmapName) : 'classic' })
+  const pickCm = (v: string) => { setCm(v as 'classic' | CmapName); localStorage.setItem(CMAP_KEY, v) }
   const pal = usePalette()
   const [view, setView] = useState({ yaw: initial?.yaw ?? -0.75, pitch: initial?.pitch ?? 0.5, zoom: 1 })
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null)
@@ -122,7 +131,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       // освещение: нормаль из экранных градиентов
       const dzx = (z[j][i + 1] - z[j][i]) / (zmax - zmin) * (nX - 1) * 0.7, dzy = (z[j + 1][i] - z[j][i]) / (zmax - zmin) * (nY - 1) * 0.7
       const shade = 0.72 + 0.28 * (1 / Math.sqrt(1 + dzx * dzx + dzy * dzy))
-      const [r, g, bb] = ramp((zz - zmin) / (zmax - zmin))
+      const [r, g, bb] = cm === 'classic' ? ramp((zz - zmin) / (zmax - zmin)) : cmap(cm, (zz - zmin) / (zmax - zmin))
       ctx.fillStyle = `rgb(${r * shade | 0},${g * shade | 0},${bb * shade | 0})`
       ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.lineTo(c2.sx, c2.sy); ctx.lineTo(e.sx, e.sy); ctx.closePath(); ctx.fill()
       ctx.strokeStyle = 'rgba(255,255,255,' + (dense ? 0.04 : 0.09) + ')'; ctx.stroke()
@@ -143,7 +152,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       const p = V[hover.j * nX + hover.i]
       if (p && Number.isFinite(p.sy)) { ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(p.sx, p.sy, 4, 0, 7); ctx.fill() }
     }
-  }, [xs, ys, z, view, pal, zmin, zmax, markers, paths, hover, xLabel, yLabel, zLabel])
+  }, [xs, ys, z, view, pal, zmin, zmax, markers, paths, hover, xLabel, yLabel, zLabel, cm])
 
   const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top
@@ -169,10 +178,18 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
           <div className="text-fg-3">{zLabel}: <span className="text-accent">{fz(z[hover.j][hover.i])}</span></div>
         </div>
       )}
+      <div className="absolute left-2 top-2 flex items-center gap-1.5">
+        <select value={cm} onChange={(e) => pickCm(e.target.value)} aria-label="Раскраска 3D-поверхности" title="Раскраска поверхности"
+          className="num rounded-[3px] border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[10px] text-fg-2 outline-none hover:border-fg-3">
+          <option value="classic">Цвет: как было</option>
+          {CMAPS.map((c) => <option key={c.value} value={c.value}>Цвет: {c.label}</option>)}
+        </select>
+        <InfoButton title="Раскраска 3D-поверхности" d={CMAP_DETAILS} />
+      </div>
       <div className="num pointer-events-none absolute bottom-2 right-3 text-[9.5px] uppercase tracking-[0.14em] text-fg-3">drag — вращать · wheel — масштаб · auto-rotate</div>
       <div className="pointer-events-none absolute right-3 top-2 flex items-center gap-1.5 text-[9.5px] text-fg-3">
         <span className="num">{fz(zmin)}</span>
-        <span className="h-1.5 w-20 rounded-full" style={{ background: `linear-gradient(90deg, ${RAMP.map((c) => `rgb(${c.join(',')})`).join(',')})` }} />
+        <span className="h-1.5 w-20 rounded-full" style={{ background: cm === 'classic' ? `linear-gradient(90deg, ${RAMP.map((c) => `rgb(${c.join(',')})`).join(',')})` : cmapGradient(cm) }} />
         <span className="num">{fz(zmax)}</span>
       </div>
     </div>

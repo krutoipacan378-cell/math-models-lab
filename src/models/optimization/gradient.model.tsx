@@ -6,11 +6,14 @@ import { CsvButton, Legend, Note, Panel } from '../../components/ui'
 import { LineChartBox } from '../../components/charts'
 import { CanvasPlot } from '../../components/CanvasCharts'
 import { tryCompile } from '../../lib/userFn'
-import { drawContours, quantileLevels, sampleGrid } from '../../lib/contour'
+import { drawColorField, drawContours, fieldValueAt, quantileLevels, sampleGrid } from '../../lib/contour'
+import { CMAPS, cmapCss, type CmapName } from '../../lib/colormaps'
+import { Colorbar } from '../../components/Colorbar'
+import { D } from '../../details/common'
 import { makeRng } from '../../lib/rng'
 import { fmt } from '../../lib/format'
 
-type P = { fn: string; expr: string; x0: number; y0: number; lr: number; lrAdam: number; beta: number; noise: number; steps: number; seed: number; gd: boolean; sgd: boolean; mom: boolean; adam: boolean }
+type P = { fn: string; expr: string; x0: number; y0: number; lr: number; lrAdam: number; beta: number; noise: number; steps: number; seed: number; gd: boolean; sgd: boolean; mom: boolean; adam: boolean; colorMode: string; cmap: string; gradField: boolean; stepColor: boolean }
 type F2 = (x: number, y: number) => number
 type Fn = { f: F2; g?: (x: number, y: number) => [number, number]; view: { x0: number; x1: number; y0: number; y1: number }; minima: [number, number][]; tex: string }
 
@@ -81,8 +84,22 @@ function View({ params: p, setParams }: ViewProps<P>) {
     }
     return { rows, log: fmin !== null }
   }, [runs, n, fn])
+  // поле градиента: стрелки ∇f на сетке, цвет по |∇f| (логарифмическая шкала)
+  const field = useMemo(() => {
+    if (!fn || !p.gradField) return null
+    const h = 1e-5, g = fn.g ?? ((x: number, y: number): [number, number] => [(fn.f(x + h, y) - fn.f(x - h, y)) / (2 * h), (fn.f(x, y + h) - fn.f(x, y - h)) / (2 * h)])
+    const N = 19, v = fn.view, out: { x: number; y: number; gx: number; gy: number; m: number }[] = []
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = v.x0 + ((i + 0.5) / N) * (v.x1 - v.x0), y = v.y0 + ((j + 0.5) / N) * (v.y1 - v.y0), [gx, gy] = g(x, y), m = Math.hypot(gx, gy)
+      if (Number.isFinite(m)) out.push({ x, y, gx, gy, m })
+    }
+    const ms = out.map((a) => Math.log1p(a.m)), lo = Math.min(...ms), hi = Math.max(...ms)
+    return { pts: out, t: (m: number) => (Math.log1p(m) - lo) / (hi - lo || 1), val: (t: number) => Math.expm1(lo + t * (hi - lo)) }
+  }, [fn, p.gradField])
   if (!fn) return <Note tone="error">Ошибка в формуле: {error}</Note>
   const v = fn.view
+  const cm = (CMAPS.some((c) => c.value === p.cmap) ? p.cmap : 'rainbow') as CmapName
+  const colored = p.colorMode === 'map'
   return (
     <>
       <Panel><PlaybackBar pb={pb} n={n} label={`шаг ${k}`} /></Panel>
@@ -93,7 +110,17 @@ function View({ params: p, setParams }: ViewProps<P>) {
             onClick={(x, y) => setParams({ x0: +x.toFixed(2), y0: +y.toFixed(2) })}
             onPointer={(x, y) => [`x = ${fmt(x, 3)}, y = ${fmt(y, 3)}`, `f = ${fmt(fn.f(x, y), 4)}`]}
             draw={(ctx, sc, pal) => {
-              if (grid) drawContours(ctx, grid, sc, pal.s[0], pal.fg3, levels)
+              if (grid) { if (colored) drawColorField(ctx, grid, sc, (t) => cmapCss(cm, t), levels); else drawContours(ctx, grid, sc, pal.s[0], pal.fg3, levels) }
+              if (field) {
+                const L = Math.min(Math.abs(sc.sx(v.x1) - sc.sx(v.x0)), Math.abs(sc.sy(v.y1) - sc.sy(v.y0))) / 19 * 0.42
+                for (const a of field.pts) {
+                  const X = sc.sx(a.x), Y = sc.sy(a.y), ux = a.gx / (a.m || 1), uy = -a.gy / (a.m || 1)
+                  ctx.strokeStyle = ctx.fillStyle = cmapCss(colored ? 'viridis' : cm, field.t(a.m)); ctx.lineWidth = 1.4
+                  ctx.beginPath(); ctx.moveTo(X - ux * L, Y - uy * L); ctx.lineTo(X + ux * L, Y + uy * L); ctx.stroke()
+                  const ang = Math.atan2(uy, ux); ctx.beginPath(); ctx.moveTo(X + ux * L, Y + uy * L)
+                  ctx.lineTo(X + ux * L - 5 * Math.cos(ang - 0.45), Y + uy * L - 5 * Math.sin(ang - 0.45)); ctx.lineTo(X + ux * L - 5 * Math.cos(ang + 0.45), Y + uy * L - 5 * Math.sin(ang + 0.45)); ctx.fill()
+                }
+              }
               ctx.fillStyle = pal.fg; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
               for (const [a, b] of fn.minima) ctx.fillText('★', sc.sx(a), sc.sy(b))
               for (const r of runs) {
@@ -102,12 +129,23 @@ function View({ params: p, setParams }: ViewProps<P>) {
                 ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath()
                 for (let i = 0; i <= upto; i++) { const X = sc.sx(r.path[i][0]), Y = sc.sy(r.path[i][1]); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y) }
                 ctx.stroke()
+                if (p.stepColor) {
+                  const every = Math.max(1, Math.floor(r.path.length / 400))
+                  for (let i = 0; i <= upto; i += every) { ctx.fillStyle = cmapCss(cm, i / Math.max(1, p.steps)); ctx.beginPath(); ctx.arc(sc.sx(r.path[i][0]), sc.sy(r.path[i][1]), 2.6, 0, 7); ctx.fill() }
+                }
                 const [cx, cy] = r.path[upto]
                 ctx.fillStyle = col; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2
                 ctx.beginPath(); ctx.arc(sc.sx(cx), sc.sy(cy), 5, 0, 7); ctx.fill(); ctx.stroke()
               }
               ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(sc.sx(p.x0), sc.sy(p.y0), 4, 0, 7); ctx.fill()
             }} />
+          {(colored || field || p.stepColor) && grid && (
+            <div className="mt-2 space-y-1.5">
+              {colored && <Colorbar name={cm} label="f(x, y)" value={(t) => fieldValueAt(grid, t)} fmt={(x) => fmt(x, 2)} />}
+              {field && <Colorbar name={colored ? 'viridis' : cm} label="|∇f|" value={field.val} fmt={(x) => fmt(x, 2)} />}
+              {p.stepColor && <Colorbar name={cm} label="шаг" value={(t) => t * p.steps} fmt={(x) => String(Math.round(x))} />}
+            </div>
+          )}
         </Panel>
         <div className="flex flex-col gap-4">
           <Panel title="Итог по методам" bodyClass="p-0">
@@ -158,6 +196,14 @@ export const model = defineModel<P>({
     { key: 'sgd', label: 'Показать SGD', kind: 'boolean', default: true },
     { key: 'mom', label: 'Показать Momentum', kind: 'boolean', default: true },
     { key: 'adam', label: 'Показать Adam', kind: 'boolean', default: true },
+    { key: 'colorMode', label: 'Раскраска', kind: 'select', default: 'classic', options: [{ value: 'classic', label: 'Как было (синие линии уровня)' }, { value: 'map', label: 'Цветная заливка по f(x, y)' }],
+      details: D('Как раскрашивать плоскость: прежний вид (одноцветные линии уровня) или заливка цветом по значению функции, как в учебниках матанализа.', 'Не число.', 'Не число.', '«Цветная заливка» сразу показывает, где низины (синий) и вершины (красный).', 'Как физическая карта: синие низменности, зелёные равнины, коричневые горы.', 't = \\frac{\\ln(1 + \\hl{f} - f_{\\min})}{\\ln(1 + f_{\\max} - f_{\\min})}') },
+    { key: 'cmap', label: 'Цветовая карта', kind: 'select', default: 'rainbow', options: CMAPS, showIf: (q) => q.colorMode === 'map' || Boolean(q.gradField) || Boolean(q.stepColor),
+      details: D('Палитра для заливки, поля градиента и окраски шагов. Rainbow: синий (минимум) → зелёный → жёлтый → красный (максимум).', 'Не число.', 'Не число.', 'Viridis и Plasma читаются и при дальтонизме и при печати в ч/б; Turbo — яркая «радуга» без провалов; Coolwarm — для отклонений от середины.', 'Rainbow — классика тепловых карт, Viridis — стандарт научной графики (matplotlib).', '\\text{цвет} = \\hl{\\mathrm{cmap}}(t),\\ t \\in [0, 1]') },
+    { key: 'gradField', label: 'Поле градиента ∇f', kind: 'boolean', default: false,
+      details: D('Стрелки ∇f на сетке: направление самого быстрого роста функции. Цвет — длина |∇f| (крутизна склона).', 'Включено — видно, куда «тянет» каждую точку и где склоны круче.', 'Выключено — чистый график.', 'Спуск идёт против стрелок; там, где цвет стрелок соответствует началу шкалы (|∇f|≈0), — минимумы, максимумы или сёдла.', 'Как стрелки течения воды на карте, только вверх по склону.', '\\nabla f = \\Big(\\frac{\\partial f}{\\partial x}, \\frac{\\partial f}{\\partial y}\\Big),\\ \\hl{|\\nabla f|}') },
+    { key: 'stepColor', label: 'Окраска точек по номеру шага', kind: 'boolean', default: false,
+      details: D('Ставит на траекторию точки, окрашенные по номеру итерации: от первого шага (начало шкалы) до последнего.', 'Включено — видно, где метод «топчется» (много точек одного цвета) и где летит.', 'Выключено — сплошные линии, как раньше.', 'Удобно сравнивать скорость методов: у Adam цвета меняются быстрее у минимума.', 'Как следы на снегу с отметкой времени.', 'x^{(\\hl{k})},\\ \\text{цвет} = \\mathrm{cmap}(\\hl{k}/K)') },
     { key: 'seed', label: 'Seed (шум SGD)', kind: 'number', min: 1, max: 9999, step: 1, default: 1 },
   ],
   presets: [
