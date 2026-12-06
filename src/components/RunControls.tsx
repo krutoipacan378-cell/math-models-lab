@@ -1,5 +1,7 @@
 import type { SimHandle } from '../hooks/useWorker'
 import { Button } from './ui'
+import { InfoButton } from './Info'
+import { RUN_DETAILS } from '../details/common'
 
 /** Run / Pause / Reset + прогресс для стохастических моделей. */
 export function RunControls({ sim, extra, disabled }: { sim: SimHandle; extra?: React.ReactNode; disabled?: boolean }) {
@@ -12,6 +14,7 @@ export function RunControls({ sim, extra, disabled }: { sim: SimHandle; extra?: 
           ? <Button variant="primary" onClick={sim.resume}>▶ Продолжить</Button>
           : <Button variant="primary" onClick={sim.start} disabled={disabled}>▶ {sim.status === 'done' ? 'Заново' : 'Запуск'}</Button>}
       <Button onClick={sim.reset} disabled={sim.status === 'idle'}>↺ Сброс</Button>
+      <InfoButton title="Запуск / Пауза / Сброс" d={RUN_DETAILS} />
       {extra}
       <div className="flex min-w-[180px] flex-1 items-center gap-2">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2 ring-1 ring-line">

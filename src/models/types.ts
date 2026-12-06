@@ -6,7 +6,9 @@ export type CategoryId = 'terminal' | 'montecarlo' | 'finance' | 'dynamics' | 'm
 export type ParamValue = number | string | boolean
 export type Params = Record<string, ParamValue>
 
-type Base = { key: string; label: string; hint?: string; /** не показывать в панели (редактируется внутри View) */ hidden?: boolean; /** показывать только при условии */ showIf?: (p: Params) => boolean }
+/** Справка «Подробнее» к параметру. В formula параметр выделяется макросом \hl{...}. */
+export type ParamDetails = { simple: string; increase: string; decrease: string; range: string; example: string; formula?: string }
+type Base = { key: string; label: string; hint?: string; details?: ParamDetails; /** не показывать в панели (редактируется внутри View) */ hidden?: boolean; /** показывать только при условии */ showIf?: (p: Params) => boolean }
 export type ParamSpec =
   | (Base & { kind: 'number'; min: number; max: number; step?: number; default: number; unit?: string; log?: boolean; integer?: boolean })
   | (Base & { kind: 'select'; options: { value: string; label: string }[]; default: string })
