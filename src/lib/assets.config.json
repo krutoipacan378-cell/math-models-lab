@@ -1,0 +1,33 @@
+{
+  "_help": "Реестр активов. Чтобы добавить актив — одна строка в assets: id (латиница), name, yf (тикер Yahoo Finance), group (stock | crypto | commodity | index | bond), binance (пара спот Binance, только для крипты, необязательно). Данные подтянет GitHub Actions при следующем запуске.",
+  "assets": [
+    { "id": "nvda", "name": "NVIDIA", "yf": "NVDA", "group": "stock" },
+    { "id": "tsla", "name": "Tesla", "yf": "TSLA", "group": "stock" },
+    { "id": "pltr", "name": "Palantir", "yf": "PLTR", "group": "stock" },
+    { "id": "ko", "name": "Coca-Cola", "yf": "KO", "group": "stock" },
+    { "id": "mcd", "name": "McDonald's", "yf": "MCD", "group": "stock" },
+    { "id": "spcx", "name": "SpaceX", "yf": null, "group": "stock", "note": "Частная компания — биржевых котировок нет" },
+    { "id": "aapl", "name": "Apple", "yf": "AAPL", "group": "stock" },
+    { "id": "msft", "name": "Microsoft", "yf": "MSFT", "group": "stock" },
+    { "id": "amzn", "name": "Amazon", "yf": "AMZN", "group": "stock" },
+    { "id": "googl", "name": "Alphabet (Google)", "yf": "GOOGL", "group": "stock" },
+    { "id": "meta", "name": "Meta", "yf": "META", "group": "stock" },
+    { "id": "amd", "name": "AMD", "yf": "AMD", "group": "stock" },
+    { "id": "avgo", "name": "Broadcom", "yf": "AVGO", "group": "stock" },
+    { "id": "nflx", "name": "Netflix", "yf": "NFLX", "group": "stock" },
+    { "id": "jpm", "name": "JPMorgan", "yf": "JPM", "group": "stock" },
+    { "id": "brk", "name": "Berkshire Hathaway", "yf": "BRK-B", "group": "stock" },
+    { "id": "coin", "name": "Coinbase", "yf": "COIN", "group": "stock" },
+    { "id": "btc", "name": "Bitcoin", "yf": "BTC-USD", "binance": "BTCUSDT", "group": "crypto" },
+    { "id": "eth", "name": "Ethereum", "yf": "ETH-USD", "binance": "ETHUSDT", "group": "crypto" },
+    { "id": "sol", "name": "Solana", "yf": "SOL-USD", "binance": "SOLUSDT", "group": "crypto" },
+    { "id": "ton", "name": "Toncoin", "yf": null, "cg": "the-open-network", "group": "crypto", "note": "История из CoinGecko (365 дней): в Yahoo и на Binance TON больше не торгуется" },
+    { "id": "xrp", "name": "XRP", "yf": "XRP-USD", "binance": "XRPUSDT", "group": "crypto" },
+    { "id": "gold", "name": "Золото", "yf": "GC=F", "group": "commodity" },
+    { "id": "silver", "name": "Серебро", "yf": "SI=F", "group": "commodity" },
+    { "id": "spy", "name": "S&P 500 (SPY)", "yf": "SPY", "group": "index" },
+    { "id": "qqq", "name": "Nasdaq-100 (QQQ)", "yf": "QQQ", "group": "index" },
+    { "id": "ust", "name": "UST 7–10Y (IEF)", "yf": "IEF", "group": "bond" },
+    { "id": "ig", "name": "IG Credit (LQD)", "yf": "LQD", "group": "bond" }
+  ]
+}

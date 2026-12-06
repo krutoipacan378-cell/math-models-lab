@@ -49,7 +49,7 @@ export const model = defineModel<P>({
     { key: 'colorBy', label: 'Окраска', kind: 'select', default: 'phase', options: [{ value: 'phase', label: 'Фаза (знак ψ)' }, { value: 'density', label: 'Плотность |ψ|²' }],
       details: D('Что показывать цветом: знак волновой функции или плотность вероятности.', 'Не число.', 'Не число.', 'Фаза важна для химических связей; плотность — для формы облака.', 'Две краски для «гребней» и «впадин» волны.', '\\text{цвет} = \\mathrm{sign}(\\hl{\\psi})\\ \\text{или}\\ |\\psi|^2') },
     num('size', 'Размер точек', 0.5, 4, 0.1, 1.6, 'Размер одной точки облака.', 'Облако плотнее и ярче.', 'Тоньше, лучше видна структура.', '1–2.5.', 'Как размер пикселя.', 's = \\hl{s_0}'),
-    QUALITY, cmapWith('coolwarm'),
+    QUALITY, cmapWith('rainbow'),
   ],
   presets: [{ name: '1s', params: { n: 1, l: 0, m: 0 } }, { name: '2p_z', params: { n: 2, l: 1, m: 0 } }, { name: '3d_z²', params: { n: 3, l: 2, m: 0 } }, { name: '4f', params: { n: 4, l: 3, m: 1 } }],
   explanation: {

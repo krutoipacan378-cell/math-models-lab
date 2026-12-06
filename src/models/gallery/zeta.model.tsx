@@ -66,7 +66,7 @@ export const model = defineModel<P>({
     num('clip', 'Срез высоты', 0.5, 4, 0.1, 1.8, 'Максимальная высота рельефа ln(1+|ζ|).', 'Видны высокие участки слева.', 'Рельеф выразительнее у нулей.', '1.2–2.5.', 'Как ограничение высоты кадра у панорамы гор.', 'h = \\min(\\hl{h_{\\max}}, \\ln(1 + |\\zeta|))'),
     { key: 'colorMode', label: 'Цвет', kind: 'select', default: 'cmap', options: [{ value: 'cmap', label: '|ζ| — цветовая карта' }, { value: 'arg', label: 'arg ζ — domain coloring' }],
       details: D('Красить по модулю или по фазе ζ(s).', 'Не число.', 'Не число.', 'Фаза показывает нули как точки, где сходятся все цвета.', 'Как стрелка компаса в каждой точке.', '\\text{цвет} = \\hl{\\arg\\zeta}\\ \\text{или}\\ \\mathrm{cmap}(|\\zeta|)') },
-    QUALITY, { ...CMAP, showIf: (q) => q.colorMode === 'cmap' },
+    QUALITY, CMAP,
   ],
   presets: [{ name: 'Первые нули', params: { t0: 5, span: 40, sMin: -0.5, sMax: 1.5 } }, { name: 'Один нуль крупно', params: { t0: 11, span: 6, sMin: 0, sMax: 1 } }, { name: 'Выше: t 100…140', params: { t0: 100, span: 40 } }],
   explanation: {

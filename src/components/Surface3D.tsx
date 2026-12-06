@@ -36,7 +36,7 @@ function ramp(t: number) {
 export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z', xFmt, yFmt, zFmt, height = 440, markers = [], paths = [], zDomain, initial }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   // выбор раскраски (по умолчанию — как было); запоминается для всех 3D-поверхностей
-  const [cm, setCm] = useState<'classic' | CmapName>(() => { const v = localStorage.getItem(CMAP_KEY); return v && CMAPS.some((c) => c.value === v) ? (v as CmapName) : 'classic' })
+  const [cm, setCm] = useState<'classic' | CmapName>(() => { const v = localStorage.getItem(CMAP_KEY); return v === 'classic' ? 'classic' : 'rainbow' })
   const pickCm = (v: string) => { setCm(v as 'classic' | CmapName); localStorage.setItem(CMAP_KEY, v) }
   const pal = usePalette()
   const [view, setView] = useState({ yaw: initial?.yaw ?? -0.75, pitch: initial?.pitch ?? 0.5, zoom: 1 })
@@ -181,8 +181,8 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       <div className="absolute left-2 top-2 flex items-center gap-1.5">
         <select value={cm} onChange={(e) => pickCm(e.target.value)} aria-label="Раскраска 3D-поверхности" title="Раскраска поверхности"
           className="num rounded-[3px] border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[10px] text-fg-2 outline-none hover:border-fg-3">
-          <option value="classic">Цвет: как было</option>
           {CMAPS.map((c) => <option key={c.value} value={c.value}>Цвет: {c.label}</option>)}
+          <option value="classic">Цвет: как было</option>
         </select>
         <InfoButton title="Раскраска 3D-поверхности" d={CMAP_DETAILS} />
       </div>

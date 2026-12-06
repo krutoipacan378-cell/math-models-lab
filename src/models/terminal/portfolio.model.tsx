@@ -95,7 +95,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
   useEffect(() => { localStorage.setItem('mml:portfolio-extra', JSON.stringify(extra)) }, [extra])
   const U = useMemo<readonly Asset[]>(() => {
     const ids = Object.keys(extra)
-    return ids.length ? [...ASSETS, ...ids.map((id) => { const r = assetById(id)!; return { id, name: r.name, cls: ({ stock: 'Акции', crypto: 'Крипто', commodity: 'Сырьё', bond: 'Облигации' } as const)[r.group], B: r.factor.B, mu: r.factor.mu, idio: r.factor.idio, w: 0 } as unknown as Asset })] : ASSETS
+    return ids.length ? [...ASSETS, ...ids.map((id) => { const r = assetById(id)!; return { id, name: r.name, cls: ({ stock: 'Акции', crypto: 'Крипто', commodity: 'Сырьё', index: 'Акции', bond: 'Облигации' } as const)[r.group], B: r.factor.B, mu: r.factor.mu, idio: r.factor.idio, w: 0 } as unknown as Asset })] : ASSETS
   }, [extra])
   const S = useMemo(() => (U === ASSETS ? SIGMA : covariance(U)), [U])
   const w = useMemo(() => weightsOf(p, extra), [p, extra])

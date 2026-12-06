@@ -11,8 +11,9 @@ import { Histogram } from '../../components/CanvasCharts'
 import { makeRng } from '../../lib/rng'
 import { exKurtosis, histogram, mean, normPdf, quantile, skewness, std } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
+import { RealAnalysis } from './assetReal'
 
-type P = { profile: string; years: number; horizon: number; method: string; rf: number; seed: number }
+type P = { mode: string; profile: string; years: number; horizon: number; method: string; rf: number; seed: number }
 
 // Активы берутся из общего реестра src/lib/assets.ts (калибровка ≈ по истории 2019–2024).
 export const PROFILES: Record<string, { name: string; ticker: string; cls: string; beta: number; idio: number; drift: number; jump: number; binance?: string }> =
@@ -69,7 +70,22 @@ export function metrics(r: number[], m: number[], rf: number) {
   return { cagr, vol, sharpe: (mu * TD - rf) / vol, sortino: (mu * TD - rf) / down, mdd, calmar: cagr / Math.abs(mdd || 1), beta, alpha, corr: cov / (sd * std(m)), var95: -quantile(sorted, 0.05), var99: -quantile(sorted, 0.01), skew: skewness(r), kurt: exKurtosis(r), curve }
 }
 
-function View({ params: p, setParam }: ViewProps<P>) {
+function View(props: ViewProps<P>) {
+  const { params: p, setParam } = props
+  if (p.mode === 'demo') return <DemoView {...props} />
+  const a = assetById(p.profile) ?? assetById('nvda')!
+  return (
+    <>
+      <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
+      <RealAnalysis a={a} p={p} kw={newsKw(a.id, a.name)} />
+      <AssetNews id={a.id} name={a.name} />
+      <NewsImpact asset={a.id} name={a.name} kw={newsKw(a.id, a.name)} />
+    </>
+  )
+}
+
+/** Прежний режим (синтетическая модель + кнопка Binance + CSV) — теперь «Демо». */
+function DemoView({ params: p, setParam }: ViewProps<P>) {
   const pr = PROFILES[p.profile] ?? PROFILES.nvda
   const [real, setReal] = useState<{ id: string; h: Hist } | null>(null)
   const [loading, setLoading] = useState(false), [err, setErr] = useState('')
@@ -146,6 +162,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
   return (
     <>
       <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
+      <div className="rounded-[6px] border-2 border-dashed border-[var(--s4)] px-4 py-2 text-[13px]"><b>Режим «Демо»</b> — {real?.id === p.profile ? 'загружены цены из Binance/CSV, остальное как раньше.' : 'синтетические данные (откалиброванная модель), не реальные цены.'} Реальные данные — переключатель «Режим данных» → «Реальные данные».</div>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2 rounded-[6px] border border-line bg-surface px-5 py-4">
         <div>
           <div className="eyebrow text-fg-3">{pr.ticker} · {pr.cls}</div>
@@ -230,7 +247,7 @@ function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) =>
   const [q, setQ] = useState(''), [g, setG] = useState<AssetGroup | 'all'>('all')
   const ql = q.trim().toLowerCase()
   const list = REGISTRY.filter((a) => (g === 'all' || a.group === g) && (!ql || a.name.toLowerCase().includes(ql) || a.ticker.toLowerCase().includes(ql) || a.id.includes(ql)))
-  const groups = (['all', 'stock', 'crypto', 'commodity', 'bond'] as const)
+  const groups = (['all', 'stock', 'crypto', 'commodity', 'index', 'bond'] as const)
   return (
     <div className="rounded-[6px] border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -297,8 +314,9 @@ export const model = defineModel<P>({
   order: 3,
   summary: `${REGISTRY.length} активов:` + ' NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta, Amazon, Google, AMD, Coca-Cola, SpaceX, BTC, ETH, SOL, TON, золото, серебро и другие. Реальные цены крипты и золота с Binance или CSV, свежие новости по активу, факторные экспозиции, доходность, Sharpe/Sortino, просадки, бета и альфа к рынку, кластеры волатильности, толстые хвосты и 3D-прогноз распределения цены.',
   paramsSchema: [
+    { key: 'mode', label: 'Режим данных', kind: 'select', default: 'real', options: [{ value: 'real', label: 'Реальные данные (Yahoo / Binance)' }, { value: 'demo', label: 'Демо (синтетика, как раньше)' }] },
     { key: 'profile', label: 'Актив', kind: 'select', default: 'nvda', options: Object.entries(PROFILES).map(([value, v]) => ({ value, label: v.name })) },
-    { key: 'years', label: 'История, лет', kind: 'number', min: 1, max: 15, step: 1, default: 5 },
+    { key: 'years', label: 'История для метрик, лет', kind: 'number', min: 1, max: 10, step: 1, default: 5 },
     { key: 'horizon', label: 'Горизонт прогноза, дней', kind: 'number', min: 20, max: 504, step: 1, default: 252 },
     { key: 'method', label: 'Метод прогноза', kind: 'select', default: 'bootstrap', options: [{ value: 'bootstrap', label: 'бутстреп истории' }, { value: 'gbm', label: 'GBM (нормальные доходности)' }] },
     { key: 'rf', label: 'Безрисковая ставка', kind: 'number', min: 0, max: 0.08, step: 0.0025, default: 0.04 },

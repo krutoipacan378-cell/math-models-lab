@@ -3,13 +3,9 @@
  * rainbow — синий (минимум) → голубой → зелёный → жёлтый → красный (максимум).
  */
 export type CmapName = 'rainbow' | 'turbo' | 'viridis' | 'plasma' | 'coolwarm'
-export const CMAPS: { value: CmapName; label: string }[] = [
-  { value: 'rainbow', label: 'Rainbow' },
-  { value: 'turbo', label: 'Turbo' },
-  { value: 'viridis', label: 'Viridis' },
-  { value: 'plasma', label: 'Plasma' },
-  { value: 'coolwarm', label: 'Coolwarm' },
-]
+// По требованию: во всём приложении используется только Rainbow (остальные палитры оставлены в коде, но не выбираются).
+export const CMAPS: { value: CmapName; label: string }[] = [{ value: 'rainbow', label: 'Rainbow' }]
+export const ONLY_RAINBOW = true
 
 type RGB = [number, number, number]
 const stops = (hex: string[]): RGB[] => hex.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)])
@@ -27,6 +23,7 @@ function turbo(t: number): RGB {
   return [r, g, b].map((v) => Math.max(0, Math.min(255, v))) as RGB
 }
 export function cmap(name: CmapName, t: number): RGB {
+  if (ONLY_RAINBOW) name = 'rainbow'
   t = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0
   if (name === 'turbo') return turbo(t)
   const L = LUT[name] ?? LUT.rainbow, x = t * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)), f = x - i
