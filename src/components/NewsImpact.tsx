@@ -3,6 +3,20 @@ import { Panel, Segmented, Button } from './ui'
 import { useNews, timeAgo, type NewsItem } from '../lib/news'
 import { autoEnable, enableNewsAI, requestAnalysis, useNewsAI } from '../lib/newsAI'
 import { background, isRelevant, newsId, score, type Scored } from '../lib/newsScore'
+import type { Series } from '../lib/marketData'
+import { MetricInfo } from './MetricInfo'
+
+/** «Проверка на реальности»: изменение цены через 1 и 3 торговых дня после публикации (от последнего закрытия до неё). */
+export function realityCheck(s: Series, pub: number) {
+  const crypto = s.live || s.symbol.endsWith('-USD') || s.source.startsWith('CoinGecko')
+  const closeMs = (i: number) => Date.parse(s.t[i] + 'T00:00:00Z') + (crypto ? 24 : 21) * 3600000
+  let lo = 0, hi = s.t.length - 1, base = -1
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (closeMs(m) <= pub) { base = m; lo = m + 1 } else hi = m - 1 }
+  if (base < 0) return null
+  const mv = (k: number) => (base + k < s.c.length && closeMs(base + k) <= Date.now() ? s.c[base + k] / s.c[base] - 1 : NaN)
+  return { base: s.t[base], d1: mv(1), d3: mv(3) }
+}
+const fmtMove = (v: number) => (Number.isFinite(v) ? (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%' : 'ждём данных')
 
 const DOT = { 1: '🟢', 0: '⚪', [-1]: '🔴' } as Record<number, string>
 const TONE = { 1: 'позитив', 0: 'нейтрально', [-1]: 'негатив' } as Record<number, string>
@@ -13,7 +27,7 @@ const mb = (b: number) => (b / 1e6).toFixed(0)
  * Разбор новостей по активу: фильтр нерелевантного, перевод EN→RU, тональность FinBERT,
  * сила влияния 1–10 (веса — в lib/newsWeights.ts), сводный фон. Всё считается в браузере.
  */
-export function NewsImpact({ asset, name, kw }: { asset: string; name: string; kw: RegExp }) {
+export function NewsImpact({ asset, name, kw, series }: { asset: string; name: string; kw: RegExp; series?: Series | null }) {
   const news = useNews(), ai = useNewsAI()
   const [lang, setLang] = useState<'ru' | 'en'>('ru')
   const [showHidden, setShowHidden] = useState(false)
@@ -71,6 +85,16 @@ export function NewsImpact({ asset, name, kw }: { asset: string; name: string; k
                 <div className="min-w-0 flex-1">
                   <a href={n.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-snug hover:text-accent">{lang === 'ru' && r?.ru ? r.ru : n.title}</a>
                   <div className="num mt-0.5 flex flex-wrap gap-x-3 text-[10.5px] text-fg-3"><span>{timeAgo(n.time)}</span><span>{n.source}</span>{s && <span>{s.event.label}</span>}</div>
+                  {series && (() => { const rc = realityCheck(series, n.time); return (
+                    <div className="num mt-1 flex flex-wrap items-center gap-x-3 text-[11px]" data-testid="reality">
+                      <span className="text-fg-3">Проверка на реальности<MetricInfo k="reality" />:</span>
+                      {rc ? <>
+                        <span>1 день: <b className={Number.isFinite(rc.d1) ? (rc.d1 >= 0 ? 'text-good' : 'text-bad') : 'font-normal text-fg-3'}>{fmtMove(rc.d1)}</b></span>
+                        <span>3 дня: <b className={Number.isFinite(rc.d3) ? (rc.d3 >= 0 ? 'text-good' : 'text-bad') : 'font-normal text-fg-3'}>{fmtMove(rc.d3)}</b></span>
+                        {s && s.dir !== 0 && Number.isFinite(rc.d1) && <span className="text-fg-3">{Math.sign(rc.d1) === s.dir ? '✓ цена пошла в сторону оценки' : '✗ цена пошла против оценки'}</span>}
+                        <span className="text-fg-3">от закрытия {rc.base}</span>
+                      </> : <span className="text-fg-3">нет цен на дату публикации</span>}
+                    </div>) })()}
                   {s && (
                     <>
                       <div className="mt-1.5 flex items-center gap-2">

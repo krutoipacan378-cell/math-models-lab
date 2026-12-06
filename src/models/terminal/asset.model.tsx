@@ -12,6 +12,7 @@ import { makeRng } from '../../lib/rng'
 import { exKurtosis, histogram, mean, normPdf, quantile, skewness, std } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
 import { RealAnalysis } from './assetReal'
+import { useSeries } from '../../lib/marketData'
 
 type P = { mode: string; profile: string; years: number; horizon: number; method: string; rf: number; seed: number }
 
@@ -72,14 +73,15 @@ export function metrics(r: number[], m: number[], rf: number) {
 
 function View(props: ViewProps<P>) {
   const { params: p, setParam } = props
-  if (p.mode === 'demo') return <DemoView {...props} />
   const a = assetById(p.profile) ?? assetById('nvda')!
+  const S = useSeries(p.mode === 'demo' ? null : a.id) // кэшируется: тот же запрос, что в RealAnalysis
+  if (p.mode === 'demo') return <DemoView {...props} />
   return (
     <>
       <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
       <RealAnalysis a={a} p={p} kw={newsKw(a.id, a.name)} />
       <AssetNews id={a.id} name={a.name} />
-      <NewsImpact asset={a.id} name={a.name} kw={newsKw(a.id, a.name)} />
+      <NewsImpact asset={a.id} name={a.name} kw={newsKw(a.id, a.name)} series={S.data} />
     </>
   )
 }

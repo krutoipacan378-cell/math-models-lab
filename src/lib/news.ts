@@ -23,6 +23,10 @@ let state: State = { items: [], done: 0, total: NEWS_TARGETS.length, current: ''
 const subs = new Set<() => void>()
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; subs.forEach((f) => f()) }
 export const useNews = () => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb) }, () => state)
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  // только для автотестов: добавить новости в ленту (проверка оценки и «проверки на реальности»)
+  (window as unknown as Record<string, unknown>).__mmlNewsInject = (items: NewsItem[]) => set({ items: [...items, ...state.items] })
+}
 
 const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return '' } }
 
