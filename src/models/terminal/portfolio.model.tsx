@@ -8,6 +8,8 @@ import { cholesky } from '../../lib/linalg'
 import { histogram, normInv, normPdf, quantile } from '../../lib/stats'
 import { makeRng } from '../../lib/rng'
 import { fmt, pct } from '../../lib/format'
+import { MetricInfo, ML } from '../../components/MetricInfo'
+import { RealPortfolio } from './portfolioReal'
 
 // ── Иллюстративная факторная модель (годовые величины) ─────────────────────────
 export const FACTORS = ['Рынок', 'Ставки', 'Кредит', 'Сырьё', 'USD', 'Крипто', 'AI/рост'] as const
@@ -76,7 +78,7 @@ export function analyze(w: number[], list: readonly Asset[] = ASSETS, sigma: num
   return { vol, mu, rc, expo, fc, idio, dr }
 }
 
-type P = Params & { nav: number; horizon: number; conf: number; rf: number; tails: string; a3d: string; b3d: string; metric: string; seed: number }
+type P = Params & { mode: string; years: number; nav: number; horizon: number; conf: number; rf: number; tails: string; a3d: string; b3d: string; metric: string; seed: number }
 const weightsOf = (p: P, extra: Record<string, number> = {}) => { const raw = [...ASSETS.map((a) => Math.max(0, Number(p['w_' + a.id]) || 0)), ...Object.values(extra).map((v) => Math.max(0, v))]; const s = raw.reduce((x, y) => x + y, 0) || 1; return raw.map((v) => v / s) }
 
 function Bar({ v, max, color }: { v: number; max: number; color: string }) {
@@ -89,10 +91,24 @@ function Bar({ v, max, color }: { v: number; max: number; color: string }) {
   )
 }
 
-function View({ params: p, setParam }: ViewProps<P>) {
+type Extra = { extra: Record<string, number>; setExtra: (f: (e: Record<string, number>) => Record<string, number>) => void }
+function View(props: ViewProps<P>) {
+  const { params: p, setParam } = props
   // Дополнительные активы из общего реестра (кнопка «+ Добавить актив»). Без них расчёт совпадает с исходным.
   const [extra, setExtra] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem('mml:portfolio-extra') || '{}') } catch { return {} } })
   useEffect(() => { localStorage.setItem('mml:portfolio-extra', JSON.stringify(extra)) }, [extra])
+  if (p.mode === 'model') return <ModelView {...props} extra={extra} setExtra={setExtra} />
+  const ids = [...ASSETS.map((a) => a.id), ...Object.keys(extra)]
+  return (
+    <>
+      <RealPortfolio ids={ids} w0={weightsOf(p, extra)} p={p} setParam={setParam as (k: string, v: unknown) => void} />
+      <AddAssets extra={extra} setExtra={setExtra} />
+    </>
+  )
+}
+
+/** Прежний режим — 7-факторная модель (без изменений). */
+function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extra) {
   const U = useMemo<readonly Asset[]>(() => {
     const ids = Object.keys(extra)
     return ids.length ? [...ASSETS, ...ids.map((id) => { const r = assetById(id)!; return { id, name: r.name, cls: ({ stock: 'Акции', crypto: 'Крипто', commodity: 'Сырьё', index: 'Акции', bond: 'Облигации' } as const)[r.group], B: r.factor.B, mu: r.factor.mu, idio: r.factor.idio, w: 0 } as unknown as Asset })] : ASSETS
@@ -146,14 +162,14 @@ function View({ params: p, setParam }: ViewProps<P>) {
   return (
     <>
       <StatsCard items={[
-        { label: `VaR ${pct(p.conf, 0)} · ${p.horizon}д`, value: money(varP), hint: `${pct(varP / p.nav, 2)} NAV · МК ${money(mc.v)}`, tone: 'accent' },
-        { label: `Expected Shortfall`, value: money(esP), hint: `МК ${money(mc.es)}${p.tails === 't' ? ' (тяжёлые хвосты)' : ''}` },
-        { label: 'Волатильность · год', value: pct(R.vol, 2), hint: `ожид. доходность ${pct(R.mu, 2)}` },
-        { label: 'Sharpe', value: fmt(sharpe, 3), tone: sharpe > 0.5 ? 'good' : undefined, hint: `rf = ${pct(p.rf, 1)}` },
-        { label: 'Диверсификация', value: '×' + fmt(R.dr, 3), hint: 'Σwσ / σ портфеля' },
-        { label: 'Худший стресс', value: pct(Math.min(...stress.map((s) => s.pnl)), 1), tone: 'bad', hint: stress.reduce((a, b) => (b.pnl < a.pnl ? b : a)).name },
+        { label: <ML k="pfVar">VaR {pct(p.conf, 0)} · {p.horizon}д</ML>, value: money(varP), hint: `${pct(varP / p.nav, 2)} NAV · МК ${money(mc.v)}`, tone: 'accent' },
+        { label: <ML k="cvar">Expected Shortfall</ML>, value: money(esP), hint: `МК ${money(mc.es)}${p.tails === 't' ? ' (тяжёлые хвосты)' : ''}` },
+        { label: <ML k="pfVol">Волатильность · год</ML>, value: pct(R.vol, 2), hint: `ожид. доходность ${pct(R.mu, 2)}` },
+        { label: <ML k="sharpe">Sharpe</ML>, value: fmt(sharpe, 3), tone: sharpe > 0.5 ? 'good' : undefined, hint: `rf = ${pct(p.rf, 1)}` },
+        { label: <ML k="pfDiv">Диверсификация</ML>, value: '×' + fmt(R.dr, 3), hint: 'Σwσ / σ портфеля' },
+        { label: <ML k="pfStressModel">Худший стресс</ML>, value: pct(Math.min(...stress.map((s) => s.pnl)), 1), tone: 'bad', hint: stress.reduce((a, b) => (b.pnl < a.pnl ? b : a)).name },
       ]} />
-      <Panel title="Позиции и декомпозиция риска" bodyClass="p-0" actions={<CsvButton rows={() => U.map((a, i) => ({ asset: a.name, weight: w[i], vol: Math.sqrt(S[i][i]), risk_contribution: R.rc[i], exp_return: a.mu }))} />}>
+      <Panel title={<span>Позиции и декомпозиция риска<MetricInfo k="pfContrib" /></span>} bodyClass="p-0" actions={<CsvButton rows={() => U.map((a, i) => ({ asset: a.name, weight: w[i], vol: Math.sqrt(S[i][i]), risk_contribution: R.rc[i], exp_return: a.mu }))} />}>
         <div className="overflow-x-auto">
           <table className="w-full text-[12px]">
             <thead className="eyebrow text-left text-fg-3"><tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal">
@@ -185,7 +201,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
           <div className="mt-1 text-[11px] text-fg-3">Остальные позиции масштабируются пропорционально. Активы для осей меняются в параметрах.</div>
         </Panel>
         <div className="space-y-4">
-          <Panel title="Факторные экспозиции и вклад в риск">
+          <Panel title={<span>Факторные экспозиции и вклад в риск<MetricInfo k="pfFactors" /></span>}>
             <div className="space-y-2">
               {FACTORS.map((f, k) => (
                 <div key={f} className="grid grid-cols-[64px_1fr_56px_56px] items-center gap-2 text-[12px]">
@@ -199,7 +215,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
             </div>
             <div className="mt-2 text-[11px] text-fg-3">β — чувствительность портфеля к фактору; справа — доля дисперсии портфеля.</div>
           </Panel>
-          <Panel title="Стресс-тесты (мгновенный шок факторов)">
+          <Panel title={<span>Стресс-тесты (мгновенный шок факторов)<MetricInfo k="pfStressModel" /></span>}>
             <div className="space-y-1.5">
               {stress.map((s) => (
                 <div key={s.name} className="grid grid-cols-[1fr_110px_84px] items-center gap-2 text-[12px]">
@@ -272,6 +288,7 @@ function AddAssets({ extra, setExtra }: { extra: Record<string, number>; setExtr
 }
 
 const opts = ASSETS.map((a) => ({ value: a.id, label: a.name }))
+void REGISTRY
 export const model = defineModel<P>({
   id: 'portfolio-risk',
   name: 'Риск портфеля · Aladdin-lite',
@@ -281,12 +298,14 @@ export const model = defineModel<P>({
   order: 2,
   summary: 'NVIDIA, Tesla, Palantir, Coca-Cola, McDonald\'s, SpaceX, BTC, ETH, SOL, облигации и золото в 7-факторной модели: VaR/ES, вклад позиций и факторов в риск, стресс-сценарии 2008/2020/2022 и 3D-ландшафт Sharpe.',
   paramsSchema: [
+    { key: 'mode', label: 'Режим', kind: 'select', default: 'real', options: [{ value: 'real', label: 'Реальные данные (история цен)' }, { value: 'model', label: 'Модель (7 факторов, как раньше)' }] },
+    { key: 'years', label: 'Окно истории, лет', kind: 'number', min: 1, max: 9, step: 1, default: 5, showIf: (q) => q.mode !== 'model' },
     { key: 'nav', label: 'NAV портфеля, $M', kind: 'number', min: 1, max: 10000, step: 1, default: 100, log: true },
     ...ASSETS.map((a): ParamSpec => ({ key: 'w_' + a.id, label: `Вес: ${a.name}`, kind: 'number', min: 0, max: 100, step: 1, default: a.w, unit: '%' })),
     { key: 'horizon', label: 'Горизонт, торговых дней', kind: 'number', min: 1, max: 252, step: 1, default: 10 },
     { key: 'conf', label: 'Уровень доверия', kind: 'number', min: 0.9, max: 0.999, step: 0.001, default: 0.99 },
     { key: 'rf', label: 'Безрисковая ставка', kind: 'number', min: 0, max: 0.08, step: 0.0025, default: 0.04 },
-    { key: 'tails', label: 'Хвосты в Монте-Карло', kind: 'select', default: 'normal', options: [{ value: 'normal', label: 'нормальные' }, { value: 't', label: 'тяжёлые (Стьюдент, ν=5)' }] },
+    { key: 'tails', label: 'Хвосты в Монте-Карло', kind: 'select', default: 'normal', showIf: (q) => q.mode === 'model', options: [{ value: 'normal', label: 'нормальные' }, { value: 't', label: 'тяжёлые (Стьюдент, ν=5)' }] },
     { key: 'a3d', label: '3D: ось X', kind: 'select', default: 'nvda', options: opts },
     { key: 'b3d', label: '3D: ось Y', kind: 'select', default: 'btc', options: opts },
     { key: 'metric', label: '3D: метрика', kind: 'select', default: 'sharpe', options: [{ value: 'sharpe', label: 'Sharpe' }, { value: 'vol', label: 'волатильность' }, { value: 'ret', label: 'доходность' }] },
@@ -298,7 +317,7 @@ export const model = defineModel<P>({
     { name: 'AI + крипто', params: { w_nvda: 25, w_ko: 0, w_mcd: 0, w_tsla: 15, w_pltr: 15, w_spcx: 5, w_btc: 20, w_eth: 12, w_sol: 8, w_ust: 0, w_ig: 0, w_gold: 0 }, note: 'Ставка на AI и крипту: волатильность ≈45–50%' },
   ],
   explanation: {
-    what: 'Так устроены институциональные риск-системы (BlackRock Aladdin, MSCI Barra): доходность каждого актива раскладывается на общие **факторы** (рынок акций, ставки, кредит, сырьё, доллар, крипто-рынок, AI/рост) и специфическую часть. Ковариация активов собирается из ковариации факторов — это устойчивее, чем оценивать сотни корреляций напрямую.\n\nДальше риск портфеля раскладывается по позициям и факторам, считаются VaR и Expected Shortfall, а стресс-тесты показывают потери в исторических кризисах. Нагрузки и волатильности откалиброваны по историческому поведению активов (≈2019–2024) приблизительно; SpaceX — частная компания без биржевой цены, её риск оценён по сделкам на вторичном рынке и аналогам.',
+    what: '**Два режима.** «Реальные данные» (по умолчанию): ковариация, VaR/ES (исторический, бутстреп реальных дней и нормальный) и стресс-тесты 2020–2025 считаются по фактическим дневным ценам Yahoo Finance и Binance. «Модель» — описанная ниже факторная модель (прежний режим).\n\nТак устроены институциональные риск-системы (BlackRock Aladdin, MSCI Barra): доходность каждого актива раскладывается на общие **факторы** (рынок акций, ставки, кредит, сырьё, доллар, крипто-рынок, AI/рост) и специфическую часть. Ковариация активов собирается из ковариации факторов — это устойчивее, чем оценивать сотни корреляций напрямую.\n\nДальше риск портфеля раскладывается по позициям и факторам, считаются VaR и Expected Shortfall, а стресс-тесты показывают потери в исторических кризисах. Нагрузки и волатильности откалиброваны по историческому поведению активов (≈2019–2024) приблизительно; SpaceX — частная компания без биржевой цены, её риск оценён по сделкам на вторичном рынке и аналогам.',
     formulas: [
       { tex: 'r = B f + \\varepsilon,\\qquad \\Sigma = B\\,\\Omega\\,B^\\top + D', caption: 'Факторная модель ковариации' },
       { tex: '\\sigma_p = \\sqrt{w^\\top \\Sigma w},\\qquad RC_i = \\frac{w_i(\\Sigma w)_i}{\\sigma_p^2}', caption: 'Вклад позиции в риск (сумма = 100%)' },

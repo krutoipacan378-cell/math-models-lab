@@ -11,6 +11,7 @@ import { Histogram } from '../../components/CanvasCharts'
 import { makeRng } from '../../lib/rng'
 import { exKurtosis, histogram, mean, normPdf, quantile, skewness, std } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
+import { ML } from '../../components/MetricInfo'
 import { RealAnalysis } from './assetReal'
 import { useSeries } from '../../lib/marketData'
 
@@ -197,12 +198,12 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
       <AssetNews id={p.profile} name={pr.name} />
       <NewsImpact asset={p.profile} name={pr.name} kw={newsKw(p.profile, pr.name)} />
       <StatsCard items={[
-        { label: 'Sharpe', value: fmt(M.sharpe, 3), tone: 'accent' },
-        { label: 'Sortino', value: fmt(M.sortino, 3) },
-        { label: 'Max drawdown', value: pct(M.mdd, 1), tone: 'bad', hint: `Calmar ${fmt(M.calmar, 2)}` },
-        { label: hist.noBench ? 'Бета / альфа' : 'Alpha (Йенсен)', value: hist.noBench ? '—' : pct(M.alpha, 2), tone: hist.noBench ? undefined : tone(M.alpha), hint: hist.noBench ? 'нет бенчмарка' : `β = ${fmt(M.beta, 3)}${real?.id === p.profile ? (pr.binance ? ' к BTC' : '') : ` (истинная ${pr.beta})`}` },
-        { label: 'VaR 1д · 95 / 99', value: `${pct(M.var95, 2)} / ${pct(M.var99, 2)}`, hint: 'исторический' },
-        { label: 'Асимметрия / эксцесс', value: `${fmt(M.skew, 2)} / ${fmt(M.kurt, 2)}`, hint: 'у нормального 0 / 0' },
+        { label: <ML k="sharpe">Sharpe</ML>, value: fmt(M.sharpe, 3), tone: 'accent' },
+        { label: <ML k="sortino">Sortino</ML>, value: fmt(M.sortino, 3) },
+        { label: <ML k="mdd">Max drawdown</ML>, value: pct(M.mdd, 1), tone: 'bad', hint: `Calmar ${fmt(M.calmar, 2)}` },
+        { label: <ML k="alpha">{hist.noBench ? 'Бета / альфа' : 'Alpha (Йенсен)'}</ML>, value: hist.noBench ? '—' : pct(M.alpha, 2), tone: hist.noBench ? undefined : tone(M.alpha), hint: hist.noBench ? 'нет бенчмарка' : `β = ${fmt(M.beta, 3)}${real?.id === p.profile ? (pr.binance ? ' к BTC' : '') : ` (истинная ${pr.beta})`}` },
+        { label: <ML k="var">VaR 1д · 95 / 99</ML>, value: `${pct(M.var95, 2)} / ${pct(M.var99, 2)}`, hint: 'исторический' },
+        { label: <ML k="kurt">Асимметрия / эксцесс</ML>, value: `${fmt(M.skew, 2)} / ${fmt(M.kurt, 2)}`, hint: 'у нормального 0 / 0' },
       ]} />
       <Panel title="Цена актива и бенчмарка" actions={<CsvButton rows={() => series} />}>
         <LineChartBox data={series} x="t" height={280} xLabel="годы" logY
@@ -222,10 +223,10 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
         </Panel>
         <div className="space-y-4">
           <StatsCard cols={2} items={[
-            { label: 'Медиана через ' + p.horizon + 'д', value: (fc.median).toFixed(2), tone: 'accent', hint: pct(fc.median / S0 - 1, 1) },
-            { label: 'P(убыток)', value: pct(fc.pLoss, 1), tone: 'bad' },
-            { label: 'Квантиль 5%', value: (fc.p05).toFixed(2), hint: pct(fc.p05 / S0 - 1, 1) },
-            { label: 'Квантиль 95%', value: (fc.p95).toFixed(2), hint: pct(fc.p95 / S0 - 1, 1) },
+            { label: <ML k="fcMedian">Медиана через {p.horizon}д</ML>, value: (fc.median).toFixed(2), tone: 'accent', hint: pct(fc.median / S0 - 1, 1) },
+            { label: <ML k="fcLoss">P(убыток)</ML>, value: pct(fc.pLoss, 1), tone: 'bad' },
+            { label: <ML k="fcQ">Квантиль 5%</ML>, value: (fc.p05).toFixed(2), hint: pct(fc.p05 / S0 - 1, 1) },
+            { label: <ML k="fcQ">Квантиль 95%</ML>, value: (fc.p95).toFixed(2), hint: pct(fc.p95 / S0 - 1, 1) },
           ]} />
           <Panel title="Веер прогноза">
             <LineChartBox data={fc.fan} x="t" height={200} xLabel="дней вперёд"
@@ -314,7 +315,7 @@ export const model = defineModel<P>({
   type: 'stochastic',
   View,
   order: 3,
-  summary: `${REGISTRY.length} активов:` + ' NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta, Amazon, Google, AMD, Coca-Cola, SpaceX, BTC, ETH, SOL, TON, золото, серебро и другие. Реальные цены крипты и золота с Binance или CSV, свежие новости по активу, факторные экспозиции, доходность, Sharpe/Sortino, просадки, бета и альфа к рынку, кластеры волатильности, толстые хвосты и 3D-прогноз распределения цены.',
+  summary: `${REGISTRY.length} активов на реальных данных (Yahoo Finance, Binance):` + ' NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta, Amazon, Google, AMD, Coca-Cola, BTC, ETH, SOL, TON, золото, серебро, SPY, QQQ и другие. Свечи, SMA/RSI/MACD/Боллинджер, фундаментал и аналитики, funding и страх/жадность, сводная оценка, свежие новости по активу, факторные экспозиции, доходность, Sharpe/Sortino, просадки, бета и альфа к рынку, кластеры волатильности, толстые хвосты и 3D-прогноз распределения цены.',
   paramsSchema: [
     { key: 'mode', label: 'Режим данных', kind: 'select', default: 'real', options: [{ value: 'real', label: 'Реальные данные (Yahoo / Binance)' }, { value: 'demo', label: 'Демо (синтетика, как раньше)' }] },
     { key: 'profile', label: 'Актив', kind: 'select', default: 'nvda', options: Object.entries(PROFILES).map(([value, v]) => ({ value, label: v.name })) },
@@ -331,7 +332,7 @@ export const model = defineModel<P>({
     { name: 'Coca-Cola', params: { profile: 'ko', years: 10, horizon: 252 }, note: 'Защитная бумага: низкая бета, неглубокие просадки' },
   ],
   explanation: {
-    what: 'Так аналитик фонда смотрит на любой актив. Для BTC, ETH и SOL кнопка «Реальные цены» загружает настоящие дневные цены за ~1000 дней с Binance (бенчмарк — BTC). Для акций можно загрузить CSV с Yahoo Finance; без данных используется откалиброванная модель: рынок с **кластерами волатильности** (GARCH), актив = альфа + бета·рынок + собственный шум со **скачками**. По истории считаются стандартные метрики риска и доходности, а прогноз строится Монте-Карло: 4 000 будущих траекторий бутстрепом реальных дней истории — так сохраняются толстые хвосты.',
+    what: '**Режим «Реальные данные» (по умолчанию):** 10 лет дневных свечей из Yahoo Finance (файлы обновляет GitHub Actions каждый торговый день) и Binance для крипты; свечной график с SMA/EMA, RSI, MACD, полосами Боллинджера, ATR и уровнями; фундаментал и аналитики (акции), funding, открытый интерес и индекс страха/жадности (крипта), относительная сила, сводная оценка и проверка новостей реальным движением цены. Ниже — описание режима «Демо».\n\nТак аналитик фонда смотрит на любой актив. Для BTC, ETH и SOL кнопка «Реальные цены» загружает настоящие дневные цены за ~1000 дней с Binance (бенчмарк — BTC). Для акций можно загрузить CSV с Yahoo Finance; без данных используется откалиброванная модель: рынок с **кластерами волатильности** (GARCH), актив = альфа + бета·рынок + собственный шум со **скачками**. По истории считаются стандартные метрики риска и доходности, а прогноз строится Монте-Карло: 4 000 будущих траекторий бутстрепом реальных дней истории — так сохраняются толстые хвосты.',
     formulas: [
       { tex: 'r_t = \\alpha + \\beta\\, r^{M}_t + \\varepsilon_t,\\qquad \\sigma_t^2 = \\omega + a\\,r_{t-1}^2 + b\\,\\sigma_{t-1}^2', caption: 'Однофакторная модель + GARCH(1,1)' },
       { tex: '\\text{Sharpe} = \\frac{\\bar r - r_f}{\\sigma},\\quad \\text{Sortino} = \\frac{\\bar r - r_f}{\\sigma_{-}},\\quad \\text{Calmar} = \\frac{CAGR}{|MDD|}' },
