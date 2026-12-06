@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { REGISTRY, GROUP_LABEL, assetById, type AssetGroup } from '../../lib/assets'
 import { NEWS_TARGETS, ensureAssetNews, timeAgo, useNews } from '../../lib/news'
 import { defineModel, type ViewProps } from '../types'
 import { Surface3D } from '../../components/Surface3D'
@@ -12,32 +13,9 @@ import { fmt, pct } from '../../lib/format'
 
 type P = { profile: string; years: number; horizon: number; method: string; rf: number; seed: number }
 
-// Калибровка ≈ по истории 2019–2024: β к рынку акций, специфическая волатильность, дрейф, частота скачков.
-export const PROFILES: Record<string, { name: string; ticker: string; cls: string; beta: number; idio: number; drift: number; jump: number; binance?: string }> = {
-  nvda: { name: 'NVIDIA', ticker: 'NVDA', cls: 'Акции · полупроводники / AI', beta: 1.7, idio: 0.45, drift: 0.13, jump: 0.008 },
-  tsla: { name: 'Tesla', ticker: 'TSLA', cls: 'Акции · авто / энергетика', beta: 1.9, idio: 0.55, drift: 0.07, jump: 0.01 },
-  pltr: { name: 'Palantir', ticker: 'PLTR', cls: 'Акции · софт / AI', beta: 1.8, idio: 0.55, drift: 0.08, jump: 0.012 },
-  ko: { name: 'Coca-Cola', ticker: 'KO', cls: 'Акции · потребительские товары', beta: 0.55, idio: 0.13, drift: 0.03, jump: 0.001 },
-  mcd: { name: "McDonald's", ticker: 'MCD', cls: 'Акции · рестораны', beta: 0.65, idio: 0.14, drift: 0.035, jump: 0.001 },
-  spcx: { name: 'SpaceX', ticker: 'SPACEX · private', cls: 'Частная компания · оценки по тендерам', beta: 0.8, idio: 0.3, drift: 0.12, jump: 0.003 },
-  btc: { name: 'Bitcoin', ticker: 'BTC', cls: 'Крипто · L1 / цифровое золото', beta: 0.3, idio: 0.58, drift: 0.28, jump: 0.01, binance: 'BTC' },
-  eth: { name: 'Ethereum', ticker: 'ETH', cls: 'Крипто · смарт-контракты', beta: 0.3, idio: 0.72, drift: 0.28, jump: 0.012, binance: 'ETH' },
-  sol: { name: 'Solana', ticker: 'SOL', cls: 'Крипто · высокопроизводительный L1', beta: 0.35, idio: 0.95, drift: 0.3, jump: 0.018, binance: 'SOL' },
-  ton: { name: 'Toncoin', ticker: 'TON', cls: 'Крипто · L1 экосистемы Telegram', beta: 0.3, idio: 0.85, drift: 0.15, jump: 0.015, binance: 'TON' },
-  gold: { name: 'Золото', ticker: 'XAU · PAXG', cls: 'Сырьё · драгметаллы, защитный актив', beta: 0.1, idio: 0.14, drift: 0.07, jump: 0.002, binance: 'PAXG' },
-  silver: { name: 'Серебро', ticker: 'XAG', cls: 'Сырьё · драгметалл + промышленный спрос', beta: 0.3, idio: 0.27, drift: 0.05, jump: 0.004 },
-  aapl: { name: 'Apple', ticker: 'AAPL', cls: 'Акции · потребительская электроника', beta: 1.15, idio: 0.2, drift: 0.09, jump: 0.003 },
-  msft: { name: 'Microsoft', ticker: 'MSFT', cls: 'Акции · облако / софт / AI', beta: 1.1, idio: 0.17, drift: 0.1, jump: 0.002 },
-  amzn: { name: 'Amazon', ticker: 'AMZN', cls: 'Акции · e-commerce / облако AWS', beta: 1.3, idio: 0.25, drift: 0.08, jump: 0.004 },
-  googl: { name: 'Alphabet (Google)', ticker: 'GOOGL', cls: 'Акции · реклама / облако / AI', beta: 1.15, idio: 0.22, drift: 0.09, jump: 0.003 },
-  meta: { name: 'Meta', ticker: 'META', cls: 'Акции · соцсети / реклама / AI', beta: 1.35, idio: 0.32, drift: 0.1, jump: 0.006 },
-  amd: { name: 'AMD', ticker: 'AMD', cls: 'Акции · полупроводники', beta: 1.75, idio: 0.4, drift: 0.09, jump: 0.007 },
-  avgo: { name: 'Broadcom', ticker: 'AVGO', cls: 'Акции · полупроводники / сети для AI', beta: 1.3, idio: 0.28, drift: 0.13, jump: 0.004 },
-  nflx: { name: 'Netflix', ticker: 'NFLX', cls: 'Акции · стриминг', beta: 1.2, idio: 0.35, drift: 0.08, jump: 0.006 },
-  jpm: { name: 'JPMorgan', ticker: 'JPM', cls: 'Акции · банки', beta: 1.05, idio: 0.18, drift: 0.06, jump: 0.002 },
-  brk: { name: 'Berkshire Hathaway', ticker: 'BRK.B', cls: 'Акции · конгломерат Баффетта', beta: 0.85, idio: 0.12, drift: 0.05, jump: 0.001 },
-  coin: { name: 'Coinbase', ticker: 'COIN', cls: 'Акции · криптобиржа', beta: 1.6, idio: 0.6, drift: 0.05, jump: 0.012 },
-}
+// Активы берутся из общего реестра src/lib/assets.ts (калибровка ≈ по истории 2019–2024).
+export const PROFILES: Record<string, { name: string; ticker: string; cls: string; beta: number; idio: number; drift: number; jump: number; binance?: string }> =
+  Object.fromEntries(REGISTRY.map((a) => [a.id, { name: a.name, ticker: a.ticker, cls: a.cls, ...a.profile }]))
 type Hist = { ast: number[]; mkt: number[]; p0?: number; source?: string; noBench?: boolean }
 
 async function binanceCloses(sym: string) {
@@ -90,7 +68,7 @@ export function metrics(r: number[], m: number[], rf: number) {
   return { cagr, vol, sharpe: (mu * TD - rf) / vol, sortino: (mu * TD - rf) / down, mdd, calmar: cagr / Math.abs(mdd || 1), beta, alpha, corr: cov / (sd * std(m)), var95: -quantile(sorted, 0.05), var99: -quantile(sorted, 0.01), skew: skewness(r), kurt: exKurtosis(r), curve }
 }
 
-function View({ params: p }: ViewProps<P>) {
+function View({ params: p, setParam }: ViewProps<P>) {
   const pr = PROFILES[p.profile] ?? PROFILES.nvda
   const [real, setReal] = useState<{ id: string; h: Hist } | null>(null)
   const [loading, setLoading] = useState(false), [err, setErr] = useState('')
@@ -110,7 +88,7 @@ function View({ params: p }: ViewProps<P>) {
     setErr('')
     try { const c = parseCsv(await f.text()), ast = logRets(c); setReal({ id: p.profile, h: { ast, mkt: ast, p0: c[0], source: `CSV ${f.name} · ${ast.length} дн.`, noBench: true } }) } catch (e) { setErr((e as Error).message) }
   }
-  const fa = ASSETS.find((a) => a.id === p.profile)
+  const fa = ASSETS.find((a) => a.id === p.profile) ?? assetById(p.profile)?.factor
   const rolling = useMemo(() => {
     const W = 63, slices = 22, nb = 28, R = hist.ast, lim = Math.max(...R.map(Math.abs)) * 0.6
     const xs = Array.from({ length: nb }, (_, i) => -lim + ((i + 0.5) * 2 * lim) / nb), ys: number[] = [], z: number[][] = []
@@ -166,6 +144,7 @@ function View({ params: p }: ViewProps<P>) {
   const tone = (v: number) => (v >= 0 ? 'good' : 'bad') as 'good' | 'bad'
   return (
     <>
+      <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
       <div className="flex flex-wrap items-end gap-x-6 gap-y-2 rounded-[6px] border border-line bg-surface px-5 py-4">
         <div>
           <div className="eyebrow text-fg-3">{pr.ticker} · {pr.cls}</div>
@@ -244,10 +223,43 @@ function View({ params: p }: ViewProps<P>) {
   )
 }
 
+/** Поиск актива по тикеру/названию + фильтр по классу (дополняет выпадающий список в параметрах). */
+function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) => void }) {
+  const [q, setQ] = useState(''), [g, setG] = useState<AssetGroup | 'all'>('all')
+  const ql = q.trim().toLowerCase()
+  const list = REGISTRY.filter((a) => (g === 'all' || a.group === g) && (!ql || a.name.toLowerCase().includes(ql) || a.ticker.toLowerCase().includes(ql) || a.id.includes(ql)))
+  const groups = (['all', 'stock', 'crypto', 'commodity', 'bond'] as const)
+  return (
+    <div className="rounded-[6px] border border-line bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="⌕  Тикер или название: NVDA, золото, sol…" aria-label="Поиск актива"
+          className="num w-full max-w-[300px] rounded-[4px] border border-line bg-bg px-2.5 py-1.5 text-[12px] outline-none placeholder:text-fg-3 focus:border-accent"
+          onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) onPick(list[0].id) }} />
+        <div className="flex flex-wrap gap-1">
+          {groups.map((k) => (
+            <button key={k} type="button" onClick={() => setG(k)} className={'cursor-pointer rounded-[4px] border px-2.5 py-1 text-[11.5px] ' + (g === k ? 'border-accent text-fg' : 'border-line text-fg-2 hover:border-fg-3')}>
+              {k === 'all' ? 'Все' : GROUP_LABEL[k]} <span className="num text-fg-3">{k === 'all' ? REGISTRY.length : REGISTRY.filter((a) => a.group === k).length}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="mt-2.5 flex max-h-[92px] flex-wrap gap-1.5 overflow-y-auto">
+        {list.map((a) => (
+          <button key={a.id} type="button" onClick={() => onPick(a.id)} title={a.cls}
+            className={'num cursor-pointer rounded-[3px] border px-2 py-0.5 text-[11px] ' + (a.id === value ? 'border-accent bg-accent/15 text-fg' : 'border-line text-fg-2 hover:border-fg-3 hover:text-fg')}>
+            {a.ticker.split(' ')[0]} <span className="font-sans text-fg-3">{a.name}</span>
+          </button>
+        ))}
+        {!list.length && <span className="text-[12px] text-fg-3">Ничего не найдено</span>}
+      </div>
+    </div>
+  )
+}
+
 function AssetNews({ id, name }: { id: string; name: string }) {
   const news = useNews()
   const target = NEWS_TARGETS.find((t) => t.asset === id)
-  useEffect(() => { if (!news.running) ensureAssetNews(id, target?.q ?? name) }, [id, news.running]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!news.running) ensureAssetNews(id, target?.q ?? assetById(id)?.q ?? name) }, [id, news.running]) // eslint-disable-line react-hooks/exhaustive-deps
   const items = news.items.filter((n) => n.asset === id).slice(0, 6)
   const scanning = news.running && (!target || NEWS_TARGETS.indexOf(target) >= news.done)
   return (
@@ -276,7 +288,7 @@ export const model = defineModel<P>({
   type: 'stochastic',
   View,
   order: 3,
-  summary: '24 актива: NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta, Amazon, Google, AMD, Coca-Cola, SpaceX, BTC, ETH, SOL, TON, золото, серебро и другие. Реальные цены крипты и золота с Binance или CSV, свежие новости по активу, факторные экспозиции, доходность, Sharpe/Sortino, просадки, бета и альфа к рынку, кластеры волатильности, толстые хвосты и 3D-прогноз распределения цены.',
+  summary: `${REGISTRY.length} активов:` + ' NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta, Amazon, Google, AMD, Coca-Cola, SpaceX, BTC, ETH, SOL, TON, золото, серебро и другие. Реальные цены крипты и золота с Binance или CSV, свежие новости по активу, факторные экспозиции, доходность, Sharpe/Sortino, просадки, бета и альфа к рынку, кластеры волатильности, толстые хвосты и 3D-прогноз распределения цены.',
   paramsSchema: [
     { key: 'profile', label: 'Актив', kind: 'select', default: 'nvda', options: Object.entries(PROFILES).map(([value, v]) => ({ value, label: v.name })) },
     { key: 'years', label: 'История, лет', kind: 'number', min: 1, max: 15, step: 1, default: 5 },

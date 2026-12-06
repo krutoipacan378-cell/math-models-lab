@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { REGISTRY, assetById } from '../../lib/assets'
 import { defineModel, type Params, type ParamSpec, type ViewProps } from '../types'
 import { Surface3D } from '../../components/Surface3D'
 import { CsvButton, Panel, Segmented, StatsCard } from '../../components/ui'
@@ -50,9 +51,10 @@ export const SCENARIOS = [
   { name: 'Ставки +200 б.п.', shock: [-0.08, -0.12, -0.03, 0, 0.03, -0.2, -0.15] },
 ]
 
-export function covariance() {
+type Asset = (typeof ASSETS)[number]
+export function covariance(list: readonly Asset[] = ASSETS) {
   const Om = FCORR.map((r, i) => r.map((c, j) => c * FVOL[i] * FVOL[j]))
-  return ASSETS.map((a) => ASSETS.map((b) => {
+  return list.map((a) => list.map((b) => {
     let s = 0
     for (let k = 0; k < NF; k++) for (let l = 0; l < NF; l++) s += a.B[k] * Om[k][l] * b.B[l]
     return s + (a === b ? a.idio ** 2 : 0)
@@ -61,21 +63,21 @@ export function covariance() {
 const SIGMA = covariance()
 const OMEGA = FCORR.map((r, i) => r.map((c, j) => c * FVOL[i] * FVOL[j]))
 
-export function analyze(w: number[]) {
-  const Sw = SIGMA.map((row) => row.reduce((s, v, j) => s + v * w[j], 0))
+export function analyze(w: number[], list: readonly Asset[] = ASSETS, sigma: number[][] = SIGMA) {
+  const Sw = sigma.map((row) => row.reduce((s, v, j) => s + v * w[j], 0))
   const varP = w.reduce((s, wi, i) => s + wi * Sw[i], 0), vol = Math.sqrt(varP)
-  const mu = w.reduce((s, wi, i) => s + wi * ASSETS[i].mu, 0)
+  const mu = w.reduce((s, wi, i) => s + wi * list[i].mu, 0)
   const rc = w.map((wi, i) => (wi * Sw[i]) / varP) // доли вклада в дисперсию (сумма = 1)
-  const expo = FACTORS.map((_, k) => w.reduce((s, wi, i) => s + wi * ASSETS[i].B[k], 0))
+  const expo = FACTORS.map((_, k) => w.reduce((s, wi, i) => s + wi * list[i].B[k], 0))
   const Oe = OMEGA.map((row) => row.reduce((s, v, l) => s + v * expo[l], 0))
   const fc = expo.map((e, k) => (e * Oe[k]) / varP)
-  const idio = w.reduce((s, wi, i) => s + wi * wi * ASSETS[i].idio ** 2, 0) / varP
-  const dr = w.reduce((s, wi, i) => s + wi * Math.sqrt(SIGMA[i][i]), 0) / vol
+  const idio = w.reduce((s, wi, i) => s + wi * wi * list[i].idio ** 2, 0) / varP
+  const dr = w.reduce((s, wi, i) => s + wi * Math.sqrt(sigma[i][i]), 0) / vol
   return { vol, mu, rc, expo, fc, idio, dr }
 }
 
 type P = Params & { nav: number; horizon: number; conf: number; rf: number; tails: string; a3d: string; b3d: string; metric: string; seed: number }
-const weightsOf = (p: P) => { const raw = ASSETS.map((a) => Math.max(0, Number(p['w_' + a.id]) || 0)); const s = raw.reduce((x, y) => x + y, 0) || 1; return raw.map((v) => v / s) }
+const weightsOf = (p: P, extra: Record<string, number> = {}) => { const raw = [...ASSETS.map((a) => Math.max(0, Number(p['w_' + a.id]) || 0)), ...Object.values(extra).map((v) => Math.max(0, v))]; const s = raw.reduce((x, y) => x + y, 0) || 1; return raw.map((v) => v / s) }
 
 function Bar({ v, max, color }: { v: number; max: number; color: string }) {
   const w = Math.min(50, (Math.abs(v) / (max || 1)) * 50)
@@ -88,46 +90,54 @@ function Bar({ v, max, color }: { v: number; max: number; color: string }) {
 }
 
 function View({ params: p, setParam }: ViewProps<P>) {
-  const w = useMemo(() => weightsOf(p), [p])
-  const R = useMemo(() => analyze(w), [w])
+  // Дополнительные активы из общего реестра (кнопка «+ Добавить актив»). Без них расчёт совпадает с исходным.
+  const [extra, setExtra] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem('mml:portfolio-extra') || '{}') } catch { return {} } })
+  useEffect(() => { localStorage.setItem('mml:portfolio-extra', JSON.stringify(extra)) }, [extra])
+  const U = useMemo<readonly Asset[]>(() => {
+    const ids = Object.keys(extra)
+    return ids.length ? [...ASSETS, ...ids.map((id) => { const r = assetById(id)!; return { id, name: r.name, cls: ({ stock: 'Акции', crypto: 'Крипто', commodity: 'Сырьё', bond: 'Облигации' } as const)[r.group], B: r.factor.B, mu: r.factor.mu, idio: r.factor.idio, w: 0 } as unknown as Asset })] : ASSETS
+  }, [extra])
+  const S = useMemo(() => (U === ASSETS ? SIGMA : covariance(U)), [U])
+  const w = useMemo(() => weightsOf(p, extra), [p, extra])
+  const R = useMemo(() => analyze(w, U, S), [w, U, S])
   const h = p.horizon / 252, z = normInv(p.conf)
   const sdH = R.vol * Math.sqrt(h), muH = R.mu * h
   const varP = (z * sdH - muH) * p.nav, esP = ((sdH * normPdf(z)) / (1 - p.conf) - muH) * p.nav
   const sharpe = (R.mu - p.rf) / R.vol
   // Монте-Карло P&L на горизонте
   const mc = useMemo(() => {
-    const L = cholesky(SIGMA.map((r) => r.map((v) => v * h)))
+    const L = cholesky(S.map((r) => r.map((v) => v * h)))
     const rng = makeRng(p.seed), N = 20000, nu = 5, pnl: number[] = new Array(N)
     for (let k = 0; k < N; k++) {
-      const e = ASSETS.map(() => rng.normal())
+      const e = U.map(() => rng.normal())
       let scale = 1
       if (p.tails === 't') { let c = 0; for (let q = 0; q < nu; q++) { const g = rng.normal(); c += g * g } scale = Math.sqrt((nu - 2) / c) }
       let r = 0
-      for (let i = 0; i < ASSETS.length; i++) { let x = 0; for (let j = 0; j <= i; j++) x += L[i][j] * e[j]; r += w[i] * (x * scale + ASSETS[i].mu * h) }
+      for (let i = 0; i < U.length; i++) { let x = 0; for (let j = 0; j <= i; j++) x += L[i][j] * e[j]; r += w[i] * (x * scale + U[i].mu * h) }
       pnl[k] = r * p.nav
     }
     const sorted = pnl.slice().sort((a, b) => a - b)
     const v = -quantile(sorted, 1 - p.conf), tail = sorted.slice(0, Math.max(1, Math.floor(N * (1 - p.conf))))
     return { bins: histogram(pnl, 60), v, es: -tail.reduce((s, x) => s + x, 0) / tail.length }
-  }, [w, h, p.seed, p.tails, p.nav, p.conf])
+  }, [w, h, p.seed, p.tails, p.nav, p.conf, S, U])
   const stress = SCENARIOS.map((s) => {
-    const per = ASSETS.map((a) => a.B.reduce((acc, b, k) => acc + b * s.shock[k], 0))
+    const per = U.map((a) => a.B.reduce((acc, b, k) => acc + b * s.shock[k], 0))
     return { ...s, per, pnl: per.reduce((acc, r, i) => acc + r * w[i], 0) }
   })
   // 3D: ландшафт риска по долям двух активов
-  const ia = ASSETS.findIndex((a) => a.id === p.a3d), ib = ASSETS.findIndex((a) => a.id === p.b3d)
+  const ia = U.findIndex((a) => a.id === p.a3d), ib = U.findIndex((a) => a.id === p.b3d)
   const land = useMemo(() => {
     const xs = Array.from({ length: 26 }, (_, i) => i / 25 * 0.8), ys = xs.slice()
     const rest = w.map((v, i) => (i === ia || i === ib ? 0 : v)), rs = rest.reduce((s, v) => s + v, 0) || 1
     const z = ys.map((y) => xs.map((x) => {
       if (ia === ib || x + y > 1) return NaN
       const ww = rest.map((v) => (v / rs) * (1 - x - y)); ww[ia] = x; ww[ib] = y
-      const r = analyze(ww)
+      const r = analyze(ww, U, S)
       return p.metric === 'vol' ? r.vol : p.metric === 'ret' ? r.mu : (r.mu - p.rf) / r.vol
     }))
     return { xs, ys, z }
-  }, [w, ia, ib, p.metric, p.rf])
-  const corr = useMemo(() => ASSETS.map((_, i) => ASSETS.map((__, j) => SIGMA[i][j] / Math.sqrt(SIGMA[i][i] * SIGMA[j][j]))), [])
+  }, [w, ia, ib, p.metric, p.rf, U, S])
+  const corr = useMemo(() => U.map((_, i) => U.map((__, j) => S[i][j] / Math.sqrt(S[i][i] * S[j][j]))), [U, S])
   const curZ = p.metric === 'vol' ? R.vol : p.metric === 'ret' ? R.mu : sharpe
   const money = (v: number) => (Math.abs(v) >= 1 ? '$' + fmt(v, 3) + 'M' : '$' + fmt(v * 1000, 3) + 'K')
   const maxStress = Math.max(...stress.map((s) => Math.abs(s.pnl)))
@@ -143,19 +153,19 @@ function View({ params: p, setParam }: ViewProps<P>) {
         { label: 'Диверсификация', value: '×' + fmt(R.dr, 3), hint: 'Σwσ / σ портфеля' },
         { label: 'Худший стресс', value: pct(Math.min(...stress.map((s) => s.pnl)), 1), tone: 'bad', hint: stress.reduce((a, b) => (b.pnl < a.pnl ? b : a)).name },
       ]} />
-      <Panel title="Позиции и декомпозиция риска" bodyClass="p-0" actions={<CsvButton rows={() => ASSETS.map((a, i) => ({ asset: a.name, weight: w[i], vol: Math.sqrt(SIGMA[i][i]), risk_contribution: R.rc[i], exp_return: a.mu }))} />}>
+      <Panel title="Позиции и декомпозиция риска" bodyClass="p-0" actions={<CsvButton rows={() => U.map((a, i) => ({ asset: a.name, weight: w[i], vol: Math.sqrt(S[i][i]), risk_contribution: R.rc[i], exp_return: a.mu }))} />}>
         <div className="overflow-x-auto">
           <table className="w-full text-[12px]">
             <thead className="eyebrow text-left text-fg-3"><tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal">
               <th>Актив</th><th>Класс</th><th className="text-right">Вес</th><th className="text-right">NAV, $M</th><th className="text-right">σ</th><th className="text-right">E[r]</th><th className="w-[22%]">Вклад в риск</th><th className="text-right">% риска</th><th className="text-right">Шок 2022</th>
             </tr></thead>
-            <tbody>{ASSETS.map((a, i) => (
+            <tbody>{U.map((a, i) => (
               <tr key={a.id} className="border-t border-line hover:bg-surface-2/60 [&>td]:px-3 [&>td]:py-2">
                 <td><span className="mr-2 inline-block h-2 w-2 rounded-[1px]" style={{ background: assetColor(i) }} />{a.name}</td>
                 <td className="text-fg-3">{a.cls}</td>
                 <td className="num text-right">{pct(w[i], 1)}</td>
                 <td className="num text-right text-fg-2">{fmt(w[i] * p.nav, 4)}</td>
-                <td className="num text-right text-fg-2">{pct(Math.sqrt(SIGMA[i][i]), 1)}</td>
+                <td className="num text-right text-fg-2">{pct(Math.sqrt(S[i][i]), 1)}</td>
                 <td className="num text-right text-fg-2">{pct(a.mu, 1)}</td>
                 <td><div className="h-2 rounded-[1px] bg-surface-2"><div className="h-2 rounded-[1px]" style={{ width: Math.max(0, R.rc[i]) * 100 + '%', background: assetColor(i) }} /></div></td>
                 <td className={'num text-right ' + (R.rc[i] > w[i] * 1.5 ? 'text-accent' : '')}>{pct(R.rc[i], 1)}</td>
@@ -166,9 +176,10 @@ function View({ params: p, setParam }: ViewProps<P>) {
         </div>
         <div className="border-t border-line px-3 py-2 text-[11px] text-fg-3">Золотым выделены позиции, чья доля риска в 1.5+ раза больше доли капитала — главные «потребители» риск-бюджета.</div>
       </Panel>
+      <AddAssets extra={extra} setExtra={setExtra} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Panel title="Ландшафт риска · 3D" actions={<Segmented value={p.metric} options={[{ value: 'sharpe', label: 'Sharpe' }, { value: 'vol', label: 'σ' }, { value: 'ret', label: 'E[r]' }]} onChange={(v) => setParam('metric', v)} />}>
-          <Surface3D xs={land.xs} ys={land.ys} z={land.z} height={440} xLabel={`доля ${ASSETS[ia]?.name}`} yLabel={`доля ${ASSETS[ib]?.name}`}
+          <Surface3D xs={land.xs} ys={land.ys} z={land.z} height={440} xLabel={`доля ${U[ia]?.name}`} yLabel={`доля ${U[ib]?.name}`}
             zLabel={p.metric === 'sharpe' ? 'Sharpe' : p.metric === 'vol' ? 'волатильность' : 'доходность'} xFmt={(v) => pct(v, 0)} yFmt={(v) => pct(v, 0)} zFmt={(v) => (p.metric === 'sharpe' ? fmt(v, 3) : pct(v, 1))}
             markers={ia >= 0 && ib >= 0 && w[ia] <= 0.8 && w[ib] <= 0.8 ? [{ x: w[ia], y: w[ib], z: curZ, label: 'текущий портфель' }] : []} />
           <div className="mt-1 text-[11px] text-fg-3">Остальные позиции масштабируются пропорционально. Активы для осей меняются в параметрах.</div>
@@ -206,16 +217,16 @@ function View({ params: p, setParam }: ViewProps<P>) {
           <Histogram bins={mc.bins} height={240} color="var(--s1)" xLabel="P&L, $M" refLines={[{ v: -mc.v, label: `VaR ${pct(p.conf, 0)}` }, { v: -mc.es, label: 'ES' }]} />
         </Panel>
         <Panel title="Корреляции активов · 3D">
-          <Surface3D xs={ASSETS.map((_, i) => i)} ys={ASSETS.map((_, i) => i)} z={corr} height={360} xLabel="актив" yLabel="актив" zLabel="корреляция" zDomain={[-0.4, 1]}
-            xFmt={(v) => ASSETS[Math.round(v)]?.id.toUpperCase() ?? ''} yFmt={(v) => ASSETS[Math.round(v)]?.id.toUpperCase() ?? ''} zFmt={(v) => fmt(v, 2)} />
+          <Surface3D xs={U.map((_, i) => i)} ys={U.map((_, i) => i)} z={corr} height={360} xLabel="актив" yLabel="актив" zLabel="корреляция" zDomain={[-0.4, 1]}
+            xFmt={(v) => U[Math.round(v)]?.id.toUpperCase() ?? ''} yFmt={(v) => U[Math.round(v)]?.id.toUpperCase() ?? ''} zFmt={(v) => fmt(v, 2)} />
         </Panel>
         <Panel title="Корреляции активов">
           <div className="overflow-x-auto">
             <table className="num w-full border-separate border-spacing-[2px] text-[10.5px]">
-              <thead><tr><th />{ASSETS.map((a) => <th key={a.id} className="px-1 font-normal text-fg-3">{a.id.toUpperCase()}</th>)}</tr></thead>
-              <tbody>{ASSETS.map((a, i) => (
+              <thead><tr><th />{U.map((a) => <th key={a.id} className="px-1 font-normal text-fg-3">{a.id.toUpperCase()}</th>)}</tr></thead>
+              <tbody>{U.map((a, i) => (
                 <tr key={a.id}><th className="pr-2 text-right font-normal text-fg-3">{a.id.toUpperCase()}</th>
-                  {ASSETS.map((b, j) => { const c = SIGMA[i][j] / Math.sqrt(SIGMA[i][i] * SIGMA[j][j]); return (
+                  {U.map((b, j) => { const c = S[i][j] / Math.sqrt(S[i][i] * S[j][j]); return (
                     <td key={b.id} className="h-7 rounded-[2px] text-center" title={`${a.name} / ${b.name}`}
                       style={{ background: `color-mix(in oklab, ${c >= 0 ? 'var(--s1)' : 'var(--s2)'} ${Math.round(Math.abs(c) * 80)}%, var(--surface-2))`, color: Math.abs(c) > 0.55 ? '#fff' : 'var(--fg-2)' }}>{fmt(c, 2)}</td>) })}
                 </tr>))}</tbody>
@@ -224,6 +235,39 @@ function View({ params: p, setParam }: ViewProps<P>) {
         </Panel>
       </div>
     </>
+  )
+}
+
+/** «+ Добавить актив»: любые активы общего реестра сверх 16 стандартных, со своими весами. */
+function AddAssets({ extra, setExtra }: { extra: Record<string, number>; setExtra: (f: (e: Record<string, number>) => Record<string, number>) => void }) {
+  const [pick, setPick] = useState('')
+  const free = REGISTRY.filter((a) => !ASSETS.some((b) => b.id === a.id) && !(a.id in extra))
+  const ids = Object.keys(extra)
+  return (
+    <div className="rounded-[6px] border border-line bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="eyebrow text-fg-3">Дополнительные активы</span>
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Актив из реестра" className="num rounded-[4px] border border-line bg-bg px-2 py-1 text-[12px]">
+          <option value="">— выберите из реестра ({free.length}) —</option>
+          {free.map((a) => <option key={a.id} value={a.id}>{a.ticker.split(' ')[0]} · {a.name}</option>)}
+        </select>
+        <button type="button" disabled={!pick} onClick={() => { setExtra((e) => ({ ...e, [pick]: 5 })); setPick('') }}
+          className="cursor-pointer rounded-[4px] border border-accent px-2.5 py-1 text-[12px] text-fg hover:bg-accent/15 disabled:cursor-default disabled:opacity-40">+ Добавить актив</button>
+        {!ids.length && <span className="text-[11.5px] text-fg-3">Портфель считается по 16 стандартным активам. Добавленные получают свой вес и попадают во все расчёты.</span>}
+      </div>
+      {ids.length > 0 && (
+        <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
+          {ids.map((id) => (
+            <div key={id} className="flex items-center gap-2 text-[12px]">
+              <span className="w-28 truncate text-fg-2">{assetById(id)?.name}</span>
+              <input type="range" min={0} max={100} step={1} value={extra[id]} aria-label={'Вес ' + assetById(id)?.name} className="flex-1" onChange={(e) => { const v = Number(e.target.value); setExtra((x) => ({ ...x, [id]: v })) }} />
+              <span className="num w-10 text-right">{extra[id]}%</span>
+              <button type="button" title="Убрать" onClick={() => setExtra((x) => { const y = { ...x }; delete y[id]; return y })} className="cursor-pointer px-1 text-fg-3 hover:text-bad">×</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
