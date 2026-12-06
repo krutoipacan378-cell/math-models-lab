@@ -46,7 +46,7 @@ function Card({ m, i }: { m: ModelDef<any>; i: number }) {
   )
 }
 
-const KPI = [[String(MODELS.length), 'моделей'], ['8', 'дисциплин'], ['1M', 'симуляций за запуск'], ['0', 'серверов · данные не покидают браузер']]
+const KPI = [[String(MODELS.length), 'моделей'], [String(CATEGORIES.length), 'дисциплин'], ['1M', 'симуляций за запуск'], ['0', 'серверов · данные не покидают браузер']]
 
 export function Home({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
   const terminal = MODELS.filter((m) => m.category === 'terminal')

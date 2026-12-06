@@ -9,6 +9,7 @@ export const CATEGORIES: { id: CategoryId; name: string; short: string; color: s
   { id: 'stats', name: 'Статистика', short: 'STAT', color: 'var(--s6)' },
   { id: 'games', name: 'Теория игр', short: 'GAME', color: 'var(--s5)' },
   { id: 'optimization', name: 'Оптимизация', short: 'OPT', color: 'var(--s4)' },
+  { id: 'gallery', name: '3D-галерея', short: '3D', color: 'var(--s8)' },
 ]
 export const categoryById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c])) as Record<CategoryId, (typeof CATEGORIES)[number]>
 

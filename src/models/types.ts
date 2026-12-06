@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 
 export type ModelType = 'stochastic' | 'dynamic' | 'analytic'
-export type CategoryId = 'terminal' | 'montecarlo' | 'finance' | 'dynamics' | 'markov' | 'stats' | 'games' | 'optimization'
+export type CategoryId = 'terminal' | 'montecarlo' | 'finance' | 'dynamics' | 'markov' | 'stats' | 'games' | 'optimization' | 'gallery'
 
 export type ParamValue = number | string | boolean
 export type Params = Record<string, ParamValue>
