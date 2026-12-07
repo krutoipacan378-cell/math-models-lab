@@ -96,8 +96,15 @@ export type Fundamentals = {
   earningsDate?: string; exDividendDate?: string
   recCounts?: { strongBuy: number; buy: number; hold: number; sell: number; strongSell: number }
   actions?: { date: string; firm: string; to: string; from: string; action: string; pt?: number; ptPrev?: number }[]
+  shortPercentOfFloat?: number; shortRatio?: number; sharesShort?: number; sharesShortPriorMonth?: number; heldPercentInsiders?: number; heldPercentInstitutions?: number
+  trailingEps?: number; forwardEps?: number; currentRatio?: number; quickRatio?: number; returnOnAssets?: number
+  quarters?: { date: string[]; revenue: (number | null)[]; netIncome: (number | null)[]; grossProfit: (number | null)[]; operatingIncome: (number | null)[] }
+  earningsHist?: { date: string; amc: boolean; est?: number | null; act?: number | null; surprise?: number | null }[]
+  epsEst?: Record<string, Estimate>; revEst?: Record<string, Estimate>
+  insiders?: { date: string | null; insider: string; pos: string; kind: 'sale' | 'buy' | 'other'; shares?: number | null; value?: number | null; text: string }[]
   source: string; updated: string
 }
+export type Estimate = { avg?: number | null; low?: number | null; high?: number | null; numberOfAnalysts?: number | null; growth?: number | null; yearAgoEps?: number | null; yearAgoRevenue?: number | null }
 let fundP: Promise<Record<string, Fundamentals>> | null = null
 export const loadFundamentals = () => (fundP ??= getJson<Record<string, Fundamentals>>(`${BASE}data/fundamentals.json`).catch(() => ({} as Record<string, Fundamentals>)))
 export const useFundamentals = () => useAsync(loadFundamentals, [])

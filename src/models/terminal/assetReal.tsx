@@ -18,6 +18,7 @@ import { Histogram } from '../../components/CanvasCharts'
 import { makeRng } from '../../lib/rng'
 import { histogram, mean, normPdf, quantile, std } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
+import { computeDeep, Conclusion, TechSummaryPanel, SeasonPanel, VolConePanel, EventPanel, EarningsPanel, PeersPanel, type ConcInput } from './assetDeep'
 
 export type RealParams = { years: number; horizon: number; method: string; rf: number; seed: number }
 export const benchOf = (a: RegistryAsset) => (a.group === 'crypto' ? (a.id === 'btc' ? 'spy' : 'btc') : a.id === 'spy' ? 'qqq' : 'spy')
@@ -69,6 +70,11 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
     news: { value: news.value, n: news.n },
   }), [px, ind, L, relStr, bench.ticker, M, a.group, f, sector, C.data, news.value, news.n])
   const daysToEarn = f?.earningsDate ? Math.ceil((+new Date(f.earningsDate + 'T13:30:00Z') - Date.now()) / 86400000) : NaN
+  const deep = useMemo(() => computeDeep(s, f), [s, f])
+  const conc: ConcInput = useMemo(() => ({
+    a, s, f, sectorMed: sector?.med ?? null, benchTicker: bench.ticker, deep: deep, px, sma200: ind.sma200[L], rsi: ind.rsi[L], rs3m: relStr?.periods['3M'] ?? NaN, fromHi: ind.r52.fromHi,
+    vol: M.vol, sharpe: M.sharpe, upside: f?.targetMeanPrice ? f.targetMeanPrice / px - 1 : undefined, daysToEarn, funding: C.data?.funding?.rate, fng: C.data?.fng?.now,
+  }), [a, s, f, sector, bench.ticker, deep, px, ind, L, relStr, M, daysToEarn, C.data])
 
   return (
     <>
@@ -91,6 +97,7 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
         </div>
       )}
       <SummaryCard sc={scores} />
+      <Conclusion x={conc} />
       {/* доходности по периодам */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[6px] border border-line bg-line sm:grid-cols-5 xl:grid-cols-9">
         {PERIODS.map((k) => (
@@ -104,11 +111,17 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
       </div>
       <TechChart s={s} ind={ind} />
       <TechCard s={s} ind={ind} />
+      <TechSummaryPanel s={s} d={deep} />
       {relStr && b && <RelStrength a={a} bench={bench} rs={relStr} b={b} />}
       {a.group === 'stock' && <Fundamentals f={f} loading={F.loading} sector={sector} px={px} ticker={a.ticker} />}
       {a.group === 'stock' && <Analysts f={f} px={px} />}
+      {a.group === 'stock' && <EarningsPanel s={s} f={f} d={deep} />}
+      {a.group === 'stock' && <PeersPanel id={a.id} all={F.data ?? undefined} />}
       {a.group === 'crypto' && <CryptoPanel c={C.data} loading={C.loading} s={s} />}
       <RiskBlock s={s} own={own} M={M} bench={bench} p={p} ppy={ppy} />
+      <VolConePanel s={s} d={deep} />
+      <EventPanel s={s} d={deep} />
+      <SeasonPanel s={s} d={deep} />
     </>
   )
 }

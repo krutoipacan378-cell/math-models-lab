@@ -153,3 +153,64 @@ export function riskMetrics(r: number[], m: number[] | null, rf: number, ppy = T
   }
   return { n, years, total: eq - 1, cagr, vol, sharpe: (arith - rf) / vol, sortino: (arith - rf) / down, mdd, mddStart, mddEnd, calmar: cagr / Math.abs(mdd || 1), beta, alpha, corr, var95, var99, cvar95, skew: skewness(r), kurt: exKurtosis(r) }
 }
+
+/* ---------- дополнительные индикаторы ---------- */
+const hiLo = (h: number[], l: number[], i: number, n: number) => { let H = -Infinity, L = Infinity; for (let k = i - n + 1; k <= i; k++) { H = Math.max(H, h[k]); L = Math.min(L, l[k]) } return [H, L] }
+/** Стохастик %K(n) со сглаживанием и %D. */
+export function stochastic(h: number[], l: number[], c: number[], n = 14, smoothK = 3, d = 3) {
+  const raw = nanArr(c.length)
+  for (let i = n - 1; i < c.length; i++) { const [H, L] = hiLo(h, l, i, n); raw[i] = H > L ? ((c[i] - L) / (H - L)) * 100 : 50 }
+  const k = smaNaN(raw, smoothK), dd = smaNaN(k, d)
+  return { k, d: dd }
+}
+function smaNaN(a: number[], n: number) {
+  const out = nanArr(a.length)
+  for (let i = n - 1; i < a.length; i++) { let s = 0, ok = true; for (let j = i - n + 1; j <= i; j++) { if (!Number.isFinite(a[j])) { ok = false; break } s += a[j] } if (ok) out[i] = s / n }
+  return out
+}
+export function williamsR(h: number[], l: number[], c: number[], n = 14) {
+  const out = nanArr(c.length)
+  for (let i = n - 1; i < c.length; i++) { const [H, L] = hiLo(h, l, i, n); out[i] = H > L ? ((H - c[i]) / (H - L)) * -100 : -50 }
+  return out
+}
+export function cci(h: number[], l: number[], c: number[], n = 20) {
+  const tp = c.map((x, i) => (h[i] + l[i] + x) / 3), m = sma(tp, n), out = nanArr(c.length)
+  for (let i = n - 1; i < c.length; i++) { let md = 0; for (let j = i - n + 1; j <= i; j++) md += Math.abs(tp[j] - m[i]); md /= n; out[i] = md > 0 ? (tp[i] - m[i]) / (0.015 * md) : 0 }
+  return out
+}
+/** ADX и направленные индикаторы +DI / −DI (Уайлдер). */
+export function adx(h: number[], l: number[], c: number[], n = 14) {
+  const N = c.length, pdi = nanArr(N), mdi = nanArr(N), out = nanArr(N)
+  if (N < 2 * n + 1) return { adx: out, pdi, mdi }
+  let tr = 0, pdm = 0, mdm = 0
+  const dx: number[] = nanArr(N)
+  for (let i = 1; i < N; i++) {
+    const up = h[i] - h[i - 1], dn = l[i - 1] - l[i]
+    const p = up > dn && up > 0 ? up : 0, m = dn > up && dn > 0 ? dn : 0
+    const t = Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]))
+    if (i <= n) { tr += t; pdm += p; mdm += m } else { tr = tr - tr / n + t; pdm = pdm - pdm / n + p; mdm = mdm - mdm / n + m }
+    if (i >= n && tr > 0) { pdi[i] = (100 * pdm) / tr; mdi[i] = (100 * mdm) / tr; const s = pdi[i] + mdi[i]; dx[i] = s > 0 ? (100 * Math.abs(pdi[i] - mdi[i])) / s : 0 }
+  }
+  let a = 0
+  for (let i = n; i < 2 * n; i++) a += dx[i]
+  a /= n; out[2 * n - 1] = a
+  for (let i = 2 * n; i < N; i++) { a = (a * (n - 1) + dx[i]) / n; out[i] = a }
+  return { adx: out, pdi, mdi }
+}
+/** On-Balance Volume. */
+export function obv(c: number[], v: number[]) {
+  const out = new Array<number>(c.length).fill(0)
+  for (let i = 1; i < c.length; i++) out[i] = out[i - 1] + (c[i] > c[i - 1] ? v[i] : c[i] < c[i - 1] ? -v[i] : 0)
+  return out
+}
+/** Money Flow Index (RSI, взвешенный объёмом). */
+export function mfi(h: number[], l: number[], c: number[], v: number[], n = 14) {
+  const tp = c.map((x, i) => (h[i] + l[i] + x) / 3), out = nanArr(c.length)
+  for (let i = n; i < c.length; i++) {
+    let pos = 0, neg = 0
+    for (let j = i - n + 1; j <= i; j++) { const f = tp[j] * v[j]; if (tp[j] > tp[j - 1]) pos += f; else if (tp[j] < tp[j - 1]) neg += f }
+    out[i] = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg)
+  }
+  return out
+}
+export const roc = (c: number[], n: number) => c.map((x, i) => (i >= n ? x / c[i - n] - 1 : NaN))

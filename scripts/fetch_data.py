@@ -100,6 +100,8 @@ INFO_KEYS = [
     "totalCash", "returnOnEquity", "dividendYield", "trailingAnnualDividendYield", "payoutRatio", "beta",
     "fiftyTwoWeekHigh", "fiftyTwoWeekLow", "recommendationKey", "recommendationMean", "numberOfAnalystOpinions",
     "targetLowPrice", "targetMeanPrice", "targetMedianPrice", "targetHighPrice", "sharesOutstanding",
+    "shortPercentOfFloat", "shortRatio", "sharesShort", "sharesShortPriorMonth", "heldPercentInsiders", "heldPercentInstitutions",
+    "trailingEps", "forwardEps", "currentRatio", "quickRatio", "returnOnAssets",
 ]
 
 
@@ -133,10 +135,55 @@ def fetch_fundamentals(a):
             } for idx, r in ud.iterrows()]
     except Exception:
         pass
+    extra_fundamentals(t, out)
     out["source"] = "Yahoo Finance (yfinance)"
     out["updated"] = NOW
     return out
 
+
+
+def extra_fundamentals(t, out):
+    """Квартальная отчётность, история сюрпризов EPS (с датами отчётов), прогнозы аналитиков, сделки инсайдеров."""
+    try:
+        q = t.quarterly_income_stmt
+        if q is not None and len(q.columns):
+            cols = sorted(q.columns)[-8:]
+            def row(name):
+                return [clean(q.at[name, c]) if name in q.index else None for c in cols]
+            out["quarters"] = {"date": [c.strftime("%Y-%m-%d") for c in cols], "revenue": row("Total Revenue"), "netIncome": row("Net Income"),
+                               "grossProfit": row("Gross Profit"), "operatingIncome": row("Operating Income"), "eps": row("Diluted EPS")}
+    except Exception:
+        pass
+    try:
+        ed = t.get_earnings_dates(limit=16)
+        if ed is not None and len(ed):
+            rows = []
+            for idx, r in ed.iterrows():
+                hour = idx.hour
+                rows.append({"date": idx.strftime("%Y-%m-%d"), "amc": bool(hour >= 12), "est": clean(r.get("EPS Estimate")), "act": clean(r.get("Reported EPS")), "surprise": clean(r.get("Surprise(%)"))})
+            out["earningsHist"] = sorted(rows, key=lambda x: x["date"])
+    except Exception:
+        pass
+    for attr, key in (("earnings_estimate", "epsEst"), ("revenue_estimate", "revEst")):
+        try:
+            df = getattr(t, attr)
+            if df is not None and len(df):
+                out[key] = {str(i): {c: clean(df.at[i, c]) for c in ("avg", "low", "high", "numberOfAnalysts", "growth", "yearAgoEps", "yearAgoRevenue") if c in df.columns} for i in df.index}
+        except Exception:
+            pass
+    try:
+        it = t.insider_transactions
+        if it is not None and len(it):
+            rows = []
+            for _, r in it.head(40).iterrows():
+                txt = str(r.get("Text") or "")
+                kind = "sale" if "Sale" in txt else "buy" if "Purchase" in txt else "other"
+                d = r.get("Start Date")
+                rows.append({"date": clean(d) if d is not None else None, "insider": str(r.get("Insider") or ""), "pos": str(r.get("Position") or ""), "kind": kind,
+                             "shares": clean(r.get("Shares")), "value": clean(r.get("Value")), "text": txt[:120]})
+            out["insiders"] = rows
+    except Exception:
+        pass
 
 def http_json(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (data fetcher)", "Accept": "application/json"})
