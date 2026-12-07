@@ -1,3 +1,4 @@
+import { useVisible } from './Lazy'
 import { useEffect, useRef, useState } from 'react'
 import { CMAPS, cmap, cmapGradient, type CmapName } from '../lib/colormaps'
 import { InfoButton } from './Info'
@@ -44,12 +45,13 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
   const proj = useRef<{ sx: number; sy: number; i: number; j: number }[]>([])
   const [hover, setHover] = useState<{ x: number; y: number; i: number; j: number } | null>(null)
   const touched = useRef(false)
+  const visible = useVisible(ref)
   // «живой» режим: медленное вращение, пока пользователь не взял управление
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let raf = 0, last = performance.now()
     const tick = (now: number) => {
-      if (now - last > 33) { if (!touched.current && !document.hidden) setView((v) => ({ ...v, yaw: v.yaw + 0.004 })); last = now }
+      if (now - last > 33) { if (!touched.current && !document.hidden && visible.current) setView((v) => ({ ...v, yaw: v.yaw + 0.004 })); last = now }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)

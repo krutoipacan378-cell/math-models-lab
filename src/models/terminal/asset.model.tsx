@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Lazy } from '../../components/Lazy'
 import { REGISTRY, GROUP_LABEL, assetById, type AssetGroup } from '../../lib/assets'
 import { NEWS_TARGETS, ensureAssetNews, timeAgo, useNews } from '../../lib/news'
 import { NewsImpact } from '../../components/NewsImpact'
@@ -75,14 +76,14 @@ export function metrics(r: number[], m: number[], rf: number) {
 function View(props: ViewProps<P>) {
   const { params: p, setParam } = props
   const a = assetById(p.profile) ?? assetById('nvda')!
+  const kw = useMemo(() => newsKw(a.id, a.name), [a.id, a.name])
   const S = useSeries(p.mode === 'demo' ? null : a.id) // кэшируется: тот же запрос, что в RealAnalysis
   if (p.mode === 'demo') return <DemoView {...props} />
   return (
     <>
       <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
-      <RealAnalysis a={a} p={p} kw={newsKw(a.id, a.name)} />
-      <AssetNews id={a.id} name={a.name} />
-      <NewsImpact asset={a.id} name={a.name} kw={newsKw(a.id, a.name)} series={S.data} />
+      <RealAnalysis a={a} p={p} kw={kw} />
+      <Lazy minHeight={400}><AssetNews id={a.id} name={a.name} /><NewsImpact asset={a.id} name={a.name} kw={kw} series={S.data} /></Lazy>
     </>
   )
 }

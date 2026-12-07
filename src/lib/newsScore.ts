@@ -11,7 +11,13 @@ export function newsId(title: string, url = '') {
   return 'n' + (h >>> 0).toString(36)
 }
 
-export const isRelevant = (title: string, source: string) => !IRRELEVANT_TITLE.test(title) && !IRRELEVANT_SOURCE.test(source)
+const relCache = new Map<string, boolean>()
+export const isRelevant = (title: string, source: string) => {
+  const k = source + '|' + title
+  let r = relCache.get(k)
+  if (r === undefined) { r = !IRRELEVANT_TITLE.test(title) && !IRRELEVANT_SOURCE.test(source); relCache.set(k, r) }
+  return r
+}
 export const eventOf = (title: string) => EVENTS.filter((e) => e.re.test(title)).sort((a, b) => b.w - a.w)[0] ?? DEFAULT_EVENT
 export const sourceWeight = (source: string) => SOURCES.find(([k]) => source.toLowerCase().includes(k))?.[1] ?? DEFAULT_SOURCE_WEIGHT
 

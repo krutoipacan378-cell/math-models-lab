@@ -6,10 +6,20 @@ import { background, isRelevant, newsId, score, type Scored } from '../lib/newsS
 import type { Series } from '../lib/marketData'
 import { MetricInfo } from './MetricInfo'
 
+/** Время закрытия каждого торгового дня (UTC, мс) — считается один раз на ряд. */
+const closeCache = new WeakMap<Series, Float64Array>()
+function closeTimes(s: Series) {
+  let a = closeCache.get(s)
+  if (!a) {
+    const crypto = s.live || s.symbol.endsWith('-USD') || s.source.startsWith('CoinGecko'), off = (crypto ? 24 : 21) * 3600000
+    a = new Float64Array(s.t.length); for (let i = 0; i < s.t.length; i++) a[i] = Date.parse(s.t[i] + 'T00:00:00Z') + off
+    closeCache.set(s, a)
+  }
+  return a
+}
 /** «Проверка на реальности»: изменение цены через 1 и 3 торговых дня после публикации (от последнего закрытия до неё). */
 export function realityCheck(s: Series, pub: number) {
-  const crypto = s.live || s.symbol.endsWith('-USD') || s.source.startsWith('CoinGecko')
-  const closeMs = (i: number) => Date.parse(s.t[i] + 'T00:00:00Z') + (crypto ? 24 : 21) * 3600000
+  const ms = closeTimes(s), closeMs = (i: number) => ms[i]
   let lo = 0, hi = s.t.length - 1, base = -1
   while (lo <= hi) { const m = (lo + hi) >> 1; if (closeMs(m) <= pub) { base = m; lo = m + 1 } else hi = m - 1 }
   if (base < 0) return null
@@ -35,9 +45,11 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
   const all = useMemo(() => news.items.filter((n) => n.asset === asset).map((n) => ({ ...n, id: newsId(n.title, n.url) })), [news.items, asset])
   const relevant = all.filter((n) => isRelevant(n.title, n.source)), hidden = all.filter((n) => !isRelevant(n.title, n.source))
   useEffect(() => { if (!ai.enabled && autoEnable()) enableNewsAI() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (relevant.length) requestAnalysis(relevant.map((n) => ({ id: n.id, title: n.title }))) }, [relevant.map((n) => n.id).join(), ai.enabled]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [limit, setLimit] = useState(12)
+  const queue = relevant.slice(0, limit) // разбираем по 12 самых свежих: нейросеть тяжёлая
+  useEffect(() => { if (queue.length) requestAnalysis(queue.map((n) => ({ id: n.id, title: n.title }))) }, [queue.map((n) => n.id).join(), ai.enabled]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const scored = relevant.map((n) => ({ n, r: ai.results[n.id], s: ai.results[n.id] ? score(n.title, n.source, ai.results[n.id], kw) : null }))
+  const scored = queue.map((n) => ({ n, r: ai.results[n.id], s: ai.results[n.id] ? score(n.title, n.source, ai.results[n.id], kw) : null }))
   const done = scored.filter((x) => x.s).map((x) => x.s!) as Scored[]
   const bg = background(done)
   const pct = ai.total ? Math.round((ai.loaded / ai.total) * 100) : 0
@@ -111,6 +123,7 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
               </div>
             </li>
           ))}
+          {relevant.length > limit && <li className="pt-2"><button type="button" className="text-[12px] text-accent hover:underline" onClick={() => setLimit(limit + 12)}>Разобрать ещё {Math.min(12, relevant.length - limit)} из {relevant.length - limit} (нейросеть нагружает процессор)</button></li>}
         </ul>
       ) : (
         <div className="py-2 text-[12.5px] text-fg-3">{news.running ? 'Сканер ещё собирает новости…' : 'Релевантных новостей по активу нет.'}</div>

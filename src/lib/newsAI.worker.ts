@@ -3,6 +3,8 @@
 import { env, pipeline, type ProgressInfo } from '@huggingface/transformers'
 
 env.allowLocalModels = false
+// один поток: остальные ядра остаются странице, интерфейс не тормозит
+if (env.backends?.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1
 
 type Req = { type: 'analyze'; items: { id: string; title: string }[] }
 const post = (m: unknown) => (self as unknown as Worker).postMessage(m)
@@ -45,8 +47,9 @@ async function pump() {
       const out = (await c(it.title, { top_k: 3 })) as { label: string; score: number }[]
       const probs = { positive: 0, negative: 0, neutral: 0 }
       for (const o of out) probs[o.label.toLowerCase() as keyof typeof probs] = o.score
-      const ru = ((await t(prepForTranslation(it.title), { max_new_tokens: 128 })) as { translation_text: string }[])[0]?.translation_text ?? ''
+      const ru = ((await t(prepForTranslation(it.title), { max_new_tokens: 72 })) as { translation_text: string }[])[0]?.translation_text ?? ''
       post({ type: 'result', id: it.id, ru, probs })
+      await new Promise((r) => setTimeout(r, 30)) // пауза между новостями
     }
   } catch (e) {
     post({ type: 'error', message: String((e as Error)?.message ?? e) })

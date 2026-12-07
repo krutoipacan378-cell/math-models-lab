@@ -3,7 +3,8 @@
  * Цены: Yahoo Finance (файлы public/data, обновляет GitHub Actions) и Binance для крипты.
  * Никакой синтетики: если данных нет — так и написано.
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
+import { Lazy } from '../../components/Lazy'
 import { assetById, REGISTRY, type RegistryAsset } from '../../lib/assets'
 import { useSeries, useFundamentals, useCryptoExtras, fmtDate, srcLine, type Series, type Fundamentals, type CryptoExtras } from '../../lib/marketData'
 import { sma, ema, rsi as rsiF, macd as macdF, bollinger, atr as atrF, crosses, levels as levelsF, periodReturns, range52, alignedReturns, riskMetrics, periodsPerYear, PERIODS, startIndex, idxOnOrBefore, shiftDate } from '../../lib/ta'
@@ -97,7 +98,7 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
         </div>
       )}
       <SummaryCard sc={scores} />
-      <Conclusion x={conc} />
+      <ConclusionM x={conc} />
       {/* доходности по периодам */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[6px] border border-line bg-line sm:grid-cols-5 xl:grid-cols-9">
         {PERIODS.map((k) => (
@@ -109,20 +110,16 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
         <div className="bg-[var(--surface-solid)] px-3 py-2"><div className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-fg-3">от max 52н<MetricInfo k="hi52" /></div><div className="num text-[16px] text-bad">{sgn(ind.r52.fromHi)}</div><div className="num text-[10px] text-fg-3">{fmtP(ind.r52.hi)}</div></div>
         <div className="bg-[var(--surface-solid)] px-3 py-2"><div className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-fg-3">от min 52н<MetricInfo k="lo52" /></div><div className="num text-[16px] text-good">{sgn(ind.r52.fromLo)}</div><div className="num text-[10px] text-fg-3">{fmtP(ind.r52.lo)}</div></div>
       </div>
-      <TechChart s={s} ind={ind} />
-      <TechCard s={s} ind={ind} />
-      <TechSummaryPanel s={s} d={deep} />
-      {relStr && b && <RelStrength a={a} bench={bench} rs={relStr} b={b} />}
-      {a.group === 'stock' && <Fundamentals f={f} loading={F.loading} sector={sector} px={px} ticker={a.ticker} />}
-      {a.group === 'stock' && <Analysts f={f} px={px} />}
-      {a.group === 'stock' && <EarningsPanel s={s} f={f} d={deep} />}
-      {a.group === 'stock' && <PeersPanel id={a.id} all={F.data ?? undefined} />}
-      <DividendPanel s={s} f={f} />
-      {a.group === 'crypto' && <CryptoPanel c={C.data} loading={C.loading} s={s} />}
-      <RiskBlock s={s} own={own} M={M} bench={bench} p={p} ppy={ppy} />
-      <VolConePanel s={s} d={deep} />
-      <EventPanel s={s} d={deep} />
-      <SeasonPanel s={s} d={deep} />
+      <TechChartM s={s} ind={ind} />
+      <TechCardM s={s} ind={ind} />
+      <Lazy minHeight={600}><TechSummaryPanelM s={s} d={deep} /></Lazy>
+      <Lazy>{relStr && b && <RelStrengthM a={a} bench={bench} rs={relStr} b={b} />}</Lazy>
+      {a.group === 'stock' && <Lazy minHeight={500}><FundamentalsM f={f} loading={F.loading} sector={sector} px={px} ticker={a.ticker} /><AnalystsM f={f} px={px} /></Lazy>}
+      {a.group === 'stock' && <Lazy minHeight={900}><EarningsPanelM s={s} f={f} d={deep} /><PeersPanelM id={a.id} all={F.data ?? undefined} /></Lazy>}
+      <Lazy><DividendPanelM s={s} f={f} /></Lazy>
+      {a.group === 'crypto' && <Lazy><CryptoPanelM c={C.data} loading={C.loading} s={s} /></Lazy>}
+      <Lazy minHeight={1200}><RiskBlockM s={s} own={own} M={M} bench={bench} p={p} ppy={ppy} /></Lazy>
+      <Lazy minHeight={700}><VolConePanelM s={s} d={deep} /><EventPanelM s={s} d={deep} /><SeasonPanelM s={s} d={deep} /></Lazy>
     </>
   )
 }
@@ -480,3 +477,8 @@ function RiskBlock({ s, own, M, bench, p, ppy }: { s: Series; own: { r: number[]
     </>
   )
 }
+
+/* мемоизированные блоки: не перерисовываются, когда меняются только новости или сводная оценка */
+const TechChartM = memo(TechChart), TechCardM = memo(TechCard), RelStrengthM = memo(RelStrength), FundamentalsM = memo(Fundamentals), AnalystsM = memo(Analysts)
+const CryptoPanelM = memo(CryptoPanel), RiskBlockM = memo(RiskBlock), ConclusionM = memo(Conclusion), TechSummaryPanelM = memo(TechSummaryPanel), EarningsPanelM = memo(EarningsPanel)
+const PeersPanelM = memo(PeersPanel), DividendPanelM = memo(DividendPanel), VolConePanelM = memo(VolConePanel), EventPanelM = memo(EventPanel), SeasonPanelM = memo(SeasonPanel)

@@ -160,5 +160,11 @@ export async function loadCryptoExtras(a: RegistryAsset): Promise<CryptoExtras> 
 export const useCryptoExtras = (a: RegistryAsset | undefined) => useAsync(() => (a && a.group === 'crypto' ? loadCryptoExtras(a) : Promise.resolve(null)), [a?.id])
 
 /* ---------- форматирование источника ---------- */
-export const fmtDate = (s: string) => { const d = new Date(s.length === 10 ? s + 'T12:00:00Z' : s); return isNaN(+d) ? s : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }) }
+const DATE_FMT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }), dateCache = new Map<string, string>()
+/** «7 дек. 2026 г.» — форматтер создаётся один раз, результаты кэшируются (вызывается тысячи раз в подписях графиков). */
+export const fmtDate = (s: string) => {
+  let r = dateCache.get(s)
+  if (r === undefined) { const d = new Date(s.length === 10 ? s + 'T12:00:00Z' : s); r = isNaN(+d) ? s : DATE_FMT.format(d); if (dateCache.size < 20000) dateCache.set(s, r) }
+  return r
+}
 export const srcLine = (s: Series) => `${s.source} · ${s.symbol} · данные на ${fmtDate(s.last)}`
