@@ -287,19 +287,21 @@ function AssetNews({ id, name }: { id: string; name: string }) {
   const news = useNews()
   const target = NEWS_TARGETS.find((t) => t.asset === id)
   useEffect(() => { if (!news.running) ensureAssetNews(id, target?.q ?? assetById(id)?.q ?? name) }, [id, news.running]) // eslint-disable-line react-hooks/exhaustive-deps
-  const items = news.items.filter((n) => n.asset === id).slice(0, 6)
+  const [more, setMore] = useState(false)
+  const all = news.items.filter((n) => n.asset === id), items = all.slice(0, more ? 60 : 10)
   const scanning = news.running && (!target || NEWS_TARGETS.indexOf(target) >= news.done)
   return (
-    <Panel title={`Новости · ${name}`} actions={<span className="num text-[10.5px] tracking-[0.1em] text-fg-3">{scanning ? 'СКАНИРОВАНИЕ…' : 'GDELT · HN'}</span>}>
+    <Panel title={`Новости · ${name}`} actions={<span className="num text-[10.5px] tracking-[0.1em] text-fg-3">{scanning ? 'СКАНИРОВАНИЕ…' : `${all.length} · YAHOO · GDELT · HN`}</span>}>
       {items.length ? (
         <ul className="divide-y divide-line">
           {items.map((n, i) => (
             <li key={i}><a href={n.url} target="_blank" rel="noopener noreferrer" className="flex items-baseline gap-3 py-2 text-[13px] hover:text-accent">
               <span className="num w-12 flex-none text-[11px] text-fg-3">{timeAgo(n.time)}</span>
-              <span className="min-w-0 flex-1">{n.title}</span>
+              <span className="min-w-0 flex-1">{n.title}{n.summary && <span className="mt-0.5 block text-[11.5px] text-fg-3">{n.summary}</span>}</span>
               <span className="num hidden flex-none text-[11px] text-fg-3 sm:inline">{n.source}</span>
             </a></li>
           ))}
+          {all.length > 10 && <li><button type="button" onClick={() => setMore(!more)} className="py-2 text-[12px] text-accent hover:underline">{more ? 'Свернуть' : `Показать все ${all.length}`}</button></li>}
         </ul>
       ) : (
         <div className="py-2 text-[12.5px] text-fg-3">{scanning ? 'Сканер ещё обходит источники — новости появятся здесь автоматически.' : 'Свежих новостей по активу не найдено (или источники недоступны).'}</div>

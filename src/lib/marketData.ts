@@ -15,6 +15,8 @@ export type Series = {
   id: string; symbol: string; source: string; updated: string; last: string
   t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]
   closeOnly?: boolean; adjusted?: boolean; live?: boolean
+  /** дивиденды на акцию: [дата экс-дивиденда, сумма] (с поправкой на сплиты) */
+  div?: [string, number][]
 }
 const BASE = import.meta.env.BASE_URL
 const cache = new Map<string, Promise<Series | null>>()

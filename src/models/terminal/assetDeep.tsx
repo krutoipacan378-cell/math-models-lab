@@ -9,6 +9,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { REGISTRY, type RegistryAsset } from '../../lib/assets'
 import { fmtDate, srcLine, type Series, type Fundamentals } from '../../lib/marketData'
 import { techSummary, seasonality, volCone, drawdowns, eventStudy, earningsMoves, type SigRow } from '../../lib/deep'
+import { divStats } from '../../lib/strategies'
 import { MetricInfo, ML } from '../../components/MetricInfo'
 import { Panel, Segmented, StatsCard } from '../../components/ui'
 import { LineChartBox } from '../../components/charts'
@@ -88,6 +89,13 @@ export function buildArgs(x: ConcInput) {
     if (g !== undefined && g !== null) { if (g > 0.15) P(`Аналитики ждут роста EPS на ${pc(g)} в следующем году.`, 'estimates'); else if (g < 0) C(`Аналитики ждут снижения EPS на ${pc(-g)} в следующем году.`, 'estimates') }
     if (x.upside !== undefined && Number.isFinite(x.upside)) { if (x.upside > 0.15) P(`Средняя целевая цена аналитиков на ${pc(x.upside)} выше текущей.`, 'upside'); else if (x.upside < 0) C(`Цена уже выше средней целевой цены аналитиков (${sgn(x.upside)}).`, 'upside') }
     if (f.shortPercentOfFloat !== undefined && f.shortPercentOfFloat > 0.1) C(`Высокий шорт: ${pc(f.shortPercentOfFloat, 1)} акций в обращении проданы в короткую.`, 'short')
+    const dv = divStats(x.s)
+    if (dv) {
+      if (dv.streak >= 5) P(`Дивиденд растёт ${dv.streak} лет подряд (в среднем ${sgn(dv.cagr5)} в год за 5 лет).`, 'divStreak')
+      if (dv.pct > 0.8) P(`Дивидендная доходность ${pc(dv.yNow, 2)} — выше, чем в ${pc(dv.pct)} дней за 5 лет (средняя ${pc(dv.avg5, 2)}).`, 'divPct')
+      if (dv.cuts.length && dv.cuts[dv.cuts.length - 1] >= +x.s.last.slice(0, 4) - 3) C(`Дивиденд снижали в ${dv.cuts[dv.cuts.length - 1]} г.`, 'divHist')
+      if ((f.payoutRatio ?? 0) > 0.9) C(`На дивиденды уходит ${pc(f.payoutRatio)} прибыли — мало запаса для роста выплат.`, 'payout')
+    }
     const ins = insiderSum(f)
     if (ins && ins.buyV > 0 && ins.buyV > ins.saleV * 0.2) P(`Инсайдеры покупали акции за 12 мес. на ${big(ins.buyV)}.`, 'insiders')
     if (x.daysToEarn >= 0 && x.daysToEarn <= 14) C(`Отчёт через ${x.daysToEarn} дн.: средний ход цены в день отчёта ±${pc(D.earn?.avgAbs ?? NaN, 1)} — повышенная неопределённость.`, 'earnMove')
@@ -423,6 +431,49 @@ export function PeersPanel({ id, all }: { id: string; all?: Record<string, Funda
       </div>
       <div className="mt-2 text-[11px] text-fg-3">Место: 1 — лучшее (для мультипликаторов и долга — самое низкое значение, для роста, маржи и ROE — самое высокое). Отрицательные P/E (убыток) не ранжируются. Сравниваются только компании из реестра сайта.</div>
       <Src>{me.source} · обновлено {fmtDate(me.updated)}</Src>
+    </Panel>
+  )
+}
+
+/* ======================= дивиденды ======================= */
+export function DividendPanel({ s, f }: { s: Series; f?: Fundamentals }) {
+  const D = useMemo(() => divStats(s), [s])
+  const L = s.c.length - 1, step = Math.max(1, Math.floor(L / 500))
+  const yData = useMemo(() => { const o: { i: number; y: number }[] = []; if (D) for (let i = 0; i <= L; i += step) if (Number.isFinite(D.ty[i])) o.push({ i, y: D.ty[i] * 100 }); return o }, [D, L, step])
+  if (!D) return null
+  const bars = D.annual.map((x) => ({ y: String(x.y), sum: +x.sum.toFixed(4) }))
+  return (
+    <Panel title={<span>Дивиденды · история выплат и доходность<MetricInfo k="divHist" /></span>}>
+      <StatsCard cols={4} items={[
+        { label: <ML k="div">Доходность сейчас (12 мес.)</ML>, value: pc(D.yNow, 2), tone: 'accent', hint: `средняя за 5 лет ${pc(D.avg5, 2)}` },
+        { label: <ML k="divPct">Выше, чем в … дней за 5 лет</ML>, value: pc(D.pct), hint: D.pct > 0.7 ? 'доходность высокая — цена относительно низкая' : D.pct < 0.3 ? 'доходность низкая — цена относительно высокая' : 'в обычном диапазоне' },
+        { label: <ML k="divGrowth">Рост дивиденда, 5 лет</ML>, value: Number.isFinite(D.cagr5) ? sgn(D.cagr5) + '/год' : '—', tone: D.cagr5 > 0 ? 'good' : D.cagr5 < 0 ? 'bad' : undefined, hint: `за 3 года ${Number.isFinite(D.cagr3) ? sgn(D.cagr3) + '/год' : '—'}` },
+        { label: <ML k="divStreak">Лет роста подряд</ML>, value: String(D.streak), tone: D.streak >= 5 ? 'good' : undefined, hint: D.cuts.length ? `снижения: ${D.cuts.join(', ')}` : 'снижений в данных нет' },
+        { label: <ML k="div">Выплаты за 12 мес.</ML>, value: '$' + D.ttm.toFixed(2), hint: `${D.freq} раз(а) в год` },
+        { label: <ML k="div">Последняя выплата</ML>, value: '$' + D.last[1].toFixed(4), hint: `экс-дивиденд ${fmtDate(D.last[0])}` },
+        { label: <ML k="payout">Доля прибыли на дивиденды</ML>, value: f?.payoutRatio !== undefined ? pc(f.payoutRatio) : '—', tone: (f?.payoutRatio ?? 0) > 0.9 ? 'bad' : undefined, hint: (f?.payoutRatio ?? 0) > 0.9 ? 'больше 90% — мало запаса' : 'payout ratio' },
+        { label: <ML k="divTotal">Вклад дивидендов</ML>, value: `${sgn(D.totalRet, 0)} vs ${sgn(D.priceRet, 0)}`, hint: 'с дивидендами vs только цена, вся история' },
+      ]} />
+      <div className="mt-3 grid gap-4 xl:grid-cols-2">
+        <div>
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-fg-3">Дивиденд на акцию по годам, $</div>
+          <div style={{ height: 200 }}><ResponsiveContainer>
+            <BarChart data={bars} margin={{ top: 6, right: 8, bottom: 0, left: -10 }}>
+              <CartesianGrid stroke="var(--line)" vertical={false} />
+              <XAxis dataKey="y" interval={0} stroke="var(--line)" tick={{ fill: 'var(--fg-3)', fontSize: 10 }} tickLine={false} />
+              <YAxis stroke="var(--line)" tick={{ fill: 'var(--fg-3)', fontSize: 10 }} tickLine={false} />
+              <Tooltip cursor={{ fill: 'color-mix(in srgb, var(--fg) 6%, transparent)' }} contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', fontSize: 11 }} formatter={(v: any) => ['$' + v, 'за год']} />
+              <Bar dataKey="sum" fill="var(--s1)" radius={[3, 3, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer></div>
+        </div>
+        <div>
+          <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-fg-3">Дивидендная доходность за 12 мес., %</div>
+          <LineChartBox data={yData} x="i" height={200} xFmt={(v) => fmtDate(s.t[Math.round(v)] ?? '')} legend={false} series={[{ key: 'y', name: 'доходность, %', color: 'var(--s1)', width: 1.5 }]} refY={[{ v: D.avg5 * 100, label: 'средняя 5 лет' }]} />
+        </div>
+      </div>
+      <div className="mt-2 text-[11px] text-fg-3">Текущий год не входит в график по годам (выплаты ещё идут). Доходность = выплаты за 12 мес. / цена без дивидендной корректировки. Стратегию «покупать, когда доходность выше средней» и сравнение реинвестирования с выплатой деньгами можно проверить в «Бэктесте стратегий».</div>
+      <Src>{srcLine(s)}</Src>
     </Panel>
   )
 }

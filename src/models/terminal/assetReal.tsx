@@ -18,7 +18,7 @@ import { Histogram } from '../../components/CanvasCharts'
 import { makeRng } from '../../lib/rng'
 import { histogram, mean, normPdf, quantile, std } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
-import { computeDeep, Conclusion, TechSummaryPanel, SeasonPanel, VolConePanel, EventPanel, EarningsPanel, PeersPanel, type ConcInput } from './assetDeep'
+import { computeDeep, Conclusion, TechSummaryPanel, SeasonPanel, VolConePanel, EventPanel, EarningsPanel, PeersPanel, DividendPanel, type ConcInput } from './assetDeep'
 
 export type RealParams = { years: number; horizon: number; method: string; rf: number; seed: number }
 export const benchOf = (a: RegistryAsset) => (a.group === 'crypto' ? (a.id === 'btc' ? 'spy' : 'btc') : a.id === 'spy' ? 'qqq' : 'spy')
@@ -117,6 +117,7 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
       {a.group === 'stock' && <Analysts f={f} px={px} />}
       {a.group === 'stock' && <EarningsPanel s={s} f={f} d={deep} />}
       {a.group === 'stock' && <PeersPanel id={a.id} all={F.data ?? undefined} />}
+      <DividendPanel s={s} f={f} />
       {a.group === 'crypto' && <CryptoPanel c={C.data} loading={C.loading} s={s} />}
       <RiskBlock s={s} own={own} M={M} bench={bench} p={p} ppy={ppy} />
       <VolConePanel s={s} d={deep} />

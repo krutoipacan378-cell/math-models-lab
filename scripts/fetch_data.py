@@ -89,7 +89,24 @@ def fetch_prices(a):
         "t": [d.strftime("%Y-%m-%d") for d in h.index],
         "o": [r4(x) for x in h["Open"]], "h": [r4(x) for x in h["High"]], "l": [r4(x) for x in h["Low"]],
         "c": [r4(x) for x in h["Close"]], "v": [int(x) if not math.isnan(x) else 0 for x in h["Volume"]],
+        # дивиденды на акцию (в долларах, с поправкой на сплиты): [дата экс-дивиденда, сумма]
+        "div": [[d.strftime("%Y-%m-%d"), r4(x)] for d, x in zip(h.index, h["Dividends"]) if x and x > 0] if "Dividends" in h.columns else [],
     }
+
+
+def fetch_news(a):
+    """Свежие новости Yahoo Finance по тикеру (до 30): заголовок, источник, время, краткое описание."""
+    t = yf.Ticker(a["yf"])
+    out = []
+    for n in t.get_news(count=30, tab="news") or []:
+        c = n.get("content") or n
+        title = c.get("title")
+        if not title:
+            continue
+        url = ((c.get("clickThroughUrl") or {}).get("url") or (c.get("canonicalUrl") or {}).get("url") or c.get("link") or "")
+        out.append({"title": title, "url": url, "source": (c.get("provider") or {}).get("displayName") or "Yahoo Finance",
+                    "time": c.get("pubDate") or c.get("displayTime"), "summary": (c.get("summary") or c.get("description") or "")[:300]})
+    return out
 
 
 INFO_KEYS = [
@@ -215,6 +232,8 @@ def main():
     meta.setdefault("assets", {})
     fund_path = os.path.join(OUT, "fundamentals.json")
     fund = json.load(open(fund_path, encoding="utf-8")) if os.path.exists(fund_path) else {}
+    news_path = os.path.join(OUT, "news.json")
+    news = (json.load(open(news_path, encoding="utf-8")).get("items", {}) if os.path.exists(news_path) else {})
     for a in CONFIG:
         if only and a["id"] not in only:
             continue
@@ -235,9 +254,15 @@ def main():
             except Exception as e:
                 m["fundError"] = str(e)[:200]
                 print(f"{a['id']:7s} ОШИБКА фундаментала: {e}", file=sys.stderr)
+        if a.get("yf"):
+            try:
+                news[a["id"]] = fetch_news(a)
+            except Exception as e:
+                print(f"{a['id']:7s} ОШИБКА новостей: {e}", file=sys.stderr)
         meta["assets"][a["id"]] = m
         time.sleep(0.4)
     save(fund_path, fund)
+    save(news_path, {"updated": NOW, "source": "Yahoo Finance (yfinance)", "items": news})
     save(os.path.join(OUT, "crypto.json"), fetch_crypto())
     meta["updated"] = NOW
     meta["source"] = "Yahoo Finance (yfinance), alternative.me, CoinGecko"

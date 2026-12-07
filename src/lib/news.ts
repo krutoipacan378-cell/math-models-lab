@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /** Новостной сканер: при открытии сайта ~минуту обходит источники и собирает свежие новости по активам. */
-export type NewsItem = { asset: string; title: string; url: string; source: string; time: number }
+export type NewsItem = { asset: string; title: string; url: string; source: string; time: number; summary?: string; via?: 'yahoo' | 'live' }
 export const NEWS_TARGETS: { asset: string; label: string; q: string; kw?: RegExp }[] = [
   { asset: 'nvda', label: 'NVIDIA', q: 'Nvidia', kw: /nvidia|nvda/i },
   { asset: 'btc', label: 'Bitcoin', q: 'Bitcoin', kw: /bitcoin|btc|crypto/i },
@@ -53,17 +53,35 @@ async function fetchOne(t: (typeof NEWS_TARGETS)[number]) {
 }
 
 /** Запускается один раз при открытии: по одному запросу каждые ~4.5 с (лимиты бесплатных API), всего ≈ минута. */
+/** Новости Yahoo Finance по всем активам реестра: файл public/data/news.json (обновляет GitHub Actions вместе с ценами). */
+export let yahooNewsUpdated = ''
+async function loadYahooNews(seen: Set<string>) {
+  try {
+    const r = await fetch(`${import.meta.env.BASE_URL}data/news.json`, { signal: AbortSignal.timeout(10000) })
+    if (!r.ok) return
+    const j = await r.json() as { updated: string; items: Record<string, { title: string; url: string; source: string; time: string; summary?: string }[]> }
+    yahooNewsUpdated = j.updated
+    const got: NewsItem[] = []
+    for (const [asset, arr] of Object.entries(j.items)) for (const n of arr) {
+      const time = Date.parse(n.time); if (!Number.isFinite(time) || seen.has(asset + n.title)) continue
+      seen.add(asset + n.title); got.push({ asset, title: n.title, url: n.url, source: n.source, time, summary: n.summary || undefined, via: 'yahoo' })
+    }
+    set({ items: [...state.items, ...got].sort((a, b) => b.time - a.time) })
+  } catch { /* файла нет — только живые источники */ }
+}
+
 export function startNewsScan() {
   if (state.running || state.done) return
   set({ running: true })
   const seen = new Set<string>()
+  loadYahooNews(seen)
   let i = 0
   const next = async () => {
     if (i >= NEWS_TARGETS.length) { set({ running: false, current: '' }); return }
     const t = NEWS_TARGETS[i++], t0 = Date.now()
     set({ current: t.label })
     try {
-      const got = (await fetchOne(t)).filter((n) => !seen.has(n.title) && seen.add(n.title))
+      const got = (await fetchOne(t)).filter((n) => !seen.has(n.asset + n.title) && seen.add(n.asset + n.title)).map((n) => ({ ...n, via: 'live' as const }))
       set({ items: [...state.items, ...got].sort((a, b) => b.time - a.time) })
     } catch { set({ errors: state.errors + 1 }) }
     set({ done: state.done + 1 })
@@ -80,11 +98,11 @@ export const timeAgo = (t: number) => {
 /** Догружает новости по активу, которого нет в стартовом сканере (или если по нему ничего не нашлось). */
 const requested = new Set<string>()
 export async function ensureAssetNews(asset: string, q: string) {
-  if (requested.has(asset) || state.running || state.items.some((n) => n.asset === asset)) return
+  if (requested.has(asset) || state.running || state.items.some((n) => n.asset === asset && n.via === 'live')) return
   requested.add(asset)
   try {
     const got = await fetchOne({ asset, label: q, q })
     const have = new Set(state.items.map((n) => n.title))
-    set({ items: [...state.items, ...got.filter((n) => !have.has(n.title))].sort((a, b) => b.time - a.time) })
+    set({ items: [...state.items, ...got.filter((n) => !have.has(n.title)).map((n) => ({ ...n, via: 'live' as const }))].sort((a, b) => b.time - a.time) })
   } catch { set({ errors: state.errors + 1 }) }
 }
