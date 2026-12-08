@@ -25,7 +25,7 @@ export function InfoButton({ title, d }: { title: string; d?: ParamDetails }) {
   useEffect(() => {
     if (!open) return
     const close = (e: Event) => { if (e instanceof KeyboardEvent ? e.key === 'Escape' : !pop.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false) }
-    const off = () => setOpen(false)
+    const off = (e: Event) => { if (e.type === 'scroll' && pop.current?.contains(e.target as Node)) return; setOpen(false) } // прокрутка внутри подсказки не закрывает её (телефон)
     document.addEventListener('pointerdown', close); document.addEventListener('keydown', close); window.addEventListener('scroll', off, true); window.addEventListener('resize', off)
     return () => { document.removeEventListener('pointerdown', close); document.removeEventListener('keydown', close); window.removeEventListener('scroll', off, true); window.removeEventListener('resize', off) }
   }, [open])
@@ -34,12 +34,12 @@ export function InfoButton({ title, d }: { title: string; d?: ParamDetails }) {
   return (
     <>
       <button ref={btn} type="button" aria-label={'Подробнее: ' + title} title="Подробнее" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen((v) => !v) }}
-        className={'inline-flex h-[15px] w-[15px] flex-none cursor-pointer items-center justify-center rounded-full border align-middle text-[9.5px] font-semibold leading-none ' + (open ? 'border-accent bg-accent text-white' : 'border-fg-3/60 text-fg-3 hover:border-accent hover:text-accent')}>i</button>
+        className={'touch-hit inline-flex h-[15px] w-[15px] flex-none cursor-pointer items-center justify-center rounded-full border align-middle text-[9.5px] font-semibold leading-none ' + (open ? 'border-accent bg-accent text-white' : 'border-fg-3/60 text-fg-3 hover:border-accent hover:text-accent')}>i</button>
       {open && createPortal(
         <div ref={pop} role="dialog" aria-label={title} style={{ left: pos.left, top: pos.top, width: Math.min(380, window.innerWidth - 16) }}
           className="fixed z-[100] max-h-[70vh] space-y-2.5 overflow-y-auto rounded-[6px] border border-line bg-[var(--surface-solid)] p-3.5 shadow-2xl shadow-black/40">
           <div className="flex items-start justify-between gap-3"><div className="text-[13px] font-semibold text-fg">{title}</div>
-            <button type="button" onClick={() => setOpen(false)} className="cursor-pointer text-fg-3 hover:text-fg" aria-label="Закрыть">×</button></div>
+            <button type="button" onClick={() => setOpen(false)} className="touch-hit -mr-1 cursor-pointer px-1 text-[18px] leading-none text-fg-3 hover:text-fg" aria-label="Закрыть">×</button></div>
           <div className="text-[13px] leading-snug text-fg">{d.simple}</div>
           <div className="grid grid-cols-2 gap-2.5"><Row k="↑ Если увеличить" v={d.increase} /><Row k="↓ Если уменьшить" v={d.decrease} /></div>
           <Row k="Нормальный диапазон" v={d.range} />

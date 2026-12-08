@@ -4,10 +4,10 @@ import { copyText, toCSV, type Row } from '../lib/csv'
 
 export function Panel({ title, actions, children, className = '', bodyClass = '' }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClass?: string }) {
   return (
-    <section className={'panel rounded-[6px] border border-line bg-surface shadow-[0_1px_0_rgba(255,255,255,0.02)_inset] ' + className}>
+    <section className={'panel min-w-0 rounded-[6px] border border-line bg-surface shadow-[0_1px_0_rgba(255,255,255,0.02)_inset] ' + className}>
       {(title || actions) && (
-        <header className="flex min-h-10 items-center justify-between gap-2 border-b border-line px-3.5 py-2">
-          <h3 className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.16em] text-fg-2"><span className="h-3 w-[2px] rounded-full bg-accent/70" />{title}</h3>
+        <header className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-b border-line px-3.5 py-2">
+          <h3 className="flex min-w-0 items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.16em] text-fg-2"><span className="h-3 w-[2px] rounded-full bg-accent/70" />{title}</h3>
           <div className="flex flex-wrap items-center gap-1.5">{actions}</div>
         </header>
       )}
@@ -45,11 +45,11 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 export type Stat = { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: 'accent' | 'good' | 'bad' }
 export function StatsCard({ items, cols }: { items: Stat[]; cols?: number }) {
   return (
-    <div className="grid gap-px overflow-hidden rounded-[6px] border border-line [background:linear-gradient(var(--line),var(--line)),var(--surface-solid)]" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${cols ? 100 / cols - 1 + '%' : '140px'}, 1fr))` }}>
+    <div className="grid gap-px overflow-hidden rounded-[6px] border border-line [background:linear-gradient(var(--line),var(--line)),var(--surface-solid)]" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, max(${cols ? 100 / cols - 1 + "%" : "140px"}, 132px)), 1fr))` }}>
       {items.map((s, i) => (
         <div key={i} className={'relative bg-[var(--surface-solid)] px-3.5 py-2.5 ' + (s.tone === 'accent' ? 'bg-[linear-gradient(180deg,var(--accent-soft),transparent_70%)]' : '')}>
           {s.tone === 'accent' && <span className="absolute inset-x-0 top-0 h-px bg-accent/70" />}
-          <div className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-fg-3">{s.label}</div>
+          <div className="text-[9.5px] font-medium uppercase tracking-[0.08em] text-fg-3 sm:tracking-[0.16em]">{s.label}</div>
           <div className={'num mt-1 text-[19px] font-medium leading-tight tracking-tight ' + (s.tone === 'accent' ? 'text-accent' : s.tone === 'good' ? 'text-good' : s.tone === 'bad' ? 'text-bad' : 'text-fg')}>{s.value}</div>
           {s.hint && <div className="num mt-0.5 text-[11px] text-fg-3">{s.hint}</div>}
         </div>

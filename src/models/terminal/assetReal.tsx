@@ -341,8 +341,8 @@ function Analysts({ f, px }: { f?: Fundamentals; px: number }) {
             {span ? (
               <div className="relative mt-5 mb-6 h-1.5 rounded-full bg-line">
                 <div className="absolute h-1.5 rounded-full bg-accent/40" style={{ left: pos(lo!) + '%', width: pos(hi!) - pos(lo!) + '%' }} />
-                {([[lo!, 'мин'], [f.targetMeanPrice!, 'средняя'], [hi!, 'макс']] as [number, string][]).map(([v, l]) => <div key={l} className="absolute -top-1 h-3.5 w-0.5 bg-fg" style={{ left: pos(v) + '%' }}><span className="num absolute top-4 -translate-x-1/2 whitespace-nowrap text-[10.5px] text-fg-2">{l} {fmtP(v)}</span></div>)}
-                <div className="absolute -top-5 -translate-x-1/2 whitespace-nowrap text-[10.5px] font-semibold text-accent" style={{ left: pos(px) + '%' }}>▼ сейчас {fmtP(px)}</div>
+                {([[lo!, 'мин'], [f.targetMeanPrice!, 'средняя'], [hi!, 'макс']] as [number, string][]).map(([v, l]) => <div key={l} className="absolute -top-1 h-3.5 w-0.5 bg-fg" style={{ left: pos(v) + '%' }}><span className="num absolute top-4 whitespace-nowrap text-[10.5px] text-fg-2" style={{ transform: `translateX(${pos(v) < 15 ? -5 : pos(v) > 85 ? -95 : -50}%)` }}>{l} {fmtP(v)}</span></div>)}
+                <div className="absolute -top-5 whitespace-nowrap text-[10.5px] font-semibold text-accent" style={{ left: pos(px) + '%', transform: `translateX(${pos(px) < 15 ? -5 : pos(px) > 85 ? -95 : -50}%)` }}>▼ сейчас {fmtP(px)}</div>
               </div>
             ) : <div><NoData>нет данных</NoData></div>}
             <div className="num text-[13px]">Потенциал до средней цели<MetricInfo k="upside" />: <b className={toneOf(up)}>{sgn(up)}</b></div>

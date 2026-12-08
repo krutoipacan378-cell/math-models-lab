@@ -114,3 +114,13 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 6px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Мобильные (Samsung S21–S26, 360–412 px): элементы сеток не растягивают колонку шире экрана */
+.grid > * { min-width: 0; }
+@media (max-width: 640px) {
+  .panel table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .panel canvas, .panel svg { max-width: 100%; }
+}
+/* Зона нажатия под палец у маленьких значков ⓘ и × (видимый размер не меняется) */
+.touch-hit { position: relative; }
+.touch-hit::after { content: ''; position: absolute; inset: -9px; }

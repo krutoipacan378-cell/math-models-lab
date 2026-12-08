@@ -39,7 +39,7 @@ export function LineChartBox({ data, x, series, height = 260, xLabel, yLabel, xD
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={data} margin={{ top: 8, right: 14, bottom: xLabel ? 16 : 2, left: 0 }}>
             <CartesianGrid stroke="var(--grid)" vertical={false} />
-            <XAxis dataKey={x} type="number" {...axisProps} domain={xDomain ?? ['dataMin', 'dataMax']} scale={logX ? 'log' : 'auto'} allowDataOverflow
+            <XAxis dataKey={x} type="number" {...axisProps} domain={xDomain ?? ['dataMin', 'dataMax']} scale={logX ? 'log' : 'auto'} allowDataOverflow minTickGap={xFmt ? 24 : 8} interval="preserveStartEnd"
               tickFormatter={(v) => (xFmt ? xFmt(v) : fmt(v, 3))} label={xLabel ? { value: xLabel, position: 'insideBottom', offset: -10, fill: 'var(--fg-3)', fontSize: 11 } : undefined} />
             <YAxis {...axisProps} width={56} domain={yDomain ?? ['auto', 'auto']} scale={logY ? 'log' : 'auto'} allowDataOverflow tickFormatter={(v) => fmt(v, 3)}
               label={yLabel ? { value: yLabel, angle: -90, position: 'insideLeft', offset: 12, fill: 'var(--fg-3)', fontSize: 11, style: { textAnchor: 'middle' } } : undefined} />

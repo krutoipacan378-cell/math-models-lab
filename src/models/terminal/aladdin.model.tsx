@@ -332,7 +332,7 @@ function Rebalance({ rows, calc, p, nav, setParam }: { rows: Row[]; calc: Calc; 
     <Panel title={<span>Калькулятор ребалансировки<MetricInfo k="alRebal" /></span>}>
       <div className="mb-3 flex flex-wrap items-center gap-3 text-[12px]">
         <span className="text-fg-3">Целевые доли:</span>
-        <select className={inputCls + ' !w-auto'} value={p.target} onChange={(e) => setParam('target', e.target.value)}>{METHODS.map((m) => <option key={m.key} value={m.key}>{m.key === 'cur' ? 'Текущие доли (довнести деньги пропорционально)' : m.label}</option>)}</select>
+        <select className={inputCls + ' !w-auto max-w-full'} value={p.target} onChange={(e) => setParam('target', e.target.value)}>{METHODS.map((m) => <option key={m.key} value={m.key}>{m.key === 'cur' ? 'Текущие доли (довнести деньги пропорционально)' : m.label}</option>)}</select>
         <span className="text-fg-3">Добавить денег, $:</span><div className="w-32"><NumInput value={p.cash} min={0} step={500} onChange={(v) => setParam('cash', v)} /></div>
       </div>
       <div className="overflow-x-auto">
@@ -379,13 +379,13 @@ function RiskBlock({ calc, rows, nav, data, ids, W, p }: { calc: Calc; rows: Row
           </div>
         </Panel>
         <Panel title={<span>Стресс-тесты на реальных кризисах<MetricInfo k="pfStress" /></span>}>
-          <table className="w-full text-[12px] [&_td]:whitespace-nowrap">
+          <div className="overflow-x-auto"><table className="w-full text-[12px] [&_td]:whitespace-nowrap">
             <thead className="text-[10px] uppercase tracking-[0.06em] text-fg-3"><tr><Th>Период</Th><Th r>Портфель</Th><Th r>В деньгах</Th><Th r>SPY</Th><Th>Худшая позиция</Th></tr></thead>
             <tbody>{stress.map((s) => { const wi = s.r.reduce((b, v, i) => (v < s.r[b] ? i : b), 0); return (
               <tr key={s.name} className="num border-t border-line"><td className="py-1.5 pr-3 font-sans">{s.name}<div className="text-[10px] text-fg-3">{fmtDate(s.from)} — {fmtDate(s.to)}</div></td>
                 <td className={'pr-3 text-right ' + tone(s.port)}>{Number.isFinite(s.port) ? sgn(s.port) : 'нет истории'}</td><td className={'pr-3 text-right ' + tone(s.port)}>{Number.isFinite(s.port) ? usd(s.port * nav) : '—'}</td>
                 <td className={'pr-3 text-right ' + tone(s.sp)}>{sgn(s.sp)}</td><td className="pr-3 font-sans text-[11px]">{Number.isFinite(s.port) ? `${tk(ids[wi])} ${sgn(s.r[wi], 0)}` : ''}</td></tr>) })}</tbody>
-          </table>
+          </table></div>
           <div className="mt-2 text-[11px] text-fg-3">Что было бы с текущими долями портфеля в реальные кризисы (фактические цены от начала до дна периода).</div>
         </Panel>
       </div>

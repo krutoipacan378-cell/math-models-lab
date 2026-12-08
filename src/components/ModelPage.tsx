@@ -30,7 +30,7 @@ export function ModelPage({ model }: { model: ModelDef<any> }) {
         <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-fg-2">{model.summary}</p>
         <div className="gold-rule mt-4" />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-[100px] lg:max-h-[calc(100vh-116px)] lg:self-start lg:overflow-y-auto">
           <Panel title="Параметры">
             <ParamPanel schema={model.paramsSchema} params={params} onChange={setParam}
