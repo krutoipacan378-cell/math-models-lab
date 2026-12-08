@@ -266,7 +266,7 @@ function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) =>
           ))}
         </div>
       </div>
-      <div className="mt-2.5 flex max-h-[92px] flex-wrap gap-1.5 overflow-y-auto">
+      <div className="mt-2.5 flex flex-wrap gap-1.5 sm:max-h-[92px] sm:overflow-y-auto sm:overscroll-contain">
         {list.map((a) => (
           <button key={a.id} type="button" onClick={() => onPick(a.id)} title={a.cls}
             className={'num cursor-pointer rounded-[3px] border px-2 py-0.5 text-[11px] ' + (a.id === value ? 'border-accent bg-accent/15 text-fg' : 'border-line text-fg-2 hover:border-fg-3 hover:text-fg')}>

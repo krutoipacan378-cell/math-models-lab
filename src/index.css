@@ -124,3 +124,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 /* Зона нажатия под палец у маленьких значков ⓘ и × (видимый размер не меняется) */
 .touch-hit { position: relative; }
 .touch-hit::after { content: ''; position: absolute; inset: -9px; }
+/* Телефон: прокрутка внутри окошек (списки, таблицы, подсказки) не передаётся странице и не включает жест «назад» */
+.overflow-y-auto { overscroll-behavior-y: contain; }
+.overflow-x-auto { overscroll-behavior-x: contain; }
+@media (max-width: 640px) { .panel table { overscroll-behavior-x: contain; } }

@@ -75,6 +75,15 @@ export default function App() {
   const route = useHashRoute()
   const [query, setQuery] = useState('')
   const [menuOpen, setMenuOpen] = useState(false)
+  // телефон: пока открыто меню моделей, страница под ним не прокручивается (иначе свайп по списку уводит страницу)
+  useEffect(() => {
+    if (!menuOpen) return
+    const h = document.documentElement, prev = h.style.overflow
+    h.style.overflow = 'hidden'
+    const close = () => setMenuOpen(false)
+    window.addEventListener('hashchange', close)
+    return () => { h.style.overflow = prev; window.removeEventListener('hashchange', close) }
+  }, [menuOpen])
   const modelId = route.startsWith('m/') ? route.slice(2) : undefined
   const model = modelId ? modelById(modelId) : undefined
   const onTerminal = route === 'terminal' || model?.category === 'terminal'
@@ -115,8 +124,9 @@ export default function App() {
       </header>
 
       {/* mobile dropdown */}
+      {menuOpen && <div className="fixed inset-0 top-[84px] z-[28] bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
       {menuOpen && (
-        <div className="fixed inset-x-0 top-[84px] z-20 max-h-[75vh] overflow-y-auto border-b border-line bg-surface p-3 shadow-xl md:hidden">
+        <div className="fixed inset-x-0 top-[84px] z-[29] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain border-b border-line bg-surface p-3 shadow-xl md:hidden">
           <input className="mb-3 w-full rounded-md border border-line bg-surface-2 px-2.5 py-1.5 text-sm outline-none focus:border-accent" placeholder="Поиск модели…" value={query} onChange={(e) => setQuery(e.target.value)} />
           <ModelList activeId={modelId} query={query} onNavigate={() => setMenuOpen(false)} />
         </div>
