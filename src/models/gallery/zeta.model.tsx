@@ -15,7 +15,7 @@ function View({ params: p }: ViewProps<P>) {
   const { result, busy } = useTask<R>('gallery.zeta', { s0, s1, t0: p.t0, t1, nx, ny }, { debounce: 150 }) as { result: R | null; busy: boolean }
   // нули на критической прямой — локальные минимумы |ζ(1/2 + it)|
   const zeros: number[] = []
-  if (result) for (let j = 1; j < ny - 1; j++) { const a = result.line; if (a[j] < a[j - 1] && a[j] <= a[j + 1] && a[j] < 0.25) zeros.push(p.t0 + ((t1 - p.t0) * j) / (ny - 1)) }
+  if (result) for (let j = 1; j < result.ny - 1; j++) { const a = result.line; if (a[j] < a[j - 1] && a[j] <= a[j + 1] && a[j] < 0.25) zeros.push(p.t0 + ((t1 - p.t0) * j) / (result.ny - 1)) }
   const AX = 1.1, AZ = 2.6
   const X = (s: number) => ((s - s0) / (s1 - s0) * 2 - 1) * AX, Z = (t: number) => -((t - p.t0) / (t1 - p.t0) * 2 - 1) * AZ
   const H = (a: number) => Math.min(p.clip, Math.log1p(a)) * (1.4 / p.clip)
@@ -23,6 +23,7 @@ function View({ params: p }: ViewProps<P>) {
     <GalleryLayout
       scene={<Scene3D deps={[result, p.clip, p.colorMode, p.cmap]} dist={7.5} pitch={0.7} build={(root) => {
         if (!result) return
+        const { nx, ny } = result // размеры берём из готового результата: при быстрой смене качества он может быть от прежней сетки
         const pos = new Float32Array(nx * ny * 3), col = new Float32Array(nx * ny * 3), idx: number[] = []
         for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
           const k = j * nx + i, s = s0 + ((s1 - s0) * i) / (nx - 1), t = p.t0 + ((t1 - p.t0) * j) / (ny - 1), a = result.abs[k]

@@ -71,13 +71,16 @@ export function loadSeries(id: string): Promise<Series | null> {
 
 export type Loaded<T> = { data: T | null; loading: boolean; error: string }
 function useAsync<T>(fn: () => Promise<T | null>, deps: unknown[]): Loaded<T> {
-  const [st, setSt] = useState<Loaded<T>>({ data: null, loading: true, error: '' })
+  const key = JSON.stringify(deps)
+  const [st, setSt] = useState<Loaded<T> & { key: string }>({ data: null, loading: true, error: '', key })
   useEffect(() => {
     let alive = true
     setSt((s) => ({ ...s, loading: true, error: '' }))
-    fn().then((data) => alive && setSt({ data, loading: false, error: data ? '' : 'нет данных' }), (e) => alive && setSt({ data: null, loading: false, error: (e as Error).message }))
+    fn().then((data) => alive && setSt({ data, loading: false, error: data ? '' : 'нет данных', key }), (e) => alive && setSt({ data: null, loading: false, error: (e as Error).message, key }))
     return () => { alive = false }
   }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  // данные от прошлых аргументов (например, старый портфель) не отдаём: пока грузятся новые — «загрузка»
+  if (st.key !== key) return { data: null, loading: true, error: '' }
   return st
 }
 export const useSeries = (id: string | null) => useAsync(() => (id ? loadSeries(id) : Promise.resolve(null)), [id])

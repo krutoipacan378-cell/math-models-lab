@@ -9,6 +9,7 @@ import { defineModel, type ViewProps } from '../types'
 import { assetById, GROUP_LABEL } from '../../lib/assets'
 import { useSeriesMany, useFundamentals, fmtDate, type Series, type Fundamentals } from '../../lib/marketData'
 import { sma, rsi as rsiF, idxOnOrBefore, shiftDate } from '../../lib/ta'
+import { Lazy } from '../../components/Lazy'
 import { align, covMatrix, riskContrib, pVar, METHODS, weightsFor, backtest, curveStats, yieldsAligned, randomPortfolios, type Aligned } from '../../lib/portfolio'
 import { divStats, rawPrices, hasDivs } from '../../lib/strategies'
 import { REAL_STRESS } from './portfolioReal'
@@ -55,6 +56,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
       <Editor pos={pos} onChange={(ps) => setParam('holdings', serialize(ps))} />
       {pos.length < 2 ? <Panel><div className="py-6 text-center text-[13px] text-fg-3">Добавьте хотя бы 2 позиции.</div></Panel>
         : M.loading || !M.data ? <Panel><div className="py-8 text-center text-[13px] text-fg-3">Загрузка реальных цен {ids.length} активов…</div></Panel>
+          : pos.filter((x) => M.data![x.id]).length < 2 ? <Panel><div className="py-6 text-center text-[13px] text-fg-3">Нет цен минимум по 2 позициям: {pos.filter((x) => !M.data![x.id]).map((x) => tk(x.id)).join(', ')}</div></Panel>
           : <Book pos={pos.filter((x) => M.data![x.id])} data={M.data as Record<string, Series>} f={F.data ?? {}} p={p} missing={pos.filter((x) => !M.data![x.id]).map((x) => x.id)} setParam={setParam} />}
     </>
   )
@@ -161,12 +163,12 @@ function Book({ pos, data, f, p, missing, setParam }: { pos: Pos[]; data: Record
       <Alerts rows={rows} corr={calc.corr} ids={ids} />
       <HoldingsTable rows={rows} nav={nav} />
       <Allocation rows={rows} />
-      <Methods calc={calc} p={p} W={W} />
-      <Frontier calc={calc} W={W} ids={ids} />
-      <Rebalance rows={rows} calc={calc} p={p} nav={nav} setParam={setParam} />
-      <RiskBlock calc={calc} rows={rows} nav={nav} data={data} ids={ids} W={W} p={p} />
-      <IncomeBlock rows={rows} />
-      <PortfolioNews ids={ids} />
+      <Lazy minHeight={360}><Methods calc={calc} p={p} W={W} /></Lazy>
+      <Lazy minHeight={360}><Frontier calc={calc} W={W} ids={ids} /></Lazy>
+      <Lazy minHeight={360}><Rebalance rows={rows} calc={calc} p={p} nav={nav} setParam={setParam} /></Lazy>
+      <Lazy minHeight={360}><RiskBlock calc={calc} rows={rows} nav={nav} data={data} ids={ids} W={W} p={p} /></Lazy>
+      <Lazy minHeight={360}><IncomeBlock rows={rows} /></Lazy>
+      <Lazy minHeight={360}><PortfolioNews ids={ids} /></Lazy>
       <div className="text-[11px] text-fg-3">Источники: Yahoo Finance (yfinance), Binance. Все расчёты — статистика прошлых цен. Не является инвестиционной рекомендацией.</div>
     </>
   )
@@ -297,7 +299,7 @@ function Frontier({ calc, W, ids }: { calc: Calc; W: number[]; ids: string[] }) 
   const T = calc.T, from = Math.max(0, T - 252)
   const { C, mu } = useMemo(() => covMatrix(calc.A.R, from, T), [calc, from, T])
   const pt = (w: number[]) => ({ x: Math.sqrt(pVar(C, w)) * 100, y: w.reduce((a, x, i) => a + x * mu[i], 0) * 100 })
-  const cloud = useMemo(() => randomPortfolios(C, mu), [C, mu])
+  const cloud = useMemo(() => randomPortfolios(C, mu, 500), [C, mu])
   const marks = [{ ...pt(W), label: 'ваш портфель' }, ...calc.targets.filter((t) => ['mv', 'rp', 'ms', 'eq'].includes(t.key)).map((t) => ({ ...pt(t.w), label: METHODS.find((m) => m.key === t.key)!.label }))]
   const single = ids.map((id, i) => ({ ...pt(ids.map((_, k) => (k === i ? 1 : 0))), label: tk(id) }))
   return (
