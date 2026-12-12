@@ -1,0 +1,83 @@
+/* Дизайн-система раздела Alt Data. Всё под .alt-root — остальной сайт не затрагивается. Тема раздела всегда тёмная. */
+.alt-root {
+  color-scheme: dark;
+  --alt-bg: #07080b;
+  --alt-panel: #0b0d11;
+  --alt-panel-2: #10131a;
+  --alt-line: #1b1f27;
+  --alt-line-2: #262b35;
+  --alt-fg: #e6e8ec;
+  --alt-fg-2: #9aa1ad;
+  --alt-fg-3: #5f6672;
+  --alt-accent: #38bdf8;
+  --alt-up: #22c55e;
+  --alt-down: #ef4444;
+  --alt-warn: #f5a524;
+  /* переопределяем общие токены, чтобы утилиты Tailwind внутри раздела тоже были «терминальными» */
+  --bg: var(--alt-bg); --surface: var(--alt-panel); --surface-solid: var(--alt-panel); --surface-2: var(--alt-panel-2);
+  --line: var(--alt-line); --grid: #12151b; --fg: var(--alt-fg); --fg-2: var(--alt-fg-2); --fg-3: var(--alt-fg-3);
+  --accent: var(--alt-accent); --accent-fg: #04121a; --good: var(--alt-up); --bad: var(--alt-down);
+  background: var(--alt-bg);
+  color: var(--alt-fg);
+  min-height: calc(100vh - 84px);
+  font-size: 12.5px;
+}
+.alt-root .mono, .alt-root .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.alt-cap { font-size: 9.5px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--alt-fg-3); }
+.alt-up { color: var(--alt-up); }
+.alt-down { color: var(--alt-down); }
+.alt-flat { color: var(--alt-fg-2); }
+.alt-acc { color: var(--alt-accent); }
+
+/* панели: 1px линия, без теней и скруглений */
+.alt-box { border: 1px solid var(--alt-line); background: var(--alt-panel); }
+.alt-box-h { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-bottom: 1px solid var(--alt-line); }
+.alt-box-h .alt-cap { color: var(--alt-fg-2); }
+.alt-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border-left: 1px solid var(--alt-line); border-top: 1px solid var(--alt-line); }
+.alt-grid-kpi > * { border-right: 1px solid var(--alt-line); border-bottom: 1px solid var(--alt-line); }
+
+/* подменю */
+.alt-tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--alt-line); scrollbar-width: none; }
+.alt-tabs::-webkit-scrollbar { display: none; }
+.alt-tab { position: relative; flex: none; padding: 9px 12px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--alt-fg-3); white-space: nowrap; }
+.alt-tab:hover { color: var(--alt-fg); }
+.alt-tab[aria-current='page'] { color: var(--alt-fg); }
+.alt-tab[aria-current='page']::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--alt-accent); }
+.alt-tab .soon { margin-left: 5px; font-size: 8.5px; color: var(--alt-fg-3); letter-spacing: 0.05em; }
+
+/* таблица */
+.alt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.alt-table th { position: sticky; top: 0; background: var(--alt-panel); text-align: left; font-weight: 500; font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--alt-fg-3); padding: 6px 8px; border-bottom: 1px solid var(--alt-line-2); white-space: nowrap; cursor: pointer; user-select: none; }
+.alt-table th:hover { color: var(--alt-fg); }
+.alt-table th.r, .alt-table td.r { text-align: right; }
+.alt-table td { padding: 5px 8px; border-bottom: 1px solid var(--alt-line); white-space: nowrap; }
+.alt-table tbody tr { cursor: pointer; }
+.alt-table tbody tr:hover { background: var(--alt-panel-2); }
+.alt-table tbody tr[aria-selected='true'] { background: rgba(56, 189, 248, 0.08); box-shadow: inset 2px 0 0 var(--alt-accent); }
+
+/* кнопки-переключатели */
+.alt-seg { display: inline-flex; border: 1px solid var(--alt-line-2); background: rgba(7, 8, 11, 0.85); }
+.alt-seg button { padding: 4px 8px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--alt-fg-3); cursor: pointer; }
+.alt-seg button + button { border-left: 1px solid var(--alt-line-2); }
+.alt-seg button[aria-pressed='true'] { color: var(--alt-bg); background: var(--alt-accent); }
+.alt-btn { border: 1px solid var(--alt-line-2); padding: 4px 9px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--alt-fg-2); cursor: pointer; }
+.alt-btn:hover { color: var(--alt-fg); border-color: var(--alt-fg-3); }
+
+/* боковая панель */
+.alt-side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; width: min(400px, 100vw); background: var(--alt-panel); border-left: 1px solid var(--alt-line-2); display: flex; flex-direction: column; animation: alt-slide 0.16s ease-out; }
+@keyframes alt-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.alt-kv { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; border-top: 1px solid var(--alt-line); }
+.alt-kv > div { padding: 6px 12px; border-bottom: 1px solid var(--alt-line); }
+.alt-kv > .alt-kv-k { color: var(--alt-fg-3); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* карта */
+.alt-map { position: relative; width: 100%; background: #050608; }
+.alt-map .maplibregl-ctrl-attrib { background: rgba(7, 8, 11, 0.75) !important; color: var(--alt-fg-3); font-size: 9.5px; }
+.alt-map .maplibregl-ctrl-attrib a { color: var(--alt-fg-2) !important; }
+.alt-map .maplibregl-ctrl-group { background: var(--alt-panel) !important; border: 1px solid var(--alt-line-2); border-radius: 0 !important; box-shadow: none !important; }
+.alt-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--alt-line-2) !important; }
+.alt-map .maplibregl-ctrl-icon { filter: invert(0.85); }
+
+.alt-live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--alt-up); box-shadow: 0 0 6px var(--alt-up); }
+.alt-live.stale { background: var(--alt-warn); box-shadow: none; }
+.alt-live.off { background: var(--alt-down); box-shadow: none; }

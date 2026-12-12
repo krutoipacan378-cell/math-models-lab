@@ -1,0 +1,111 @@
+/**
+ * Карта раздела Alt Data на MapLibre GL JS. Подложки без ключей: Esri World Dark Gray и Esri World Imagery.
+ * Точки передаются массивом; клик по точке → onPick(id). Библиотека грузится лениво — только когда карта на экране.
+ */
+import { useEffect, useRef, useState } from 'react'
+import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
+
+export type MapPoint = { id: string; lon: number; lat: number; r?: number; color?: string; label?: string }
+export type Basemap = 'dark' | 'sat'
+
+/*
+ * Подложки без ключей. CARTO dark_all с 2026 г. без ключа отдаёт водяной знак «API KEY REQUIRED» на каждом тайле,
+ * поэтому тёмная подложка — Esri World Dark Gray (основа + подписи), спутник — Esri World Imagery.
+ */
+type Layer = { tiles: string[]; maxzoom: number }
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/'
+const BASEMAPS: Record<Basemap, { label: string; layers: Layer[]; attribution: string }> = {
+  dark: {
+    label: 'Dark',
+    layers: [{ tiles: [ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 }, { tiles: [ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 }],
+    attribution: 'Base map © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, HERE, Garmin, © OpenStreetMap contributors',
+  },
+  sat: {
+    label: 'Satellite',
+    layers: [{ tiles: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], maxzoom: 18 }],
+    attribution: 'Imagery © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics',
+  },
+}
+const LAYERS = (Object.keys(BASEMAPS) as Basemap[]).flatMap((k) => BASEMAPS[k].layers.map((l, i) => ({ id: `base-${k}-${i}`, base: k, src: `${k}-${i}`, l, attribution: BASEMAPS[k].attribution })))
+const LS = 'alt:basemap'
+const readBase = (): Basemap => { try { return localStorage.getItem(LS) === 'sat' ? 'sat' : 'dark' } catch { return 'dark' } }
+
+const toGeo = (pts: MapPoint[]) => ({
+  type: 'FeatureCollection' as const,
+  features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: p.color ?? '#38bdf8', label: p.label ?? '' } })),
+})
+
+export function AltMap({ points, onPick, selected, height = 420, center = [10, 20], zoom = 1.2 }: {
+  points: MapPoint[]; onPick?: (id: string) => void; selected?: string | null; height?: number | string; center?: [number, number]; zoom?: number
+}) {
+  const el = useRef<HTMLDivElement>(null), map = useRef<MLMap | null>(null), ready = useRef(false)
+  const [base, setBase] = useState<Basemap>(readBase)
+  const [err, setErr] = useState('')
+  const pickRef = useRef(onPick); pickRef.current = onPick
+  const ptsRef = useRef(points); ptsRef.current = points
+
+  // создание карты (один раз)
+  useEffect(() => {
+    let disposed = false
+    ;(async () => {
+      try {
+        const [maplibregl, worker] = await Promise.all([import('maplibre-gl'), import('maplibre-gl/dist/maplibre-gl-worker.mjs?url'), import('maplibre-gl/dist/maplibre-gl.css')])
+        // MapLibre 6 ищет воркер рядом со своим файлом; после сборки Vite его там нет — указываем явный адрес
+        maplibregl.setWorkerUrl(worker.default)
+        if (disposed || !el.current) return
+        const m = new maplibregl.Map({
+          container: el.current,
+          style: {
+            version: 8,
+            sources: Object.fromEntries(LAYERS.map((x) => [x.src, { type: 'raster', tiles: x.l.tiles, tileSize: 256, maxzoom: x.l.maxzoom, attribution: x.src.endsWith('-0') ? x.attribution : undefined }])),
+            layers: LAYERS.map((x) => ({ id: x.id, type: 'raster' as const, source: x.src, layout: { visibility: x.base === readBase() ? 'visible' as const : 'none' as const } })),
+          },
+          center, zoom, attributionControl: { compact: true }, renderWorldCopies: true, dragRotate: false, pitchWithRotate: false,
+        })
+        m.touchZoomRotate.disableRotation()
+        m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
+        m.on('load', () => {
+          m.addSource('pts', { type: 'geojson', data: toGeo(ptsRef.current) })
+          m.addLayer({ id: 'pts-halo', type: 'circle', source: 'pts', paint: { 'circle-radius': ['+', ['get', 'r'], 3], 'circle-color': ['get', 'c'], 'circle-opacity': 0.15 } })
+          m.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': 0.85, 'circle-stroke-width': 1, 'circle-stroke-color': '#07080b' } })
+          m.addLayer({ id: 'pts-sel', type: 'circle', source: 'pts', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': ['+', ['get', 'r'], 5], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': '#e6e8ec' } })
+          m.on('click', 'pts', (e: { features?: { properties?: Record<string, unknown> }[] }) => { const id = e.features?.[0]?.properties?.id; if (id != null) pickRef.current?.(String(id)) })
+          m.on('mouseenter', 'pts', () => { m.getCanvas().style.cursor = 'pointer' })
+          m.on('mouseleave', 'pts', () => { m.getCanvas().style.cursor = '' })
+          ready.current = true
+        })
+        m.on('error', (e) => { if (import.meta.env.DEV) console.warn('[AltMap]', (e as unknown as { error?: Error }).error?.message) })
+        map.current = m
+      } catch (e) { setErr((e as Error).message || 'нет WebGL') }
+    })()
+    return () => { disposed = true; ready.current = false; map.current?.remove(); map.current = null }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // данные
+  useEffect(() => {
+    const m = map.current
+    const apply = () => (m?.getSource('pts') as GeoJSONSource | undefined)?.setData(toGeo(points))
+    if (m && ready.current) apply(); else if (m) m.once('load', apply)
+  }, [points])
+  // выделение
+  useEffect(() => { const m = map.current; if (m && ready.current) m.setFilter('pts-sel', ['==', ['get', 'id'], selected ?? '']) }, [selected])
+  // подложка
+  useEffect(() => {
+    try { localStorage.setItem(LS, base) } catch { /* нет доступа — не страшно */ }
+    const m = map.current; if (!m) return
+    const set = () => LAYERS.forEach((x) => m.getLayer(x.id) && m.setLayoutProperty(x.id, 'visibility', x.base === base ? 'visible' : 'none'))
+    if (m.isStyleLoaded()) set(); else m.once('load', set)
+  }, [base])
+
+  return (
+    <div className="alt-map" style={{ height }}>
+      {/* размеры инлайном: MapLibre вешает на контейнер класс с position: relative, который перебил бы absolute */}
+      <div ref={el} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      {err && <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-[12px] text-[var(--alt-fg-2)]">Карта недоступна: {err}</div>}
+      <div className="alt-seg absolute top-2 right-2 z-[2]" role="group" aria-label="Подложка карты">
+        {(Object.keys(BASEMAPS) as Basemap[]).map((k) => <button key={k} type="button" aria-pressed={base === k} onClick={() => setBase(k)}>{BASEMAPS[k].label}</button>)}
+      </div>
+    </div>
+  )
+}
+export default AltMap
