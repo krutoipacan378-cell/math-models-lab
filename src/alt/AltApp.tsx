@@ -9,11 +9,12 @@ import { assetById } from '../lib/assets'
 
 const AltMap = lazy(() => import('./AltMap'))
 const EventsScreen = lazy(() => import('./screens/EventsHub'))
+const ShipsScreen = lazy(() => import('./screens/Ships'))
 
 type Section = { id: string; label: string; title: string; about: string; sources: { name: string; href: string; note: string }[]; keys?: KeyName[]; ready?: boolean }
 export const SECTIONS: Section[] = [
   { id: 'events', label: 'Events', title: 'События мира', about: 'Новости, которые двигают рынок (захваты судов, санкции, удары, ставки), и природные события — на карте и в ленте.', sources: [{ name: 'USGS', href: 'https://earthquake.usgs.gov', note: 'без ключа' }, { name: 'NASA EONET', href: 'https://eonet.gsfc.nasa.gov', note: 'без ключа' }, { name: 'GDELT DOC 2.0', href: 'https://www.gdeltproject.org', note: 'без ключа' }], ready: true },
-  { id: 'ships', label: 'Ships', title: 'Суда (AIS)', about: 'Позиции судов в реальном времени: танкеры, балкеры, контейнеровозы; проливы и порты.', sources: [{ name: 'AISStream', href: 'https://aisstream.io', note: 'поток в реальном времени, нужен ключ' }], keys: ['AISSTREAM_API_KEY'] },
+  { id: 'ships', label: 'Ships', title: 'Суда и проливы', about: 'Трафик через ключевые проливы: суда в день, отклонение от нормы, типы судов.', sources: [{ name: 'IMF PortWatch', href: 'https://portwatch.imf.org', note: 'без ключа, раз в неделю' }], ready: true },
   { id: 'jets', label: 'Jets', title: 'Самолёты и бизнес-джеты', about: 'ADS-B позиции бортов, включая бизнес-авиацию; маршруты и посадки.', sources: [{ name: 'OpenSky Network', href: 'https://opensky-network.org', note: 'задержка ~5–15 с, без ключа с лимитами' }] },
   { id: 'orbit', label: 'Orbit', title: 'Спутники', about: 'Орбиты спутников по TLE: где пролетают сейчас, группировки.', sources: [{ name: 'CelesTrak', href: 'https://celestrak.org', note: 'TLE обновляются несколько раз в сутки, без ключа' }] },
   { id: 'positioning', label: 'Positioning', title: 'Позиционирование (COT)', about: 'Нетто-позиции крупных спекулянтов и хеджеров по фьючерсам.', sources: [{ name: 'CFTC Commitments of Traders', href: 'https://publicreporting.cftc.gov', note: 'еженедельно, данные на вторник, без ключа' }] },
@@ -36,7 +37,7 @@ export default function AltApp({ sub }: { sub: string }) {
         {SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id} className="alt-tab" aria-current={sec?.id === s.id ? 'page' : undefined}>{s.label}{!s.ready && <span className="soon">soon</span>}</a>)}
       </nav>
       <div className="px-3 py-3 md:px-5">
-        {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
+        {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="Ships" />}><ShipsScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
       </div>
     </div>
   )

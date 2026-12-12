@@ -2,7 +2,7 @@
  * Карта раздела Alt Data на MapLibre GL JS. Подложки без ключей: Esri World Dark Gray и Esri World Imagery.
  * Точки передаются массивом; клик по точке → onPick(id). Библиотека грузится лениво — только когда карта на экране.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
 
 /** hollow — кольцо без заливки (для приблизительных мест, напр. новость привязана к региону по упоминанию) */
@@ -29,18 +29,24 @@ const BASEMAPS: Record<Basemap, { label: string; layers: Layer[]; attribution: s
 }
 const LAYERS = (Object.keys(BASEMAPS) as Basemap[]).flatMap((k) => BASEMAPS[k].layers.map((l, i) => ({ id: `base-${k}-${i}`, base: k, src: `${k}-${i}`, l, attribution: BASEMAPS[k].attribution })))
 const LS = 'alt:basemap'
-const readBase = (): Basemap => { try { return localStorage.getItem(LS) === 'sat' ? 'sat' : 'dark' } catch { return 'dark' } }
+const readBase = (key = LS, def: Basemap = 'dark'): Basemap => { try { const v = localStorage.getItem(key); return v === 'sat' || v === 'dark' ? v : def } catch { return def } }
 
 const toGeo = (pts: MapPoint[]) => ({
   type: 'FeatureCollection' as const,
   features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: p.color ?? '#38bdf8', label: p.label ?? '', h: !!p.hollow } })),
 })
 
-export function AltMap({ points, onPick, selected, height = 420, center = [10, 20], zoom = 1.2 }: {
+export function AltMap({ points, onPick, selected, height = 420, center = [10, 20], zoom = 1.2, baseKey = LS, defaultBase = 'dark', focus, overlay }: {
   points: MapPoint[]; onPick?: (id: string) => void; selected?: string | null; height?: number | string; center?: [number, number]; zoom?: number
+  /** где запоминать выбор подложки и какая по умолчанию (у каждого экрана может быть своя) */
+  baseKey?: string; defaultBase?: Basemap
+  /** плавно перелететь в точку (меняется объект — карта летит) */
+  focus?: { lon: number; lat: number; zoom: number } | null
+  /** надпись поверх карты (напр. «добавь ключ…») */
+  overlay?: ReactNode
 }) {
   const el = useRef<HTMLDivElement>(null), map = useRef<MLMap | null>(null), ready = useRef(false)
-  const [base, setBase] = useState<Basemap>(readBase)
+  const [base, setBase] = useState<Basemap>(() => readBase(baseKey, defaultBase))
   const [err, setErr] = useState('')
   const pickRef = useRef(onPick); pickRef.current = onPick
   const ptsRef = useRef(points); ptsRef.current = points
@@ -59,7 +65,7 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
           style: {
             version: 8,
             sources: Object.fromEntries(LAYERS.map((x) => [x.src, { type: 'raster', tiles: x.l.tiles, tileSize: 256, maxzoom: x.l.maxzoom, attribution: x.src.endsWith('-0') ? x.attribution : undefined }])),
-            layers: LAYERS.map((x) => ({ id: x.id, type: 'raster' as const, source: x.src, layout: { visibility: x.base === readBase() ? 'visible' as const : 'none' as const } })),
+            layers: LAYERS.map((x) => ({ id: x.id, type: 'raster' as const, source: x.src, layout: { visibility: x.base === readBase(baseKey, defaultBase) ? 'visible' as const : 'none' as const } })),
           },
           center, zoom, attributionControl: { compact: true }, renderWorldCopies: true, dragRotate: false, pitchWithRotate: false,
         })
@@ -96,9 +102,15 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
     const p = selected ? ptsRef.current.find((x) => x.id === selected) : null
     if (p && !m.getBounds().contains([p.lon, p.lat])) m.easeTo({ center: [p.lon, p.lat], duration: 600 })
   }, [selected])
+  // перелёт к точке
+  useEffect(() => {
+    const m = map.current; if (!m || !focus) return
+    const go = () => m.flyTo({ center: [focus.lon, focus.lat], zoom: focus.zoom, duration: 1200, essential: true })
+    if (ready.current) go(); else m.once('load', go)
+  }, [focus])
   // подложка
   useEffect(() => {
-    try { localStorage.setItem(LS, base) } catch { /* нет доступа — не страшно */ }
+    try { localStorage.setItem(baseKey, base) } catch { /* нет доступа — не страшно */ }
     const m = map.current; if (!m) return
     const set = () => LAYERS.forEach((x) => m.getLayer(x.id) && m.setLayoutProperty(x.id, 'visibility', x.base === base ? 'visible' : 'none'))
     if (m.isStyleLoaded()) set(); else m.once('load', set)
@@ -108,6 +120,7 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
     <div className="alt-map" style={{ height }}>
       {/* размеры инлайном: MapLibre вешает на контейнер класс с position: relative, который перебил бы absolute */}
       <div ref={el} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      {overlay}
       {err && <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-[12px] text-[var(--alt-fg-2)]">Карта недоступна: {err}</div>}
       <div className="alt-seg absolute top-2 right-2 z-[2]" role="group" aria-label="Подложка карты">
         {(Object.keys(BASEMAPS) as Basemap[]).map((k) => <button key={k} type="button" aria-pressed={base === k} onClick={() => setBase(k)}>{BASEMAPS[k].label}</button>)}
