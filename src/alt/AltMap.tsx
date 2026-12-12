@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
 
-export type MapPoint = { id: string; lon: number; lat: number; r?: number; color?: string; label?: string }
+/** hollow — кольцо без заливки (для приблизительных мест, напр. новость привязана к региону по упоминанию) */
+export type MapPoint = { id: string; lon: number; lat: number; r?: number; color?: string; label?: string; hollow?: boolean }
 export type Basemap = 'dark' | 'sat'
 
 /*
@@ -32,7 +33,7 @@ const readBase = (): Basemap => { try { return localStorage.getItem(LS) === 'sat
 
 const toGeo = (pts: MapPoint[]) => ({
   type: 'FeatureCollection' as const,
-  features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: p.color ?? '#38bdf8', label: p.label ?? '' } })),
+  features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: p.color ?? '#38bdf8', label: p.label ?? '', h: !!p.hollow } })),
 })
 
 export function AltMap({ points, onPick, selected, height = 420, center = [10, 20], zoom = 1.2 }: {
@@ -66,8 +67,8 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
         m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
         m.on('load', () => {
           m.addSource('pts', { type: 'geojson', data: toGeo(ptsRef.current) })
-          m.addLayer({ id: 'pts-halo', type: 'circle', source: 'pts', paint: { 'circle-radius': ['+', ['get', 'r'], 3], 'circle-color': ['get', 'c'], 'circle-opacity': 0.15 } })
-          m.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': 0.85, 'circle-stroke-width': 1, 'circle-stroke-color': '#07080b' } })
+          m.addLayer({ id: 'pts-halo', type: 'circle', source: 'pts', paint: { 'circle-radius': ['+', ['get', 'r'], 3], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0, 0.15] } })
+          m.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0.12, 0.85], 'circle-stroke-width': ['case', ['get', 'h'], 1.5, 1], 'circle-stroke-color': ['case', ['get', 'h'], ['get', 'c'], '#07080b'] } })
           m.addLayer({ id: 'pts-sel', type: 'circle', source: 'pts', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': ['+', ['get', 'r'], 5], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': '#e6e8ec' } })
           m.on('click', 'pts', (e: { features?: { properties?: Record<string, unknown> }[] }) => { const id = e.features?.[0]?.properties?.id; if (id != null) pickRef.current?.(String(id)) })
           m.on('mouseenter', 'pts', () => { m.getCanvas().style.cursor = 'pointer' })
@@ -88,7 +89,13 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
     if (m && ready.current) apply(); else if (m) m.once('load', apply)
   }, [points])
   // выделение
-  useEffect(() => { const m = map.current; if (m && ready.current) m.setFilter('pts-sel', ['==', ['get', 'id'], selected ?? '']) }, [selected])
+  useEffect(() => {
+    const m = map.current; if (!m || !ready.current) return
+    m.setFilter('pts-sel', ['==', ['get', 'id'], selected ?? ''])
+    // выбранная точка вне видимой области (выбрали строкой в списке) — плавно подвести карту
+    const p = selected ? ptsRef.current.find((x) => x.id === selected) : null
+    if (p && !m.getBounds().contains([p.lon, p.lat])) m.easeTo({ center: [p.lon, p.lat], duration: 600 })
+  }, [selected])
   // подложка
   useEffect(() => {
     try { localStorage.setItem(LS, base) } catch { /* нет доступа — не страшно */ }

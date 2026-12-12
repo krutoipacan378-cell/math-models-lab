@@ -26,7 +26,11 @@ function writeCache(key: string, data: unknown, t: number) {
   } catch { /* не влезло — работаем без кэша */ }
 }
 
-export type FetchOpts = { init?: RequestInit; as?: 'json' | 'text'; cacheKey?: string; timeoutMs?: number; force?: boolean }
+export type FetchOpts = {
+  init?: RequestInit; as?: 'json' | 'text'; cacheKey?: string; timeoutMs?: number; force?: boolean
+  /** проверка ответа до записи в кэш: вернуть текст ошибки, если ответ негодный (напр. сообщение о лимите вместо JSON) */
+  validate?: (data: unknown) => string | null
+}
 
 export async function fetchWithCache<T = unknown>(url: string, ttlMs: number, opts: FetchOpts = {}): Promise<Cached<T>> {
   const key = opts.cacheKey ?? url
@@ -39,6 +43,8 @@ export async function fetchWithCache<T = unknown>(url: string, ttlMs: number, op
       const r = await fetch(url, { ...opts.init, signal: ctl.signal })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       const data = (opts.as === 'text' ? await r.text() : await r.json()) as T
+      const bad = opts.validate?.(data)
+      if (bad) throw new Error(bad)
       const t = Date.now()
       writeCache(key, data, t)
       return { data, fetchedAt: t, fromCache: false, stale: false }
