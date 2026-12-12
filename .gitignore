@@ -3,3 +3,4 @@ dist
 *.tsbuildinfo
 .claude/settings.local.json
 scripts/_*.mjs
+scripts/update_data.log
