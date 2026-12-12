@@ -24,7 +24,7 @@ const cache = new Map<string, Promise<Series | null>>()
 async function getJson<T>(url: string, timeout = 15000): Promise<T> {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout)
   try {
-    const r = await fetch(url, { signal: ctl.signal })
+    const r = await fetch(url, { signal: ctl.signal, cache: 'no-cache' }) // всегда сверять с сервером: данные обновляются каждый день
     if (!r.ok) throw new Error(`${r.status} ${url.split('?')[0]}`)
     return (await r.json()) as T
   } finally { clearTimeout(tm) }

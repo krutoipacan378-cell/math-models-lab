@@ -14,7 +14,7 @@ const run = (c, cwd = ROOT) => execSync(c, { cwd, stdio: ['ignore', 'pipe', 'pip
 const changed = (cwd, path) => { try { execSync(`git diff --cached --quiet -- ${path}`, { cwd }); return false } catch { return true } }
 
 try {
-  run('python scripts/fetch_data.py')
+  run(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_data.py`)
   log('данные скачаны: ' + run('node -e "const m=require(\'./public/data/meta.json\');console.log(m.updated, \'BRK\', m.assets.brk?.close)"'))
   const day = new Date().toISOString().slice(0, 10)
   run('git add public/data')
