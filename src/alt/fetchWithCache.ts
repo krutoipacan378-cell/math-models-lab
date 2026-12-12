@@ -30,6 +30,8 @@ export type FetchOpts = {
   init?: RequestInit; as?: 'json' | 'text'; cacheKey?: string; timeoutMs?: number; force?: boolean
   /** проверка ответа до записи в кэш: вернуть текст ошибки, если ответ негодный (напр. сообщение о лимите вместо JSON) */
   validate?: (data: unknown) => string | null
+  /** сжать ответ до записи в кэш (напр. RSS-XML → короткий список заголовков), чтобы не забивать localStorage */
+  shrink?: (data: unknown) => unknown
 }
 
 export async function fetchWithCache<T = unknown>(url: string, ttlMs: number, opts: FetchOpts = {}): Promise<Cached<T>> {
@@ -42,9 +44,10 @@ export async function fetchWithCache<T = unknown>(url: string, ttlMs: number, op
     try {
       const r = await fetch(url, { ...opts.init, signal: ctl.signal })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
-      const data = (opts.as === 'text' ? await r.text() : await r.json()) as T
+      let data = (opts.as === 'text' ? await r.text() : await r.json()) as T
       const bad = opts.validate?.(data)
       if (bad) throw new Error(bad)
+      if (opts.shrink) data = opts.shrink(data) as T
       const t = Date.now()
       writeCache(key, data, t)
       return { data, fetchedAt: t, fromCache: false, stale: false }

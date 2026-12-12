@@ -1,212 +1,1763 @@
 {
-  "_readme": [
-    "Таблица соответствий «событие / регион → активы» для экрана Alt Data → Events (блок «Что может задеть на рынке»).",
-    "Файл можно править без пересборки сайта: после сборки он лежит в dist/alt/impact-map.json (на GitHub Pages — ветка gh-pages, alt/impact-map.json).",
-    "types  — общие активы для типа события. Ключи типов: earthquake, wildfires, severeStorms, volcanoes, seaLakeIce, floods, news, other.",
-    "regions — регионы. bbox = [запад, юг, восток, север] в градусах (долгота, широта). keywords — слова (английские), по которым регион узнаётся в названии места или в заголовке новости.",
-    "  У актива можно указать types: [...] — тогда он показывается только для этих типов событий.",
-    "  center = [долгота, широта] — куда ставить на карте новость, привязанную к региону по упоминанию (если нет — центр bbox).",
-    "topics — темы новостей: если в заголовке есть одно из keywords, показываются assets.",
-    "Это справочник исторически чувствительных активов, а не прогноз и не рекомендация."
-  ],
-  "types": {
-    "earthquake": { "label": "Землетрясение", "assets": [
-      { "asset": "Перестраховщики (Munich Re, Swiss Re, Hannover Re)", "why": "убытки от сильных толчков в застрахованных регионах ложатся на перестраховщиков" },
-      { "asset": "Катастрофные облигации (cat bonds)", "why": "выплаты по ним привязаны к силе и месту землетрясения" }
-    ] },
-    "wildfires": { "label": "Пожар", "assets": [
-      { "asset": "Страховщики имущества", "why": "убытки от сгоревшей недвижимости" },
-      { "asset": "Пиломатериалы (фьючерс Lumber)", "why": "лесные пожары сокращают запасы древесины" }
-    ] },
-    "severeStorms": { "label": "Шторм", "assets": [
-      { "asset": "Страховщики и перестраховщики", "why": "убытки от ветра и наводнений" },
-      { "asset": "Катастрофные облигации (cat bonds)", "why": "выплаты привязаны к ураганам" }
-    ] },
-    "volcanoes": { "label": "Вулкан", "assets": [
-      { "asset": "Авиакомпании региона", "why": "вулканический пепел закрывает воздушное пространство (Исландия, 2010)" }
-    ] },
-    "seaLakeIce": { "label": "Морской лёд", "assets": [
-      { "asset": "Арктическое судоходство", "why": "ледовая обстановка влияет на маршруты; прямое влияние на рынки обычно мало" }
-    ] },
-    "floods": { "label": "Наводнение", "assets": [
-      { "asset": "Агросырьё региона", "why": "потери урожая и задержки посевной" },
-      { "asset": "Речная логистика", "why": "закрытие судоходства по рекам (Рейн, Миссисипи)" }
-    ] },
-    "news": { "label": "Новость", "assets": [] },
-    "other": { "label": "Другое", "assets": [] }
+ "_readme": [
+  "Справочник для Alt Data → Events. Правится без пересборки сайта: после сборки файл лежит в dist/alt/impact-map.json (на GitHub Pages — ветка gh-pages, alt/impact-map.json).",
+  "feeds — RSS-ленты новостей. Подходят только ленты, которые отдают заголовок CORS (Access-Control-Allow-Origin), иначе браузер их не загрузит. Проверенные: WSJ/MarketWatch, CNBC, NYT.",
+  "topics — рыночные темы: label (подпись), color, weight (вклад в важность), keywords (английские слова/фразы в заголовке), assets (что может задеть).",
+  "triggers — слова-«событие» (захват, удар, запрет, остановка…): weight добавляется к важности новости.",
+  "Важность новости = сумма весов найденных тем (каждая один раз) + сильнейший триггер + горячий регион (hot) + 1 за каждый дополнительный источник с той же новостью (до +3). Уровни: high ≥ levels.high, medium ≥ levels.medium.",
+  "types — активы по типу природного события (экран «Природные события»).",
+  "regions — регионы. bbox = [запад, юг, восток, север]. keywords — слова, по которым регион узнаётся в заголовке. hot: true — горячая точка (+hotWeight к важности). У актива можно указать types: [...] — тогда он показывается только для этих типов природных событий. center = [долгота, широта] — куда ставить новости региона на карте.",
+  "Это справочник исторически чувствительных активов и правила по ключевым словам, а не прогноз и не рекомендация."
+ ],
+ "feeds": [
+  {
+   "name": "WSJ · World",
+   "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews"
   },
-  "topics": [
-    { "keywords": ["oil", "crude", "opec", "brent", "refinery"], "assets": [
-      { "asset": "Нефть Brent (BZ=F), WTI (CL=F)", "why": "новость о нефти" },
-      { "asset": "Нефтяные компании (XLE)", "why": "выручка зависит от цены нефти" }
-    ] },
-    { "keywords": ["gas", "lng"], "assets": [
-      { "asset": "Природный газ (NG=F), европейский газ TTF", "why": "новость о газе / СПГ" }
-    ] },
-    { "keywords": ["sanction", "sanctions", "embargo", "tariff", "tariffs"], "assets": [
-      { "asset": "Валюта и облигации страны под санкциями/пошлинами", "why": "ограничения на торговлю и капитал" },
-      { "asset": "Товары, которые страна экспортирует", "why": "перестройка поставок" }
-    ] },
-    { "keywords": ["port", "shipping", "container", "tanker", "freight"], "assets": [
-      { "asset": "Контейнерные линии (Maersk, ZIM, Hapag-Lloyd)", "why": "новость о портах и судоходстве" },
-      { "asset": "Индекс фрахта (Baltic Dry, контейнерные индексы)", "why": "ставки перевозок" }
-    ] },
-    { "keywords": ["pipeline"], "assets": [
-      { "asset": "Нефть и газ региона трубопровода", "why": "перебои поставок по трубе" }
-    ] },
-    { "keywords": ["strike", "strikes", "walkout"], "assets": [
-      { "asset": "Компании и отрасль, где идёт забастовка", "why": "остановка производства или портов (в английском strike — это и забастовка, и военный удар)" }
-    ] },
-    { "keywords": ["wheat", "grain", "corn", "harvest"], "assets": [
-      { "asset": "Пшеница (ZW=F), кукуруза (ZC=F)", "why": "новость о зерне" }
-    ] },
-    { "keywords": ["copper", "mine", "mining"], "assets": [
-      { "asset": "Медь (HG=F), горнодобывающие компании", "why": "новость о добыче" }
-    ] },
-    { "keywords": ["chip", "chips", "semiconductor", "semiconductors"], "assets": [
-      { "asset": "Полупроводники (SOXX), TSMC, NVIDIA", "why": "новость о чипах" }
-    ] }
-  ],
-  "regions": [
-    { "name": "Ормузский пролив / Персидский залив", "bbox": [46, 22, 60, 31], "center": [54, 26.5], "keywords": ["Hormuz", "Persian Gulf", "Iran", "Saudi", "Kuwait", "Qatar", "UAE", "Emirates", "Bahrain", "Oman", "Iraq"], "assets": [
-      { "asset": "Нефть Brent (BZ=F), WTI (CL=F)", "why": "через Ормузский пролив идёт около пятой части мирового потребления нефти" },
-      { "asset": "СПГ / европейский и азиатский газ", "why": "Катар — один из крупнейших экспортёров СПГ" },
-      { "asset": "Танкерные компании (Frontline, Euronav)", "why": "ставки фрахта танкеров" },
-      { "asset": "Авиакомпании", "why": "топливо — крупная статья расходов" }
-    ] },
-    { "name": "Красное море / Баб-эль-Мандеб / Суэц", "bbox": [32, 11, 44, 30.5], "center": [40, 17], "keywords": ["Red Sea", "Suez", "Bab el-Mandeb", "Yemen", "Houthi", "Egypt", "Eritrea", "Djibouti"], "assets": [
-      { "asset": "Контейнерные линии (Maersk, Hapag-Lloyd, ZIM)", "why": "кратчайший морской путь Азия–Европа" },
-      { "asset": "Нефть Brent", "why": "танкеры из Персидского залива в Европу" },
-      { "asset": "Морское страхование", "why": "надбавки за военный риск" }
-    ] },
-    { "name": "Тайвань", "bbox": [119, 21.5, 122.5, 25.5], "keywords": ["Taiwan", "Taipei", "Hsinchu", "Hualien", "Kaohsiung", "Taiwan Strait"], "assets": [
-      { "asset": "TSMC (TSM), полупроводники (SOXX)", "why": "здесь производится основная часть самых передовых чипов" },
-      { "asset": "NVIDIA, Apple, AMD", "why": "зависят от заводов TSMC" }
-    ] },
-    { "name": "Южная Корея", "bbox": [125, 33, 130, 38.7], "keywords": ["Korea", "Seoul", "Busan"], "assets": [
-      { "asset": "Samsung, SK Hynix", "why": "крупнейшие производители памяти (DRAM, NAND)" },
-      { "asset": "Корейская вона (KRW), индекс KOSPI (EWY)", "why": "экспортно-ориентированная экономика" }
-    ] },
-    { "name": "Япония", "bbox": [129, 30, 146, 46], "keywords": ["Japan", "Tokyo", "Osaka", "Honshu", "Hokkaido", "Kyushu"], "assets": [
-      { "asset": "Индекс Nikkei 225, иена (JPY)", "why": "крупные катастрофы влияли на рынок (2011)" },
-      { "asset": "Материалы и оборудование для чипов (Tokyo Electron, Shin-Etsu)", "why": "ключевые поставщики мировой полупроводниковой отрасли" },
-      { "asset": "Автопроизводители (Toyota)", "why": "цепочки поставок" }
-    ] },
-    { "name": "Китай", "bbox": [73, 18, 135, 53.5], "keywords": ["China", "Chinese", "Beijing", "Shanghai", "Shenzhen", "Guangdong", "Sichuan", "Xinjiang", "Yunnan"], "assets": [
-      { "asset": "Медь (HG=F), железная руда", "why": "Китай — крупнейший потребитель промышленных металлов" },
-      { "asset": "Редкоземельные металлы (MP Materials)", "why": "Китай доминирует в добыче и переработке" },
-      { "asset": "Юань (CNY), китайские акции (FXI)", "why": "события внутри страны" }
-    ] },
-    { "name": "Малаккский пролив", "bbox": [95, 0, 104.5, 7], "keywords": ["Malacca", "Singapore", "Malaysia"], "assets": [
-      { "asset": "Нефть, фрахт танкеров", "why": "главный путь нефти из Персидского залива в Восточную Азию" },
-      { "asset": "Пальмовое масло", "why": "Малайзия — один из крупнейших производителей" }
-    ] },
-    { "name": "Индонезия", "bbox": [95, -11, 141, 6], "keywords": ["Indonesia", "Java", "Sumatra", "Sulawesi", "Borneo", "Kalimantan", "Papua"], "assets": [
-      { "asset": "Никель", "why": "Индонезия — крупнейший производитель никеля" },
-      { "asset": "Энергетический уголь", "why": "один из крупнейших экспортёров угля" },
-      { "asset": "Пальмовое масло", "why": "крупнейший производитель" }
-    ] },
-    { "name": "Филиппины", "bbox": [116, 4.5, 127, 21], "keywords": ["Philippines", "Luzon", "Mindanao", "Manila"], "assets": [
-      { "asset": "Никелевая руда", "why": "крупный экспортёр никелевой руды" },
-      { "asset": "Филиппинское песо (PHP)", "why": "события внутри страны" }
-    ] },
-    { "name": "Австралия", "bbox": [113, -44, 154, -10], "keywords": ["Australia", "Queensland", "New South Wales", "Western Australia", "Victoria, Australia"], "assets": [
-      { "asset": "Железная руда (BHP, Rio Tinto)", "why": "крупнейший экспортёр железной руды" },
-      { "asset": "СПГ, уголь", "why": "крупный экспортёр" },
-      { "asset": "Австралийский доллар (AUD)", "why": "сырьевая валюта" }
-    ] },
-    { "name": "Индия", "bbox": [68, 6, 97.5, 35.5], "keywords": ["India", "Mumbai", "Delhi", "Gujarat", "Kashmir"], "assets": [
-      { "asset": "Рис", "why": "Индия — крупнейший экспортёр риса" },
-      { "asset": "Сахар", "why": "один из крупнейших производителей" },
-      { "asset": "Рупия (INR), индекс Nifty (INDA)", "why": "события внутри страны" }
-    ] },
-    { "name": "Казахстан", "bbox": [46.5, 40.5, 87.5, 55.5], "keywords": ["Kazakhstan", "Astana", "Almaty"], "assets": [
-      { "asset": "Уран (Kazatomprom, URA)", "why": "крупнейший производитель урана" },
-      { "asset": "Нефть (CPC Blend)", "why": "экспорт через КТК" }
-    ] },
-    { "name": "Украина / Чёрное море", "bbox": [22, 44, 40.5, 52.5], "keywords": ["Ukraine", "Kyiv", "Odesa", "Odessa", "Black Sea", "Crimea", "Kharkiv"], "assets": [
-      { "asset": "Пшеница (ZW=F), кукуруза (ZC=F)", "why": "крупный экспортёр зерна через черноморские порты" },
-      { "asset": "Подсолнечное масло", "why": "Украина — крупнейший экспортёр" },
-      { "asset": "Европейский газ (TTF)", "why": "транзит и инфраструктура" }
-    ] },
-    { "name": "Россия", "bbox": [27, 41, 180, 78], "center": [37.6, 55.8], "keywords": ["Russia", "Russian", "Moscow", "Siberia", "Kamchatka", "Kuril"], "assets": [
-      { "asset": "Нефть (Urals, Brent)", "why": "один из крупнейших экспортёров нефти" },
-      { "asset": "Палладий, никель, алюминий", "why": "Россия — крупный производитель (Норникель, Русал)" },
-      { "asset": "Пшеница", "why": "крупнейший экспортёр пшеницы" }
-    ] },
-    { "name": "Турция / Босфор", "bbox": [26, 36, 45, 42.2], "keywords": ["Turkey", "Turkiye", "Türkiye", "Istanbul", "Bosphorus", "Ankara"], "assets": [
-      { "asset": "Зерно и нефть из Чёрного моря", "why": "проход через Босфор" },
-      { "asset": "Турецкая лира (TRY)", "why": "события внутри страны" }
-    ] },
-    { "name": "Израиль / Восточное Средиземноморье", "bbox": [34, 29.4, 36, 33.4], "keywords": ["Israel", "Gaza", "Lebanon", "Tel Aviv", "Jerusalem", "West Bank"], "assets": [
-      { "asset": "Нефть Brent", "why": "риск для поставок региона" },
-      { "asset": "Шекель (ILS), израильские акции (EIS)", "why": "события внутри страны" },
-      { "asset": "Оборонные компании", "why": "военные расходы" }
-    ] },
-    { "name": "Ливия", "bbox": [9, 19.5, 25, 33.5], "keywords": ["Libya", "Tripoli", "Benghazi"], "assets": [
-      { "asset": "Нефть Brent", "why": "добыча в Ливии часто останавливается из-за конфликтов" }
-    ] },
-    { "name": "Нигерия", "bbox": [2.6, 4, 14.7, 14], "keywords": ["Nigeria", "Lagos", "Niger Delta"], "assets": [
-      { "asset": "Нефть Brent", "why": "крупнейший производитель нефти в Африке, частые перебои" }
-    ] },
-    { "name": "Кот-д’Ивуар / Гана", "bbox": [-8.7, 4.3, 1.2, 11], "keywords": ["Ivory Coast", "Côte d'Ivoire", "Cote d'Ivoire", "Ghana", "Abidjan", "Accra"], "assets": [
-      { "asset": "Какао (CC=F)", "why": "две страны дают большую часть мирового какао" }
-    ] },
-    { "name": "Гвинея", "bbox": [-15, 7.2, -7.6, 12.7], "keywords": ["Guinea", "Conakry"], "assets": [
-      { "asset": "Бокситы → алюминий", "why": "крупнейший экспортёр бокситов" }
-    ] },
-    { "name": "ДР Конго", "bbox": [12, -13.5, 31.3, 5.4], "keywords": ["Congo", "DRC", "Kinshasa", "Katanga", "Kivu"], "assets": [
-      { "asset": "Кобальт", "why": "большая часть мировой добычи кобальта (аккумуляторы)" },
-      { "asset": "Медь", "why": "крупный производитель меди" }
-    ] },
-    { "name": "Исландия", "bbox": [-25, 63, -13, 67], "keywords": ["Iceland", "Reykjanes", "Reykjavik"], "assets": [
-      { "asset": "Европейские авиакомпании", "why": "пепел исландских вулканов закрывал небо Европы (2010)" },
-      { "asset": "Алюминий", "why": "в Исландии крупные алюминиевые заводы" }
-    ] },
-    { "name": "Северное море / Норвегия", "bbox": [-4, 53, 12, 72], "keywords": ["North Sea", "Norway", "Norwegian"], "assets": [
-      { "asset": "Нефть Brent", "why": "эталонная нефть добывается в Северном море" },
-      { "asset": "Европейский газ (TTF)", "why": "Норвегия — главный поставщик газа в Европу по трубам" }
-    ] },
-    { "name": "Мексиканский залив (США)", "bbox": [-98, 18, -80.5, 31], "center": [-90, 27], "keywords": ["Gulf of Mexico", "Louisiana", "Texas coast", "Houston", "New Orleans"], "assets": [
-      { "asset": "Нефть WTI (CL=F)", "why": "заметная доля добычи нефти США — на шельфе залива" },
-      { "asset": "Бензин (RB=F), дизель (HO=F), нефтепереработчики (Valero, Marathon)", "why": "около половины нефтепереработки США — на побережье залива" },
-      { "asset": "Природный газ (NG=F), экспорт СПГ", "why": "основные СПГ-терминалы США" }
-    ] },
-    { "name": "Техас / Пермский бассейн", "bbox": [-106.7, 25.8, -93.5, 36.5], "keywords": ["Texas", "Permian", "Midland", "ERCOT"], "assets": [
-      { "asset": "Нефть WTI", "why": "крупнейший нефтяной бассейн США" },
-      { "asset": "Электроэнергия ERCOT", "why": "изолированная энергосистема Техаса" }
-    ] },
-    { "name": "Флорида", "bbox": [-87.7, 24.4, -80, 31], "keywords": ["Florida", "Miami", "Tampa"], "assets": [
-      { "asset": "Апельсиновый сок (OJ=F)", "why": "главный район выращивания апельсинов в США" },
-      { "asset": "Страховщики Флориды", "why": "ураганы — основной риск" }
-    ] },
-    { "name": "Калифорния", "bbox": [-124.5, 32.5, -114, 42], "keywords": ["California", "Los Angeles", "San Francisco", "Bay Area"], "assets": [
-      { "asset": "PG&E (PCG), Edison International (EIX)", "why": "энергокомпании отвечают за пожары от своих сетей" },
-      { "asset": "Страховщики имущества", "why": "пожары и землетрясения" }
-    ] },
-    { "name": "Альберта (Канада)", "bbox": [-120, 49, -110, 60], "keywords": ["Alberta", "Fort McMurray", "Calgary"], "assets": [
-      { "asset": "Канадская нефть WCS, нефтяные пески (Suncor, CNQ)", "why": "пожары останавливали добычу (2016, 2023)" }
-    ] },
-    { "name": "Панамский канал", "bbox": [-80.5, 8.5, -79, 9.6], "keywords": ["Panama"], "assets": [
-      { "asset": "Фрахт, экспорт СПГ и зерна США в Азию", "why": "путь между Атлантикой и Тихим океаном; засухи ограничивали проход" }
-    ] },
-    { "name": "Венесуэла", "bbox": [-73.5, 0.6, -59.8, 12.3], "keywords": ["Venezuela", "Caracas"], "assets": [
-      { "asset": "Тяжёлая нефть", "why": "крупнейшие доказанные запасы нефти" }
-    ] },
-    { "name": "Перу", "bbox": [-81.5, -18.5, -68.5, -0.1], "keywords": ["Peru", "Lima", "Arequipa"], "assets": [
-      { "asset": "Медь (HG=F), серебро, цинк", "why": "один из крупнейших производителей меди и серебра" }
-    ] },
-    { "name": "Чили", "bbox": [-76, -56, -66.4, -17.5], "keywords": ["Chile", "Santiago", "Antofagasta", "Atacama"], "assets": [
-      { "asset": "Медь (HG=F), Freeport-McMoRan, Antofagasta", "why": "Чили — крупнейший производитель меди в мире" },
-      { "asset": "Литий (SQM, Albemarle)", "why": "один из крупнейших производителей лития" }
-    ] },
-    { "name": "Бразилия", "bbox": [-74, -34, -34.8, 5.3], "keywords": ["Brazil", "Brasil", "Sao Paulo", "São Paulo", "Rio de Janeiro", "Amazon"], "assets": [
-      { "asset": "Кофе (KC=F), сахар (SB=F), соя", "why": "крупнейший экспортёр кофе, сахара и сои" },
-      { "asset": "Железная руда (Vale)", "why": "второй крупнейший экспортёр руды" },
-      { "asset": "Бразильский реал (BRL)", "why": "сырьевая валюта" }
-    ] },
-    { "name": "Аргентина", "bbox": [-73.6, -55, -53.6, -21.8], "keywords": ["Argentina", "Buenos Aires"], "assets": [
-      { "asset": "Соевый шрот и масло, кукуруза", "why": "крупнейший экспортёр соевого шрота" }
-    ] }
-  ]
+  {
+   "name": "WSJ · Markets",
+   "url": "https://feeds.content.dowjones.io/public/rss/RSSMarketsMain"
+  },
+  {
+   "name": "WSJ · Economy",
+   "url": "https://feeds.content.dowjones.io/public/rss/socialeconomyfeed"
+  },
+  {
+   "name": "MarketWatch · Bulletins",
+   "url": "https://feeds.content.dowjones.io/public/rss/mw_bulletins"
+  },
+  {
+   "name": "CNBC · Top News",
+   "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html"
+  },
+  {
+   "name": "CNBC · World",
+   "url": "https://www.cnbc.com/id/100727362/device/rss/rss.html"
+  },
+  {
+   "name": "CNBC · Energy",
+   "url": "https://www.cnbc.com/id/19836768/device/rss/rss.html"
+  },
+  {
+   "name": "CNBC · Economy",
+   "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html"
+  },
+  {
+   "name": "CNBC · Finance",
+   "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html"
+  },
+  {
+   "name": "NYT · World",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+  },
+  {
+   "name": "NYT · Business",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml"
+  },
+  {
+   "name": "NYT · Energy",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/EnergyEnvironment.xml"
+  },
+  {
+   "name": "NYT · Economy",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml"
+  },
+  {
+   "name": "NYT · Middle East",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/MiddleEast.xml"
+  },
+  {
+   "name": "NYT · Europe",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Europe.xml"
+  },
+  {
+   "name": "NYT · Asia",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/AsiaPacific.xml"
+  }
+ ],
+ "levels": {
+  "high": 6,
+  "medium": 3
+ },
+ "hotWeight": 1.5,
+ "triggers": [
+  {
+   "label": "захват / задержание",
+   "weight": 3,
+   "keywords": [
+    "seize",
+    "seizes",
+    "seized",
+    "seizure",
+    "seizing",
+    "hijack",
+    "hijacked",
+    "hijacking",
+    "detain",
+    "detained",
+    "detains",
+    "boarded",
+    "impound",
+    "impounded",
+    "confiscate",
+    "confiscated"
+   ]
+  },
+  {
+   "label": "удар / атака",
+   "weight": 3,
+   "keywords": [
+    "attack",
+    "attacks",
+    "attacked",
+    "missile",
+    "missiles",
+    "drone strike",
+    "drone strikes",
+    "airstrike",
+    "airstrikes",
+    "strikes on",
+    "struck",
+    "shelling",
+    "bombing",
+    "bombed",
+    "strike on",
+    "strike at",
+    "strikes at",
+    "rocket",
+    "rockets",
+    "raid",
+    "raids"
+   ]
+  },
+  {
+   "label": "взрыв / авария",
+   "weight": 2.5,
+   "keywords": [
+    "explosion",
+    "explosions",
+    "blast",
+    "blasts",
+    "fire at",
+    "leak",
+    "spill",
+    "sabotage",
+    "sabotaged",
+    "derail",
+    "derailed",
+    "collision",
+    "sank",
+    "sinks",
+    "sinking"
+   ]
+  },
+  {
+   "label": "блокада / закрытие",
+   "weight": 3,
+   "keywords": [
+    "blockade",
+    "blocked",
+    "closes",
+    "closed",
+    "closure",
+    "shut",
+    "shuts",
+    "shutdown",
+    "halt",
+    "halts",
+    "halted",
+    "suspend",
+    "suspends",
+    "suspended",
+    "outage",
+    "disruption",
+    "disrupted",
+    "stranded"
+   ]
+  },
+  {
+   "label": "санкции / запрет",
+   "weight": 2.5,
+   "keywords": [
+    "sanction",
+    "sanctions",
+    "sanctioned",
+    "ban",
+    "bans",
+    "banned",
+    "embargo",
+    "blacklist",
+    "blacklisted",
+    "price cap",
+    "export controls",
+    "freeze",
+    "frozen"
+   ]
+  },
+  {
+   "label": "война / вторжение",
+   "weight": 3,
+   "keywords": [
+    "invasion",
+    "invade",
+    "invades",
+    "war",
+    "escalation",
+    "escalates",
+    "mobilization",
+    "troops",
+    "ceasefire",
+    "truce",
+    "coup"
+   ]
+  },
+  {
+   "label": "дефолт / банкротство",
+   "weight": 3,
+   "keywords": [
+    "default",
+    "defaults",
+    "defaulted",
+    "bankruptcy",
+    "bankrupt",
+    "insolvency",
+    "collapse",
+    "collapses",
+    "collapsed",
+    "bailout",
+    "bank run"
+   ]
+  },
+  {
+   "label": "решение по ставке",
+   "weight": 2.5,
+   "keywords": [
+    "rate cut",
+    "rate cuts",
+    "cuts rates",
+    "rate hike",
+    "raises rates",
+    "hikes rates",
+    "holds rates",
+    "keeps rates",
+    "emergency meeting"
+   ]
+  },
+  {
+   "label": "резкое движение рынка",
+   "weight": 2,
+   "keywords": [
+    "plunge",
+    "plunges",
+    "plunged",
+    "soar",
+    "soars",
+    "soared",
+    "surge",
+    "surges",
+    "surged",
+    "tumble",
+    "tumbles",
+    "tumbled",
+    "crash",
+    "crashes",
+    "record high",
+    "record low",
+    "spike",
+    "spikes",
+    "spiked",
+    "sell-off",
+    "selloff",
+    "rout"
+   ]
+  },
+  {
+   "label": "сокращение добычи / поставок",
+   "weight": 2.5,
+   "keywords": [
+    "output cut",
+    "production cut",
+    "cuts output",
+    "cuts production",
+    "supply cut",
+    "cuts supplies",
+    "shortage",
+    "shortages",
+    "rationing"
+   ]
+  }
+ ],
+ "topics": [
+  {
+   "id": "oil",
+   "label": "Нефть и газ",
+   "color": "#f5a524",
+   "weight": 2,
+   "keywords": [
+    "oil",
+    "crude",
+    "brent",
+    "wti",
+    "opec",
+    "opec+",
+    "refinery",
+    "refineries",
+    "refining",
+    "barrel",
+    "barrels",
+    "gasoline",
+    "diesel",
+    "fuel",
+    "lng",
+    "natural gas",
+    "gas field",
+    "gas pipeline",
+    "oil field",
+    "oilfield",
+    "petroleum",
+    "aramco",
+    "rosneft",
+    "gazprom",
+    "lukoil"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть Brent (BZ=F), WTI (CL=F)",
+     "why": "новость о нефти и топливе"
+    },
+    {
+     "asset": "Природный газ (NG=F), европейский газ TTF",
+     "why": "новость о газе / СПГ"
+    },
+    {
+     "asset": "Нефтегазовые компании (XLE), нефтепереработчики",
+     "why": "выручка зависит от цен и поставок"
+    }
+   ]
+  },
+  {
+   "id": "ship",
+   "label": "Танкеры и судоходство",
+   "color": "#22d3ee",
+   "weight": 2,
+   "keywords": [
+    "tanker",
+    "tankers",
+    "supertanker",
+    "vessel",
+    "vessels",
+    "ship",
+    "ships",
+    "shipping",
+    "shipowner",
+    "cargo",
+    "container ship",
+    "freight",
+    "port",
+    "ports",
+    "strait",
+    "canal",
+    "shadow fleet",
+    "dark fleet",
+    "maritime",
+    "coast guard",
+    "navy",
+    "naval",
+    "sea lane",
+    "shipping lane",
+    "red sea",
+    "hormuz",
+    "suez",
+    "bosphorus",
+    "malacca",
+    "panama canal"
+   ],
+   "assets": [
+    {
+     "asset": "Ставки фрахта танкеров (Frontline, DHT, Euronav)",
+     "why": "захваты и перекрытия маршрутов сокращают доступный флот"
+    },
+    {
+     "asset": "Контейнерные линии (Maersk, Hapag-Lloyd, ZIM)",
+     "why": "маршруты и сроки доставки"
+    },
+    {
+     "asset": "Морское страхование",
+     "why": "надбавки за военный риск"
+    }
+   ]
+  },
+  {
+   "id": "sanctions",
+   "label": "Санкции и ограничения",
+   "color": "#f43f5e",
+   "weight": 2,
+   "keywords": [
+    "sanction",
+    "sanctions",
+    "sanctioned",
+    "embargo",
+    "price cap",
+    "export controls",
+    "blacklist",
+    "asset freeze",
+    "ofac",
+    "secondary sanctions",
+    "entity list"
+   ],
+   "assets": [
+    {
+     "asset": "Валюта и облигации страны под санкциями",
+     "why": "ограничения на торговлю и капитал"
+    },
+    {
+     "asset": "Товары, которые страна экспортирует (нефть, металлы, зерно)",
+     "why": "перестройка поставок и цен"
+    }
+   ]
+  },
+  {
+   "id": "conflict",
+   "label": "Конфликты и безопасность",
+   "color": "#ef4444",
+   "weight": 1.5,
+   "keywords": [
+    "war",
+    "military",
+    "army",
+    "troops",
+    "missile",
+    "drone",
+    "drones",
+    "attack",
+    "airstrike",
+    "ceasefire",
+    "truce",
+    "invasion",
+    "houthi",
+    "houthis",
+    "hamas",
+    "hezbollah",
+    "nato",
+    "pentagon",
+    "kremlin",
+    "frontline",
+    "offensive",
+    "shelling",
+    "terror",
+    "terrorist"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть, золото (GC=F)",
+     "why": "рост геополитического риска"
+    },
+    {
+     "asset": "Оборонные компании (ITA)",
+     "why": "военные расходы"
+    },
+    {
+     "asset": "Валюты стран конфликта",
+     "why": "риск для экономики"
+    }
+   ]
+  },
+  {
+   "id": "rates",
+   "label": "Ставки и центробанки",
+   "color": "#38bdf8",
+   "weight": 2,
+   "keywords": [
+    "fed",
+    "fomc",
+    "federal reserve",
+    "powell",
+    "ecb",
+    "lagarde",
+    "bank of england",
+    "boe",
+    "bank of japan",
+    "boj",
+    "pboc",
+    "central bank",
+    "interest rate",
+    "interest rates",
+    "rate cut",
+    "rate hike",
+    "treasury yields",
+    "bond yields",
+    "yields",
+    "treasuries",
+    "monetary policy"
+   ],
+   "assets": [
+    {
+     "asset": "Облигации США (IEF, TLT), доходности",
+     "why": "решения по ставкам"
+    },
+    {
+     "asset": "Доллар (DXY), евро, иена",
+     "why": "разница ставок двигает валюты"
+    },
+    {
+     "asset": "Акции роста (QQQ)",
+     "why": "чувствительны к ставкам"
+    }
+   ]
+  },
+  {
+   "id": "macro",
+   "label": "Макро и инфляция",
+   "color": "#818cf8",
+   "weight": 1.5,
+   "keywords": [
+    "inflation",
+    "cpi",
+    "ppi",
+    "pce",
+    "gdp",
+    "jobs report",
+    "payrolls",
+    "nonfarm",
+    "unemployment",
+    "jobless",
+    "recession",
+    "pmi",
+    "retail sales",
+    "consumer spending",
+    "consumer confidence",
+    "economy",
+    "economic growth",
+    "stagflation"
+   ],
+   "assets": [
+    {
+     "asset": "Индекс S&P 500 (SPY)",
+     "why": "макроданные меняют ожидания"
+    },
+    {
+     "asset": "Облигации и доллар",
+     "why": "данные влияют на прогноз ставок"
+    }
+   ]
+  },
+  {
+   "id": "trade",
+   "label": "Торговля и пошлины",
+   "color": "#fb923c",
+   "weight": 2,
+   "keywords": [
+    "tariff",
+    "tariffs",
+    "trade war",
+    "trade deal",
+    "trade talks",
+    "trade deficit",
+    "imports",
+    "exports",
+    "customs",
+    "duties",
+    "wto",
+    "trade truce",
+    "dumping"
+   ],
+   "assets": [
+    {
+     "asset": "Экспортёры и импортёры затронутых стран",
+     "why": "пошлины меняют цены и объёмы"
+    },
+    {
+     "asset": "Юань (CNY), песо, евро",
+     "why": "валюты торговых партнёров"
+    }
+   ]
+  },
+  {
+   "id": "metals",
+   "label": "Металлы и сырьё",
+   "color": "#eab308",
+   "weight": 2,
+   "keywords": [
+    "copper",
+    "gold",
+    "silver",
+    "nickel",
+    "lithium",
+    "aluminium",
+    "aluminum",
+    "iron ore",
+    "steel",
+    "cobalt",
+    "rare earth",
+    "rare earths",
+    "uranium",
+    "palladium",
+    "platinum",
+    "zinc",
+    "mine",
+    "mines",
+    "mining",
+    "miner",
+    "miners"
+   ],
+   "assets": [
+    {
+     "asset": "Медь (HG=F), золото (GC=F), серебро (SI=F)",
+     "why": "новость о металлах"
+    },
+    {
+     "asset": "Горнодобывающие компании (XME, Freeport, BHP)",
+     "why": "добыча и цены"
+    }
+   ]
+  },
+  {
+   "id": "agri",
+   "label": "Агро",
+   "color": "#84cc16",
+   "weight": 2,
+   "keywords": [
+    "wheat",
+    "corn",
+    "soybean",
+    "soybeans",
+    "grain",
+    "grains",
+    "coffee",
+    "cocoa",
+    "sugar",
+    "rice",
+    "fertilizer",
+    "fertiliser",
+    "harvest",
+    "crop",
+    "crops",
+    "drought",
+    "livestock",
+    "palm oil"
+   ],
+   "assets": [
+    {
+     "asset": "Пшеница (ZW=F), кукуруза (ZC=F), соя (ZS=F)",
+     "why": "новость об урожае и поставках"
+    },
+    {
+     "asset": "Кофе (KC=F), какао (CC=F), сахар (SB=F)",
+     "why": "мягкие сырьевые товары"
+    }
+   ]
+  },
+  {
+   "id": "chips",
+   "label": "Чипы и техно",
+   "color": "#a78bfa",
+   "weight": 1.5,
+   "keywords": [
+    "chip",
+    "chips",
+    "semiconductor",
+    "semiconductors",
+    "chipmaker",
+    "tsmc",
+    "nvidia",
+    "asml",
+    "intel",
+    "samsung",
+    "micron",
+    "data center",
+    "data centers",
+    "ai chips"
+   ],
+   "assets": [
+    {
+     "asset": "Полупроводники (SOXX), NVIDIA, TSMC, ASML",
+     "why": "новость о чипах и экспортных ограничениях"
+    }
+   ]
+  },
+  {
+   "id": "crypto",
+   "label": "Крипта",
+   "color": "#f7931a",
+   "weight": 1.5,
+   "keywords": [
+    "bitcoin",
+    "crypto",
+    "cryptocurrency",
+    "ethereum",
+    "stablecoin",
+    "stablecoins",
+    "binance",
+    "coinbase",
+    "tether"
+   ],
+   "assets": [
+    {
+     "asset": "Bitcoin, Ethereum",
+     "why": "новость о криптовалютах"
+    }
+   ]
+  },
+  {
+   "id": "fx",
+   "label": "Валюты и долг",
+   "color": "#2dd4bf",
+   "weight": 1.5,
+   "keywords": [
+    "dollar",
+    "yuan",
+    "yen",
+    "euro",
+    "ruble",
+    "rouble",
+    "rupee",
+    "lira",
+    "peso",
+    "currency",
+    "devaluation",
+    "bond",
+    "bonds",
+    "debt",
+    "credit rating",
+    "downgrade",
+    "downgrades",
+    "sovereign"
+   ],
+   "assets": [
+    {
+     "asset": "Валюта страны из новости",
+     "why": "курс и долг"
+    },
+    {
+     "asset": "Гособлигации",
+     "why": "кредитный риск"
+    }
+   ]
+  },
+  {
+   "id": "corp",
+   "label": "Компании и отчётность",
+   "color": "#94a3b8",
+   "weight": 1,
+   "keywords": [
+    "earnings",
+    "quarterly",
+    "profit",
+    "revenue",
+    "guidance",
+    "merger",
+    "acquisition",
+    "acquire",
+    "acquires",
+    "takeover",
+    "ipo",
+    "layoffs",
+    "job cuts",
+    "buyback",
+    "dividend",
+    "ceo"
+   ],
+   "assets": [
+    {
+     "asset": "Акции компании из новости и её конкурентов",
+     "why": "корпоративное событие"
+    }
+   ]
+  }
+ ],
+ "types": {
+  "earthquake": {
+   "label": "Землетрясение",
+   "assets": [
+    {
+     "asset": "Перестраховщики (Munich Re, Swiss Re, Hannover Re)",
+     "why": "убытки от сильных толчков в застрахованных регионах ложатся на перестраховщиков"
+    },
+    {
+     "asset": "Катастрофные облигации (cat bonds)",
+     "why": "выплаты по ним привязаны к силе и месту землетрясения"
+    }
+   ]
+  },
+  "wildfires": {
+   "label": "Пожар",
+   "assets": [
+    {
+     "asset": "Страховщики имущества",
+     "why": "убытки от сгоревшей недвижимости"
+    },
+    {
+     "asset": "Пиломатериалы (фьючерс Lumber)",
+     "why": "лесные пожары сокращают запасы древесины"
+    }
+   ]
+  },
+  "severeStorms": {
+   "label": "Шторм",
+   "assets": [
+    {
+     "asset": "Страховщики и перестраховщики",
+     "why": "убытки от ветра и наводнений"
+    },
+    {
+     "asset": "Катастрофные облигации (cat bonds)",
+     "why": "выплаты привязаны к ураганам"
+    }
+   ]
+  },
+  "volcanoes": {
+   "label": "Вулкан",
+   "assets": [
+    {
+     "asset": "Авиакомпании региона",
+     "why": "вулканический пепел закрывает воздушное пространство (Исландия, 2010)"
+    }
+   ]
+  },
+  "seaLakeIce": {
+   "label": "Морской лёд",
+   "assets": [
+    {
+     "asset": "Арктическое судоходство",
+     "why": "ледовая обстановка влияет на маршруты; прямое влияние на рынки обычно мало"
+    }
+   ]
+  },
+  "floods": {
+   "label": "Наводнение",
+   "assets": [
+    {
+     "asset": "Агросырьё региона",
+     "why": "потери урожая и задержки посевной"
+    },
+    {
+     "asset": "Речная логистика",
+     "why": "закрытие судоходства по рекам (Рейн, Миссисипи)"
+    }
+   ]
+  },
+  "news": {
+   "label": "Новость",
+   "assets": []
+  },
+  "other": {
+   "label": "Другое",
+   "assets": []
+  }
+ },
+ "regions": [
+  {
+   "name": "Ормузский пролив / Персидский залив",
+   "bbox": [
+    46,
+    22,
+    60,
+    31
+   ],
+   "center": [
+    54,
+    26.5
+   ],
+   "keywords": [
+    "Hormuz",
+    "Persian Gulf",
+    "Iran",
+    "Saudi",
+    "Kuwait",
+    "Qatar",
+    "UAE",
+    "Emirates",
+    "Bahrain",
+    "Oman",
+    "Iraq"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть Brent (BZ=F), WTI (CL=F)",
+     "why": "через Ормузский пролив идёт около пятой части мирового потребления нефти"
+    },
+    {
+     "asset": "СПГ / европейский и азиатский газ",
+     "why": "Катар — один из крупнейших экспортёров СПГ"
+    },
+    {
+     "asset": "Танкерные компании (Frontline, Euronav)",
+     "why": "ставки фрахта танкеров"
+    },
+    {
+     "asset": "Авиакомпании",
+     "why": "топливо — крупная статья расходов"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Красное море / Баб-эль-Мандеб / Суэц",
+   "bbox": [
+    32,
+    11,
+    44,
+    30.5
+   ],
+   "center": [
+    40,
+    17
+   ],
+   "keywords": [
+    "Red Sea",
+    "Suez",
+    "Bab el-Mandeb",
+    "Yemen",
+    "Houthi",
+    "Egypt",
+    "Eritrea",
+    "Djibouti"
+   ],
+   "assets": [
+    {
+     "asset": "Контейнерные линии (Maersk, Hapag-Lloyd, ZIM)",
+     "why": "кратчайший морской путь Азия–Европа"
+    },
+    {
+     "asset": "Нефть Brent",
+     "why": "танкеры из Персидского залива в Европу"
+    },
+    {
+     "asset": "Морское страхование",
+     "why": "надбавки за военный риск"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Тайвань",
+   "bbox": [
+    119,
+    21.5,
+    122.5,
+    25.5
+   ],
+   "keywords": [
+    "Taiwan",
+    "Taipei",
+    "Hsinchu",
+    "Hualien",
+    "Kaohsiung",
+    "Taiwan Strait"
+   ],
+   "assets": [
+    {
+     "asset": "TSMC (TSM), полупроводники (SOXX)",
+     "why": "здесь производится основная часть самых передовых чипов"
+    },
+    {
+     "asset": "NVIDIA, Apple, AMD",
+     "why": "зависят от заводов TSMC"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Южная Корея",
+   "bbox": [
+    125,
+    33,
+    130,
+    38.7
+   ],
+   "keywords": [
+    "Korea",
+    "Seoul",
+    "Busan"
+   ],
+   "assets": [
+    {
+     "asset": "Samsung, SK Hynix",
+     "why": "крупнейшие производители памяти (DRAM, NAND)"
+    },
+    {
+     "asset": "Корейская вона (KRW), индекс KOSPI (EWY)",
+     "why": "экспортно-ориентированная экономика"
+    }
+   ]
+  },
+  {
+   "name": "Япония",
+   "bbox": [
+    129,
+    30,
+    146,
+    46
+   ],
+   "keywords": [
+    "Japan",
+    "Tokyo",
+    "Osaka",
+    "Honshu",
+    "Hokkaido",
+    "Kyushu"
+   ],
+   "assets": [
+    {
+     "asset": "Индекс Nikkei 225, иена (JPY)",
+     "why": "крупные катастрофы влияли на рынок (2011)"
+    },
+    {
+     "asset": "Материалы и оборудование для чипов (Tokyo Electron, Shin-Etsu)",
+     "why": "ключевые поставщики мировой полупроводниковой отрасли"
+    },
+    {
+     "asset": "Автопроизводители (Toyota)",
+     "why": "цепочки поставок"
+    }
+   ]
+  },
+  {
+   "name": "Китай",
+   "bbox": [
+    73,
+    18,
+    135,
+    53.5
+   ],
+   "keywords": [
+    "China",
+    "Chinese",
+    "Beijing",
+    "Shanghai",
+    "Shenzhen",
+    "Guangdong",
+    "Sichuan",
+    "Xinjiang",
+    "Yunnan"
+   ],
+   "assets": [
+    {
+     "asset": "Медь (HG=F), железная руда",
+     "why": "Китай — крупнейший потребитель промышленных металлов"
+    },
+    {
+     "asset": "Редкоземельные металлы (MP Materials)",
+     "why": "Китай доминирует в добыче и переработке"
+    },
+    {
+     "asset": "Юань (CNY), китайские акции (FXI)",
+     "why": "события внутри страны"
+    }
+   ]
+  },
+  {
+   "name": "Малаккский пролив",
+   "bbox": [
+    95,
+    0,
+    104.5,
+    7
+   ],
+   "keywords": [
+    "Malacca",
+    "Singapore",
+    "Malaysia"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть, фрахт танкеров",
+     "why": "главный путь нефти из Персидского залива в Восточную Азию"
+    },
+    {
+     "asset": "Пальмовое масло",
+     "why": "Малайзия — один из крупнейших производителей"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Индонезия",
+   "bbox": [
+    95,
+    -11,
+    141,
+    6
+   ],
+   "keywords": [
+    "Indonesia",
+    "Java",
+    "Sumatra",
+    "Sulawesi",
+    "Borneo",
+    "Kalimantan",
+    "Papua"
+   ],
+   "assets": [
+    {
+     "asset": "Никель",
+     "why": "Индонезия — крупнейший производитель никеля"
+    },
+    {
+     "asset": "Энергетический уголь",
+     "why": "один из крупнейших экспортёров угля"
+    },
+    {
+     "asset": "Пальмовое масло",
+     "why": "крупнейший производитель"
+    }
+   ]
+  },
+  {
+   "name": "Филиппины",
+   "bbox": [
+    116,
+    4.5,
+    127,
+    21
+   ],
+   "keywords": [
+    "Philippines",
+    "Luzon",
+    "Mindanao",
+    "Manila"
+   ],
+   "assets": [
+    {
+     "asset": "Никелевая руда",
+     "why": "крупный экспортёр никелевой руды"
+    },
+    {
+     "asset": "Филиппинское песо (PHP)",
+     "why": "события внутри страны"
+    }
+   ]
+  },
+  {
+   "name": "Австралия",
+   "bbox": [
+    113,
+    -44,
+    154,
+    -10
+   ],
+   "keywords": [
+    "Australia",
+    "Queensland",
+    "New South Wales",
+    "Western Australia",
+    "Victoria, Australia"
+   ],
+   "assets": [
+    {
+     "asset": "Железная руда (BHP, Rio Tinto)",
+     "why": "крупнейший экспортёр железной руды"
+    },
+    {
+     "asset": "СПГ, уголь",
+     "why": "крупный экспортёр"
+    },
+    {
+     "asset": "Австралийский доллар (AUD)",
+     "why": "сырьевая валюта"
+    }
+   ]
+  },
+  {
+   "name": "Индия",
+   "bbox": [
+    68,
+    6,
+    97.5,
+    35.5
+   ],
+   "keywords": [
+    "India",
+    "Mumbai",
+    "Delhi",
+    "Gujarat",
+    "Kashmir"
+   ],
+   "assets": [
+    {
+     "asset": "Рис",
+     "why": "Индия — крупнейший экспортёр риса"
+    },
+    {
+     "asset": "Сахар",
+     "why": "один из крупнейших производителей"
+    },
+    {
+     "asset": "Рупия (INR), индекс Nifty (INDA)",
+     "why": "события внутри страны"
+    }
+   ]
+  },
+  {
+   "name": "Казахстан",
+   "bbox": [
+    46.5,
+    40.5,
+    87.5,
+    55.5
+   ],
+   "keywords": [
+    "Kazakhstan",
+    "Astana",
+    "Almaty"
+   ],
+   "assets": [
+    {
+     "asset": "Уран (Kazatomprom, URA)",
+     "why": "крупнейший производитель урана"
+    },
+    {
+     "asset": "Нефть (CPC Blend)",
+     "why": "экспорт через КТК"
+    }
+   ]
+  },
+  {
+   "name": "Украина / Чёрное море",
+   "bbox": [
+    22,
+    44,
+    40.5,
+    52.5
+   ],
+   "keywords": [
+    "Ukraine",
+    "Kyiv",
+    "Odesa",
+    "Odessa",
+    "Black Sea",
+    "Crimea",
+    "Kharkiv"
+   ],
+   "assets": [
+    {
+     "asset": "Пшеница (ZW=F), кукуруза (ZC=F)",
+     "why": "крупный экспортёр зерна через черноморские порты"
+    },
+    {
+     "asset": "Подсолнечное масло",
+     "why": "Украина — крупнейший экспортёр"
+    },
+    {
+     "asset": "Европейский газ (TTF)",
+     "why": "транзит и инфраструктура"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Россия",
+   "bbox": [
+    27,
+    41,
+    180,
+    78
+   ],
+   "center": [
+    37.6,
+    55.8
+   ],
+   "keywords": [
+    "Russia",
+    "Russian",
+    "Moscow",
+    "Siberia",
+    "Kamchatka",
+    "Kuril"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть (Urals, Brent)",
+     "why": "один из крупнейших экспортёров нефти"
+    },
+    {
+     "asset": "Палладий, никель, алюминий",
+     "why": "Россия — крупный производитель (Норникель, Русал)"
+    },
+    {
+     "asset": "Пшеница",
+     "why": "крупнейший экспортёр пшеницы"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Турция / Босфор",
+   "bbox": [
+    26,
+    36,
+    45,
+    42.2
+   ],
+   "keywords": [
+    "Turkey",
+    "Turkiye",
+    "Türkiye",
+    "Istanbul",
+    "Bosphorus",
+    "Ankara"
+   ],
+   "assets": [
+    {
+     "asset": "Зерно и нефть из Чёрного моря",
+     "why": "проход через Босфор"
+    },
+    {
+     "asset": "Турецкая лира (TRY)",
+     "why": "события внутри страны"
+    }
+   ]
+  },
+  {
+   "name": "Израиль / Восточное Средиземноморье",
+   "bbox": [
+    34,
+    29.4,
+    36,
+    33.4
+   ],
+   "keywords": [
+    "Israel",
+    "Gaza",
+    "Lebanon",
+    "Tel Aviv",
+    "Jerusalem",
+    "West Bank"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть Brent",
+     "why": "риск для поставок региона"
+    },
+    {
+     "asset": "Шекель (ILS), израильские акции (EIS)",
+     "why": "события внутри страны"
+    },
+    {
+     "asset": "Оборонные компании",
+     "why": "военные расходы"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Ливия",
+   "bbox": [
+    9,
+    19.5,
+    25,
+    33.5
+   ],
+   "keywords": [
+    "Libya",
+    "Tripoli",
+    "Benghazi"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть Brent",
+     "why": "добыча в Ливии часто останавливается из-за конфликтов"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Нигерия",
+   "bbox": [
+    2.6,
+    4,
+    14.7,
+    14
+   ],
+   "keywords": [
+    "Nigeria",
+    "Lagos",
+    "Niger Delta"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть Brent",
+     "why": "крупнейший производитель нефти в Африке, частые перебои"
+    }
+   ]
+  },
+  {
+   "name": "Кот-д’Ивуар / Гана",
+   "bbox": [
+    -8.7,
+    4.3,
+    1.2,
+    11
+   ],
+   "keywords": [
+    "Ivory Coast",
+    "Côte d'Ivoire",
+    "Cote d'Ivoire",
+    "Ghana",
+    "Abidjan",
+    "Accra"
+   ],
+   "assets": [
+    {
+     "asset": "Какао (CC=F)",
+     "why": "две страны дают большую часть мирового какао"
+    }
+   ]
+  },
+  {
+   "name": "Гвинея",
+   "bbox": [
+    -15,
+    7.2,
+    -7.6,
+    12.7
+   ],
+   "keywords": [
+    "Guinea",
+    "Conakry"
+   ],
+   "assets": [
+    {
+     "asset": "Бокситы → алюминий",
+     "why": "крупнейший экспортёр бокситов"
+    }
+   ]
+  },
+  {
+   "name": "ДР Конго",
+   "bbox": [
+    12,
+    -13.5,
+    31.3,
+    5.4
+   ],
+   "keywords": [
+    "Congo",
+    "DRC",
+    "Kinshasa",
+    "Katanga",
+    "Kivu"
+   ],
+   "assets": [
+    {
+     "asset": "Кобальт",
+     "why": "большая часть мировой добычи кобальта (аккумуляторы)"
+    },
+    {
+     "asset": "Медь",
+     "why": "крупный производитель меди"
+    }
+   ]
+  },
+  {
+   "name": "Исландия",
+   "bbox": [
+    -25,
+    63,
+    -13,
+    67
+   ],
+   "keywords": [
+    "Iceland",
+    "Reykjanes",
+    "Reykjavik"
+   ],
+   "assets": [
+    {
+     "asset": "Европейские авиакомпании",
+     "why": "пепел исландских вулканов закрывал небо Европы (2010)"
+    },
+    {
+     "asset": "Алюминий",
+     "why": "в Исландии крупные алюминиевые заводы"
+    }
+   ]
+  },
+  {
+   "name": "Северное море / Норвегия",
+   "bbox": [
+    -4,
+    53,
+    12,
+    72
+   ],
+   "keywords": [
+    "North Sea",
+    "Norway",
+    "Norwegian"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть Brent",
+     "why": "эталонная нефть добывается в Северном море"
+    },
+    {
+     "asset": "Европейский газ (TTF)",
+     "why": "Норвегия — главный поставщик газа в Европу по трубам"
+    }
+   ]
+  },
+  {
+   "name": "Мексиканский залив (США)",
+   "bbox": [
+    -98,
+    18,
+    -80.5,
+    31
+   ],
+   "center": [
+    -90,
+    27
+   ],
+   "keywords": [
+    "Gulf of Mexico",
+    "Louisiana",
+    "Texas coast",
+    "Houston",
+    "New Orleans"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть WTI (CL=F)",
+     "why": "заметная доля добычи нефти США — на шельфе залива"
+    },
+    {
+     "asset": "Бензин (RB=F), дизель (HO=F), нефтепереработчики (Valero, Marathon)",
+     "why": "около половины нефтепереработки США — на побережье залива"
+    },
+    {
+     "asset": "Природный газ (NG=F), экспорт СПГ",
+     "why": "основные СПГ-терминалы США"
+    }
+   ]
+  },
+  {
+   "name": "Техас / Пермский бассейн",
+   "bbox": [
+    -106.7,
+    25.8,
+    -93.5,
+    36.5
+   ],
+   "keywords": [
+    "Texas",
+    "Permian",
+    "Midland",
+    "ERCOT"
+   ],
+   "assets": [
+    {
+     "asset": "Нефть WTI",
+     "why": "крупнейший нефтяной бассейн США"
+    },
+    {
+     "asset": "Электроэнергия ERCOT",
+     "why": "изолированная энергосистема Техаса"
+    }
+   ]
+  },
+  {
+   "name": "Флорида",
+   "bbox": [
+    -87.7,
+    24.4,
+    -80,
+    31
+   ],
+   "keywords": [
+    "Florida",
+    "Miami",
+    "Tampa"
+   ],
+   "assets": [
+    {
+     "asset": "Апельсиновый сок (OJ=F)",
+     "why": "главный район выращивания апельсинов в США"
+    },
+    {
+     "asset": "Страховщики Флориды",
+     "why": "ураганы — основной риск"
+    }
+   ]
+  },
+  {
+   "name": "Калифорния",
+   "bbox": [
+    -124.5,
+    32.5,
+    -114,
+    42
+   ],
+   "keywords": [
+    "California",
+    "Los Angeles",
+    "San Francisco",
+    "Bay Area"
+   ],
+   "assets": [
+    {
+     "asset": "PG&E (PCG), Edison International (EIX)",
+     "why": "энергокомпании отвечают за пожары от своих сетей"
+    },
+    {
+     "asset": "Страховщики имущества",
+     "why": "пожары и землетрясения"
+    }
+   ]
+  },
+  {
+   "name": "Альберта (Канада)",
+   "bbox": [
+    -120,
+    49,
+    -110,
+    60
+   ],
+   "keywords": [
+    "Alberta",
+    "Fort McMurray",
+    "Calgary"
+   ],
+   "assets": [
+    {
+     "asset": "Канадская нефть WCS, нефтяные пески (Suncor, CNQ)",
+     "why": "пожары останавливали добычу (2016, 2023)"
+    }
+   ]
+  },
+  {
+   "name": "Панамский канал",
+   "bbox": [
+    -80.5,
+    8.5,
+    -79,
+    9.6
+   ],
+   "keywords": [
+    "Panama"
+   ],
+   "assets": [
+    {
+     "asset": "Фрахт, экспорт СПГ и зерна США в Азию",
+     "why": "путь между Атлантикой и Тихим океаном; засухи ограничивали проход"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Венесуэла",
+   "bbox": [
+    -73.5,
+    0.6,
+    -59.8,
+    12.3
+   ],
+   "keywords": [
+    "Venezuela",
+    "Caracas"
+   ],
+   "assets": [
+    {
+     "asset": "Тяжёлая нефть",
+     "why": "крупнейшие доказанные запасы нефти"
+    }
+   ],
+   "hot": true
+  },
+  {
+   "name": "Перу",
+   "bbox": [
+    -81.5,
+    -18.5,
+    -68.5,
+    -0.1
+   ],
+   "keywords": [
+    "Peru",
+    "Lima",
+    "Arequipa"
+   ],
+   "assets": [
+    {
+     "asset": "Медь (HG=F), серебро, цинк",
+     "why": "один из крупнейших производителей меди и серебра"
+    }
+   ]
+  },
+  {
+   "name": "Чили",
+   "bbox": [
+    -76,
+    -56,
+    -66.4,
+    -17.5
+   ],
+   "keywords": [
+    "Chile",
+    "Santiago",
+    "Antofagasta",
+    "Atacama"
+   ],
+   "assets": [
+    {
+     "asset": "Медь (HG=F), Freeport-McMoRan, Antofagasta",
+     "why": "Чили — крупнейший производитель меди в мире"
+    },
+    {
+     "asset": "Литий (SQM, Albemarle)",
+     "why": "один из крупнейших производителей лития"
+    }
+   ]
+  },
+  {
+   "name": "Бразилия",
+   "bbox": [
+    -74,
+    -34,
+    -34.8,
+    5.3
+   ],
+   "keywords": [
+    "Brazil",
+    "Brasil",
+    "Sao Paulo",
+    "São Paulo",
+    "Rio de Janeiro",
+    "Amazon"
+   ],
+   "assets": [
+    {
+     "asset": "Кофе (KC=F), сахар (SB=F), соя",
+     "why": "крупнейший экспортёр кофе, сахара и сои"
+    },
+    {
+     "asset": "Железная руда (Vale)",
+     "why": "второй крупнейший экспортёр руды"
+    },
+    {
+     "asset": "Бразильский реал (BRL)",
+     "why": "сырьевая валюта"
+    }
+   ]
+  },
+  {
+   "name": "Аргентина",
+   "bbox": [
+    -73.6,
+    -55,
+    -53.6,
+    -21.8
+   ],
+   "keywords": [
+    "Argentina",
+    "Buenos Aires"
+   ],
+   "assets": [
+    {
+     "asset": "Соевый шрот и масло, кукуруза",
+     "why": "крупнейший экспортёр соевого шрота"
+    }
+   ]
+  }
+ ]
 }

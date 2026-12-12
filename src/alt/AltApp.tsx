@@ -8,11 +8,11 @@ import { useSeriesMany, type Series } from '../lib/marketData'
 import { assetById } from '../lib/assets'
 
 const AltMap = lazy(() => import('./AltMap'))
-const EventsScreen = lazy(() => import('./screens/Events'))
+const EventsScreen = lazy(() => import('./screens/EventsHub'))
 
 type Section = { id: string; label: string; title: string; about: string; sources: { name: string; href: string; note: string }[]; keys?: KeyName[]; ready?: boolean }
 export const SECTIONS: Section[] = [
-  { id: 'events', label: 'Events', title: 'События мира', about: 'Землетрясения, пожары, штормы, вулканы и новости — на карте и в ленте.', sources: [{ name: 'USGS', href: 'https://earthquake.usgs.gov', note: 'без ключа' }, { name: 'NASA EONET', href: 'https://eonet.gsfc.nasa.gov', note: 'без ключа' }, { name: 'GDELT DOC 2.0', href: 'https://www.gdeltproject.org', note: 'без ключа' }], ready: true },
+  { id: 'events', label: 'Events', title: 'События мира', about: 'Новости, которые двигают рынок (захваты судов, санкции, удары, ставки), и природные события — на карте и в ленте.', sources: [{ name: 'USGS', href: 'https://earthquake.usgs.gov', note: 'без ключа' }, { name: 'NASA EONET', href: 'https://eonet.gsfc.nasa.gov', note: 'без ключа' }, { name: 'GDELT DOC 2.0', href: 'https://www.gdeltproject.org', note: 'без ключа' }], ready: true },
   { id: 'ships', label: 'Ships', title: 'Суда (AIS)', about: 'Позиции судов в реальном времени: танкеры, балкеры, контейнеровозы; проливы и порты.', sources: [{ name: 'AISStream', href: 'https://aisstream.io', note: 'поток в реальном времени, нужен ключ' }], keys: ['AISSTREAM_API_KEY'] },
   { id: 'jets', label: 'Jets', title: 'Самолёты и бизнес-джеты', about: 'ADS-B позиции бортов, включая бизнес-авиацию; маршруты и посадки.', sources: [{ name: 'OpenSky Network', href: 'https://opensky-network.org', note: 'задержка ~5–15 с, без ключа с лимитами' }] },
   { id: 'orbit', label: 'Orbit', title: 'Спутники', about: 'Орбиты спутников по TLE: где пролетают сейчас, группировки.', sources: [{ name: 'CelesTrak', href: 'https://celestrak.org', note: 'TLE обновляются несколько раз в сутки, без ключа' }] },
