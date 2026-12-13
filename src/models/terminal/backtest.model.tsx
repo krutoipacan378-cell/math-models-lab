@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { REGISTRY, assetById } from '../../lib/assets'
 import { useSeries, srcLine, fmtDate, type Series } from '../../lib/marketData'
-import { sma, rsi as rsiF, idxOnOrBefore, shiftDate, periodsPerYear } from '../../lib/ta'
+import { sma, ema, rsi as rsiF, idxOnOrBefore, shiftDate, periodsPerYear } from '../../lib/ta'
 import { D } from '../../details/common'
 import { Panel, StatsCard, CsvButton, Note, Segmented } from '../../components/ui'
 import { buildStrategies, simulateW, hasDivs, dividendIncome, type SimResult } from '../../lib/strategies'
@@ -55,12 +55,12 @@ export function stats(eq0: number[], ppy: number, capital: number, rf = 0) {
 
 const STRATS = [
   { value: 'bh', label: 'Купить и держать' },
-  { value: 'sma', label: 'Тренд: пересечение SMA' }, { value: 'macd', label: 'Тренд: MACD выше сигнальной' }, { value: 'donch', label: 'Тренд: пробой канала 55/20 (черепахи)' }, { value: 'mom', label: 'Тренд: моментум 12−1 мес.' },
+  { value: 'sma', label: 'Тренд: пересечение SMA' }, { value: 'ema200', label: 'Тренд: цена выше EMA200' }, { value: 'ema200f', label: 'Тренд: EMA200 с фильтром ±2%' }, { value: 'ema50200', label: 'Тренд: пересечение EMA 50/200' }, { value: 'macd', label: 'Тренд: MACD выше сигнальной' }, { value: 'donch', label: 'Тренд: пробой канала 55/20 (черепахи)' }, { value: 'mom', label: 'Тренд: моментум 12−1 мес.' },
   { value: 'trendvol', label: 'Риск: SMA200 + таргет волатильности' }, { value: 'voltgt', label: 'Риск: таргет волатильности' },
   { value: 'rsi', label: 'Возврат: RSI 30/70' }, { value: 'rsi2', label: 'Возврат: RSI(2) Коннорса' }, { value: 'boll', label: 'Возврат: отскок от полосы Боллинджера' },
   { value: 'divy', label: 'Дивиденды: доходность выше средней (акции)' },
 ]
-const COLOR_LIST = ['var(--fg-3)', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)', 'var(--accent)', 'var(--good)']
+const COLOR_LIST = ['var(--fg-3)', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)', 'var(--accent)', 'var(--good)', '#14b8a6', '#c026d3', 'var(--fg-2)']
 const colorOf = (k: string) => COLOR_LIST[Math.max(0, STRATS.findIndex((x) => x.value === k)) % COLOR_LIST.length]
 
 function View({ params: p }: ViewProps<P>) {
@@ -82,7 +82,7 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
     const res: Record<string, SimResult> = {}
     for (const d of defs) res[d.key] = simulateW(c, i0, d.target, fee, slip, p.capital, d.band ?? 0.25)
     const raw = simulateW(c, i0, () => 1, 0, 0, p.capital) // buy&hold без издержек — для сверки
-    return { defs, res, raw, fast: sma(c, p.fast), slow: sma(c, p.slow), rs: rsiF(c, 14) }
+    return { defs, res, raw, fast: sma(c, p.fast), slow: sma(c, p.slow), rs: rsiF(c, 14), e50: ema(c, 50), e200: ema(c, 200) }
   }, [s, c, i0, p.fast, p.slow, p.fee, p.slip, p.capital, p.rsiLow, p.rsiHigh, p.volTarget, p.side])
   const st = useMemo(() => Object.fromEntries(Object.entries(R.res).map(([k, r]) => [k, stats(r.equity, ppy, p.capital)])) as Record<string, ReturnType<typeof stats>>, [R, ppy, p.capital])
   const key = R.res[p.strategy] ? p.strategy : 'sma'
@@ -110,7 +110,9 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
   const dt = (k: number) => fmtDate(s.t[i0 + Math.round(k)] ?? '')
   const sl: Series = useMemo(() => ({ ...s, t: s.t.slice(i0), o: s.o.slice(i0), h: s.h.slice(i0), l: s.l.slice(i0), c: s.c.slice(i0), v: s.v.slice(i0) }), [s, i0])
   const markers = cur.trades.slice(-150).flatMap((t) => [{ i: t.inI - i0, kind: (t.side > 0 ? 'golden' : 'death') as 'golden' | 'death', label: t.side > 0 ? 'лонг' : 'шорт' }])
-  const overlays = key === 'sma' ? [{ name: `SMA${p.fast}`, data: R.fast.slice(i0), color: 'var(--s1)' }, { name: `SMA${p.slow}`, data: R.slow.slice(i0), color: 'var(--s3)', width: 1.8 }] : []
+  const overlays = key === 'sma' ? [{ name: `SMA${p.fast}`, data: R.fast.slice(i0), color: 'var(--s1)' }, { name: `SMA${p.slow}`, data: R.slow.slice(i0), color: 'var(--s3)', width: 1.8 }]
+    : key === 'ema200' || key === 'ema200f' ? [{ name: 'EMA200', data: R.e200.slice(i0), color: 'var(--s3)', width: 1.8 }, ...(key === 'ema200f' ? [{ name: '+2%', data: R.e200.slice(i0).map((x) => x * 1.02), color: 'var(--fg-3)', width: 1 }, { name: '−2%', data: R.e200.slice(i0).map((x) => x * 0.98), color: 'var(--fg-3)', width: 1 }] : [])]
+    : key === 'ema50200' ? [{ name: 'EMA50', data: R.e50.slice(i0), color: 'var(--s1)' }, { name: 'EMA200', data: R.e200.slice(i0), color: 'var(--s3)', width: 1.8 }] : []
   const vsBH = cs.total - st.bh.total
   const bestSharpe = Object.entries(st).sort((a, b) => (b[1].sharpe || -9) - (a[1].sharpe || -9))[0][0]
   // годовая доходность по календарным годам
@@ -229,14 +231,14 @@ export const model = defineModel<P>({
   type: 'stochastic',
   View,
   order: 4,
-  summary: '11 стратегий на реальных ценах (Yahoo Finance / Binance) с комиссией и проскальзыванием: тренд (SMA, MACD, черепахи, моментум), риск (таргет волатильности), возврат к среднему (RSI, RSI(2), Боллинджер), дивидендная; режим лонг/шорт. Кривая капитала, таблица всех стратегий, доходность по годам, дивиденды с реинвестированием и без.',
+  summary: '14 стратегий на реальных ценах (Yahoo Finance / Binance) с комиссией и проскальзыванием: тренд (SMA, EMA200, EMA 50/200, MACD, черепахи, моментум), риск (таргет волатильности), возврат к среднему (RSI, RSI(2), Боллинджер), дивидендная; режим лонг/шорт. Кривая капитала, таблица всех стратегий, доходность по годам, дивиденды с реинвестированием и без.',
   paramsSchema: [
     { key: 'asset', label: 'Актив', kind: 'select', default: 'spy', options: assetOptions(),
       details: D('На каком активе проверять стратегию. Берутся реальные дневные цены закрытия (акции — скорректированные на сплиты и дивиденды).', 'Не число.', 'Не число.', 'Индексы (SPY, QQQ) — классика бэктестов; крипта — высокая волатильность и много сигналов.', 'SPY за 10 лет — эталон «купить и держать».') },
     { key: 'strategy', label: 'Стратегия', kind: 'select', default: 'sma', options: STRATS,
-      details: D('Правило входа и выхода. 11 стратегий в 4 группах. Тренд: пересечение SMA, MACD, пробой канала «черепах», моментум 12−1. Риск: тренд с таргетом волатильности и чистый таргет волатильности (размер позиции уменьшается в нервные периоды). Возврат к среднему: RSI 30/70, RSI(2) Коннорса, отскок от полосы Боллинджера. Дивиденды (только акции с выплатами): держать, когда дивидендная доходность выше своей 5-летней медианы.', 'Не число.', 'Не число.', 'Сравнивайте любую стратегию с buy & hold. Таблица ниже графика считает все стратегии сразу на одних и тех же ценах и издержках.', 'Трендовые стратегии обычно снижают просадки в долгих медвежьих рынках (2022), но отстают в быстрых отскоках. Стратегии возврата к среднему хорошо работают на индексах и плохо — на акциях в сильном тренде.') },
+      details: D('Правило входа и выхода. 14 стратегий в 4 группах. Тренд: пересечение SMA, цена выше EMA200, EMA200 с фильтром ±2%, пересечение EMA 50/200, MACD, пробой канала «черепах», моментум 12−1. Риск: тренд с таргетом волатильности и чистый таргет волатильности (размер позиции уменьшается в нервные периоды). Возврат к среднему: RSI 30/70, RSI(2) Коннорса, отскок от полосы Боллинджера. Дивиденды (только акции с выплатами): держать, когда дивидендная доходность выше своей 5-летней медианы.', 'Не число.', 'Не число.', 'Сравнивайте любую стратегию с buy & hold. Таблица ниже графика считает все стратегии сразу на одних и тех же ценах и издержках.', 'Трендовые стратегии обычно снижают просадки в долгих медвежьих рынках (2022), но отстают в быстрых отскоках. Стратегии возврата к среднему хорошо работают на индексах и плохо — на акциях в сильном тренде.') },
     { key: 'side', label: 'Направление', kind: 'select', default: 'long', options: [{ value: 'long', label: 'Только лонг (покупка)' }, { value: 'ls', label: 'Лонг/шорт (шорт вместо денег)' }],
-      details: D('Что делать, когда трендовая стратегия выходит из рынка. «Только лонг» — держать деньги. «Лонг/шорт» — открывать короткую позицию (зарабатывать на падении). Применяется к трендовым стратегиям: SMA, MACD, черепахи, моментум.', 'Не число.', 'Не число.', 'Лонг/шорт выигрывает в долгих падениях и сильно проигрывает в растущем рынке с частыми ложными сигналами.', 'SPY за 10 лет: шорт в коррекциях часто съедает больше, чем приносит, — рынок растёт большую часть времени.') },
+      details: D('Что делать, когда трендовая стратегия выходит из рынка. «Только лонг» — держать деньги. «Лонг/шорт» — открывать короткую позицию (зарабатывать на падении). Применяется к трендовым стратегиям: SMA, EMA200, EMA 50/200, MACD, черепахи, моментум.', 'Не число.', 'Не число.', 'Лонг/шорт выигрывает в долгих падениях и сильно проигрывает в растущем рынке с частыми ложными сигналами.', 'SPY за 10 лет: шорт в коррекциях часто съедает больше, чем приносит, — рынок растёт большую часть времени.') },
     { key: 'years', label: 'Период, лет', kind: 'number', min: 1, max: 10, step: 1, default: 10,
       details: D('Сколько последних лет истории тестировать. Индикаторы считаются по всей доступной истории, поэтому с первого дня периода они уже «прогреты».', 'Больше рыночных режимов (кризисы, бычьи рынки) — выводы надёжнее.', 'Результат сильнее зависит от одного удачного или неудачного года.', '5–10 лет; меньше 3 — статистически слабо.', '10 лет SPY ≈ 2 500 торговых дней и включает 2020 и 2022.', 'T = \\hl{Y}') },
     { key: 'fee', label: 'Комиссия, %', kind: 'number', min: 0, max: 1, step: 0.01, default: 0.05,
@@ -261,6 +263,8 @@ export const model = defineModel<P>({
     { name: 'BTC · черепахи лонг/шорт', params: { asset: 'btc', strategy: 'donch', side: 'ls', years: 8, fee: 0.1, slip: 0.05 }, note: 'Пробой канала 55/20 с шортом на биткоине' },
     { name: 'KO · дивидендная', params: { asset: 'ko', strategy: 'divy', years: 10 }, note: 'Покупать Coca-Cola, когда дивидендная доходность выше средней' },
     { name: 'QQQ · RSI(2) Коннорса', params: { asset: 'qqq', strategy: 'rsi2', years: 10 }, note: 'Покупка коротких просадок в восходящем тренде' },
+    { name: 'BRK · цена выше EMA200', params: { asset: 'brk', strategy: 'ema200', years: 10 }, note: 'Держать Berkshire только выше 200-дневной экспоненциальной средней' },
+    { name: 'BTC · EMA200 с фильтром ±2%', params: { asset: 'btc', strategy: 'ema200f', years: 8, fee: 0.1, slip: 0.05 }, note: 'Тренд по EMA200 с буфером против ложных пробоев' },
     { name: 'SPY · SMA 50/200', params: { asset: 'spy', strategy: 'sma', years: 10 }, note: 'Трендовый фильтр на индексе S&P 500' },
     { name: 'BTC · RSI 30/70', params: { asset: 'btc', strategy: 'rsi', years: 8, fee: 0.1, slip: 0.05 }, note: 'Контртрендовая стратегия на биткоине, комиссия Binance' },
     { name: 'NVDA · Buy & hold', params: { asset: 'nvda', strategy: 'bh', years: 10 }, note: 'Проверка: равно реальной доходности акции за период' },

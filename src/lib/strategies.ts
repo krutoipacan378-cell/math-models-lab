@@ -107,8 +107,7 @@ export type StratParams = { fast: number; slow: number; rsiLow: number; rsiHigh:
 export function buildStrategies(s: Series, p: StratParams, i0: number): StratDef[] {
   const c = s.c, h = s.h, l = s.l
   const f = sma(c, p.fast), sl = sma(c, p.slow), s200 = sma(c, 200), s5 = sma(c, 5)
-  const R = rsi(c, 14), R2 = rsi(c, 2), M = macd(c), B = bollinger(c, 20, 2), e12 = ema(c, 12)
-  void e12
+  const R = rsi(c, 14), R2 = rsi(c, 2), M = macd(c), B = bollinger(c, 20, 2), e50 = ema(c, 50), e200 = ema(c, 200)
   const hiN = (i: number, n: number) => { let m = -Infinity; for (let k = Math.max(0, i - n); k < i; k++) m = Math.max(m, h[k]); return m }
   const loN = (i: number, n: number) => { let m = Infinity; for (let k = Math.max(0, i - n); k < i; k++) m = Math.min(m, l[k]); return m }
   const lr = c.map((x, i) => (i ? Math.log(x / c[i - 1]) : 0))
@@ -118,6 +117,9 @@ export function buildStrategies(s: Series, p: StratParams, i0: number): StratDef
     { key: 'bh', label: 'Купить и держать', group: 'база', ls: false, target: () => 1, note: 'Эталон для сравнения: купить в первый день и держать.' },
     { key: 'sma', label: `Пересечение SMA ${p.fast}/${p.slow}`, group: 'тренд', ls: true, target: (i, sd) => LS(Number.isFinite(sl[i]) ? f[i] > sl[i] : null, sd), note: 'Лонг, пока быстрая средняя выше медленной.' },
     { key: 'macd', label: 'MACD выше сигнальной', group: 'тренд', ls: true, target: (i, sd) => LS(i > 35 ? M.line[i] > M.signal[i] : null, sd), note: 'Лонг, пока линия MACD (12,26) выше сигнальной (9). Частые сигналы.' },
+    { key: 'ema200', label: 'Цена выше EMA200', group: 'тренд', ls: true, target: (i, sd) => LS(Number.isFinite(e200[i]) ? c[i] > e200[i] : null, sd), note: 'Лонг, пока закрытие выше экспоненциальной средней за 200 дней (EMA200 быстрее SMA200 реагирует на разворот). Ниже — в деньгах или шорт.' },
+    { key: 'ema200f', label: 'EMA200 с фильтром ±2%', group: 'тренд', ls: true, target: (i, sd) => (!Number.isFinite(e200[i]) ? sd : c[i] > e200[i] * 1.02 ? 1 : c[i] < e200[i] * 0.98 ? (p.ls ? -1 : 0) : sd), note: 'То же, но вход только когда цена выше EMA200 на 2%, выход — когда ниже на 2%. Отсекает «пилу» около средней и экономит на комиссиях.' },
+    { key: 'ema50200', label: 'Пересечение EMA 50/200', group: 'тренд', ls: true, target: (i, sd) => LS(Number.isFinite(e200[i]) ? e50[i] > e200[i] : null, sd), note: 'Лонг, пока EMA50 выше EMA200 («золотой крест»), выход при «кресте смерти».' },
     { key: 'donch', label: 'Пробой канала 55/20 (черепахи)', group: 'тренд', ls: true, target: (i, sd) => (i < 56 ? sd : c[i] > hiN(i, 55) ? 1 : c[i] < loN(i, 20) ? (p.ls ? -1 : 0) : sd > 0 ? 1 : sd < 0 ? (c[i] > hiN(i, 20) ? (p.ls ? 1 : 0) : -1) : 0), note: 'Покупка при пробое максимума 55 дней, выход при пробое минимума 20 дней («черепахи» Денниса).' },
     { key: 'mom', label: 'Моментум 12−1 мес.', group: 'тренд', ls: true, target: (i, sd) => LS(i > 252 ? c[i - 21] / c[i - 252] - 1 > 0 : null, sd), note: 'Лонг, если доходность за 12 месяцев без последнего месяца положительна (тайм-серийный моментум).' },
     { key: 'trendvol', label: 'Тренд SMA200 + таргет волатильности', group: 'риск', ls: false, band: 0.1, target: (i) => { const v = vol20(i); return !Number.isFinite(s200[i]) || !Number.isFinite(v) ? 0 : c[i] > s200[i] ? Math.min(1, p.volTarget / Math.max(v, 1e-6)) : 0 }, note: `Только выше SMA200; размер позиции = целевая волатильность ${Math.round(p.volTarget * 100)}% / фактическая за 20 дней (не больше 100%).` },
