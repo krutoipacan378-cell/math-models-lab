@@ -7,6 +7,8 @@ import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
 
 /** hollow — кольцо без заливки (для приблизительных мест, напр. новость привязана к региону по упоминанию) */
 export type MapPoint = { id: string; lon: number; lat: number; r?: number; color?: string; label?: string; hollow?: boolean }
+/** ломаная поверх карты (напр. трасса спутника) */
+export type MapLine = { coords: [number, number][]; color?: string }
 export type Basemap = 'dark' | 'sat'
 
 /*
@@ -36,8 +38,11 @@ const toGeo = (pts: MapPoint[]) => ({
   features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: p.color ?? '#38bdf8', label: p.label ?? '', h: !!p.hollow } })),
 })
 
-export function AltMap({ points, onPick, selected, height = 420, center = [10, 20], zoom = 1.2, baseKey = LS, defaultBase = 'dark', focus, overlay }: {
-  points: MapPoint[]; onPick?: (id: string) => void; selected?: string | null; height?: number | string; center?: [number, number]; zoom?: number
+const linesGeo = (ls: MapLine[]) => ({ type: 'FeatureCollection' as const, features: ls.map((l) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: l.coords }, properties: { c: l.color ?? '#38bdf8' } })) })
+const NO_LINES: MapLine[] = []
+
+export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 420, center = [10, 20], zoom = 1.2, baseKey = LS, defaultBase = 'dark', focus, overlay }: {
+  points: MapPoint[]; lines?: MapLine[]; onPick?: (id: string) => void; selected?: string | null; height?: number | string; center?: [number, number]; zoom?: number
   /** где запоминать выбор подложки и какая по умолчанию (у каждого экрана может быть своя) */
   baseKey?: string; defaultBase?: Basemap
   /** плавно перелететь в точку (меняется объект — карта летит) */
@@ -50,6 +55,7 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
   const [err, setErr] = useState('')
   const pickRef = useRef(onPick); pickRef.current = onPick
   const ptsRef = useRef(points); ptsRef.current = points
+  const linesRef = useRef(lines); linesRef.current = lines
 
   // создание карты (один раз)
   useEffect(() => {
@@ -72,6 +78,8 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
         m.touchZoomRotate.disableRotation()
         m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
         m.on('load', () => {
+          m.addSource('lines', { type: 'geojson', data: linesGeo(linesRef.current) })
+          m.addLayer({ id: 'lines', type: 'line', source: 'lines', paint: { 'line-color': ['get', 'c'], 'line-width': 1.5, 'line-opacity': 0.8 } })
           m.addSource('pts', { type: 'geojson', data: toGeo(ptsRef.current) })
           m.addLayer({ id: 'pts-halo', type: 'circle', source: 'pts', paint: { 'circle-radius': ['+', ['get', 'r'], 3], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0, 0.15] } })
           m.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0.12, 0.85], 'circle-stroke-width': ['case', ['get', 'h'], 1.5, 1], 'circle-stroke-color': ['case', ['get', 'h'], ['get', 'c'], '#07080b'] } })
@@ -94,6 +102,8 @@ export function AltMap({ points, onPick, selected, height = 420, center = [10, 2
     const apply = () => (m?.getSource('pts') as GeoJSONSource | undefined)?.setData(toGeo(points))
     if (m && ready.current) apply(); else if (m) m.once('load', apply)
   }, [points])
+  // линии
+  useEffect(() => { if (map.current && ready.current) (map.current.getSource('lines') as GeoJSONSource | undefined)?.setData(linesGeo(lines)) }, [lines])
   // выделение
   useEffect(() => {
     const m = map.current; if (!m || !ready.current) return
