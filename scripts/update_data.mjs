@@ -1,7 +1,7 @@
 // Обновление рыночных данных без пересборки сайта: скачивает свежие цены (scripts/fetch_data.py),
 // сохраняет public/data в main и подменяет только папку data на опубликованном сайте (ветка gh-pages).
 // Запуск: node scripts/update_data.mjs   (так же его запускает задача Windows «MathModelsLab — данные»)
-import { execSync } from 'node:child_process'
+import { exec, execSync } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, rmSync, appendFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -13,9 +13,13 @@ const log = (s) => { const line = `[${new Date().toISOString()}] ${s}`; console.
 const run = (c, cwd = ROOT) => execSync(c, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim()
 const changed = (cwd, path) => { try { execSync(`git diff --cached --quiet -- ${path}`, { cwd }); return false } catch { return true } }
 
+// просмотры Википедии (Alt Data → Attention) собираются параллельно: у источника свой лимит (~3 мин); их сбой не мешает обновить цены
+const attention = new Promise((ok) => exec(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_attention.py`, { cwd: ROOT, encoding: 'utf8' }, (e, out, err) => ok(e ? 'ОШИБКА просмотров Википедии: ' + (err || e.message).slice(-300) : 'просмотры Википедии: ' + out.trim().split('\n').at(-1))))
+
 try {
   run(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_data.py`)
   log('данные скачаны: ' + run('node -e "const m=require(\'./public/data/meta.json\');console.log(m.updated, \'BRK\', m.assets.brk?.close)"'))
+  log(await attention)
   const day = new Date().toISOString().slice(0, 10)
   run('git add public/data')
   if (changed(ROOT, 'public/data')) {
