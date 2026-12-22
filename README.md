@@ -350,7 +350,7 @@ window.ALT_CONFIG = {
 | `AISSTREAM_API_KEY` | Ships | да | https://aisstream.io → войти через GitHub → API Keys → Create |
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | Jets | нет (без них лимит ниже) | https://opensky-network.org → регистрация → Account → API Client |
 | `N2YO_API_KEY` | Orbit | нет (орбиты есть в CelesTrak без ключа) | https://www.n2yo.com/login/register/ → профиль → API key |
-| `FINNHUB_API_KEY` | Insiders | да | https://finnhub.io/register → Dashboard → API key |
+| `FINNHUB_API_KEY` | Insiders | нет, экран работает без ключа | https://finnhub.io/register → Dashboard → API key |
 | `EIA_API_KEY` | Power | да | https://www.eia.gov/opendata/register.php → ключ приходит на почту |
 
 Пока ключа нет, экран показывает «Добавь ключ X в config.js» и ссылку, где его получить; остальной сайт работает как обычно.
@@ -385,6 +385,10 @@ window.ALT_CONFIG = {
 Экран `#/alt/attention`: просмотры статей английской Википедии (**Wikimedia Pageviews**, без ключа) по компаниям, крипте, сырью, экономике и геополитике. «К обычному» — последний день против медианы 28 дней до него; всплески за год — дни от ×2, рядом изменение цены в тот же день. У API лимит около 20 запросов в минуту, поэтому данные раз в день собирает `scripts/fetch_attention.py` (его запускает `scripts/update_data.cmd`) в `public/data/attention.json`. Темы, статьи и связанные активы — `src/alt/attention.config.json`; после добавления темы нужна пересборка сайта.
 
 **Prediction пока не сделан**: Polymarket и Kalshi недоступны из сети, где собирается сайт.
+
+### Alt Data → Insiders
+
+Экран `#/alt/insiders`: сделки руководства с акциями своих компаний (формы SEC, раскрытие через Yahoo Finance, без ключа). Данные — `public/data/fundamentals.json`, до 150 последних записей на компанию, собирает `scripts/fetch_data.py`. В суммы входят только покупки и продажи на рынке; гранты, опционы и подарки видны в ленте по кнопке «Все операции». Плановые продажи (10b5-1) источник не помечает.
 
 ### Alt Data → Positioning
 

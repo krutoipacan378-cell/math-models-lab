@@ -12,6 +12,7 @@ const EventsScreen = lazy(() => import('./screens/EventsHub'))
 const ShipsScreen = lazy(() => import('./screens/Ships'))
 const OrbitScreen = lazy(() => import('./screens/Orbit'))
 const AttentionScreen = lazy(() => import('./screens/Attention'))
+const InsidersScreen = lazy(() => import('./screens/Insiders'))
 const PositioningScreen = lazy(() => import('./screens/Positioning'))
 
 type Section = { id: string; label: string; title: string; about: string; sources: { name: string; href: string; note: string }[]; keys?: KeyName[]; ready?: boolean }
@@ -23,7 +24,7 @@ export const SECTIONS: Section[] = [
   { id: 'positioning', label: 'Positioning', title: 'Позиционирование (COT)', about: 'Нетто-позиции крупных спекулянтов и хеджеров по фьючерсам.', sources: [{ name: 'CFTC Commitments of Traders', href: 'https://publicreporting.cftc.gov', note: 'еженедельно, данные на вторник, без ключа' }], ready: true },
   { id: 'prediction', label: 'Prediction', title: 'Рынки предсказаний', about: 'Вероятности событий по ценам контрактов рынков предсказаний.', sources: [{ name: 'Polymarket / Kalshi (публичные API)', href: 'https://polymarket.com', note: 'реальное время, без ключа' }] },
   { id: 'attention', label: 'Attention', title: 'Внимание публики', about: 'Просмотры статей Википедии по компаниям и темам как прокси интереса.', sources: [{ name: 'Wikimedia Pageviews API', href: 'https://wikimedia.org/api/rest_v1/', note: 'дневные данные, задержка ~1 сутки, без ключа' }], ready: true },
-  { id: 'insiders', label: 'Insiders', title: 'Сделки инсайдеров', about: 'Покупки и продажи акций менеджментом (Form 4).', sources: [{ name: 'Finnhub (данные SEC Form 4)', href: 'https://finnhub.io', note: 'нужен бесплатный ключ' }], keys: ['FINNHUB_API_KEY'] },
+  { id: 'insiders', label: 'Insiders', title: 'Сделки инсайдеров', about: 'Покупки и продажи акций менеджментом (Form 4).', sources: [{ name: 'Yahoo Finance (формы SEC)', href: 'https://finance.yahoo.com', note: 'без ключа, раз в день' }], ready: true },
   { id: 'power', label: 'Power', title: 'Электроэнергия', about: 'Выработка и спрос на электроэнергию в США по регионам и видам топлива.', sources: [{ name: 'U.S. EIA Open Data', href: 'https://www.eia.gov/opendata', note: 'почасовые данные, нужен бесплатный ключ' }], keys: ['EIA_API_KEY'] },
 ]
 
@@ -40,7 +41,7 @@ export default function AltApp({ sub }: { sub: string }) {
         {SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id} className="alt-tab" aria-current={sec?.id === s.id ? 'page' : undefined}>{s.label}{!s.ready && <span className="soon">soon</span>}</a>)}
       </nav>
       <div className="px-3 py-3 md:px-5">
-        {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="Ships" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="Orbit" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="Attention" />}><AttentionScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="Positioning" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
+        {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="Ships" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="Orbit" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="Attention" />}><AttentionScreen /></Suspense> : sec?.id === 'insiders' ? <Suspense fallback={<Loading what="Insiders" />}><InsidersScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="Positioning" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
       </div>
     </div>
   )

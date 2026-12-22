@@ -190,9 +190,13 @@ def extra_fundamentals(t, out):
             pass
     try:
         it = t.insider_transactions
+        if t.ticker == "GOOGL":  # почти все сделки Alphabet Yahoo относит ко второму классу акций — GOOG
+            import pandas as pd
+            it = pd.concat([it, yf.Ticker("GOOG").insider_transactions], ignore_index=True)
+            it = it.drop_duplicates(subset=["Start Date", "Insider", "Shares", "Text"]).sort_values("Start Date", ascending=False, kind="stable")
         if it is not None and len(it):
             rows = []
-            for _, r in it.head(40).iterrows():
+            for _, r in it.head(150).iterrows():
                 txt = str(r.get("Text") or "")
                 kind = "sale" if "Sale" in txt else "buy" if "Purchase" in txt else "other"
                 d = r.get("Start Date")

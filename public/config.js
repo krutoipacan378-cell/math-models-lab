@@ -13,6 +13,6 @@ window.ALT_CONFIG = {
   OPENSKY_CLIENT_ID: '', // Jets — https://opensky-network.org (без ключа: анонимный доступ с лимитами)
   OPENSKY_CLIENT_SECRET: '',
   N2YO_API_KEY: '', // Orbit (необязательно: CelesTrak работает без ключа) — https://www.n2yo.com
-  FINNHUB_API_KEY: '', // Insiders — https://finnhub.io
+  FINNHUB_API_KEY: '', // не нужен: Insiders работает без ключа
   EIA_API_KEY: '', // Power — https://www.eia.gov/opendata
 }
