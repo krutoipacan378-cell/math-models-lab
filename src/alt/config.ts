@@ -10,7 +10,7 @@ export const KEY_DOCS: KeyDoc[] = [
   { key: 'OPENSKY_CLIENT_SECRET', screen: 'Jets', required: false, where: 'https://opensky-network.org', how: 'Выдаётся вместе с OPENSKY_CLIENT_ID' },
   { key: 'N2YO_API_KEY', screen: 'Orbit', required: false, where: 'https://www.n2yo.com/login/register/', how: 'Регистрация → профиль → API key (без ключа — орбиты из CelesTrak)' },
   { key: 'FINNHUB_API_KEY', screen: 'Insiders', required: false, where: 'https://finnhub.io/register', how: 'Регистрация → Dashboard → API key (бесплатный план)' },
-  { key: 'EIA_API_KEY', screen: 'Power', required: true, where: 'https://www.eia.gov/opendata/register.php', how: 'Указать e-mail → ключ придёт письмом' },
+  { key: 'EIA_API_KEY', screen: 'Power', required: false, where: 'https://www.eia.gov/opendata/register.php', how: 'Указать e-mail → ключ придёт письмом' },
 ]
 
 declare global { interface Window { ALT_CONFIG?: Partial<Record<KeyName, string>> } }

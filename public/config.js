@@ -14,5 +14,5 @@ window.ALT_CONFIG = {
   OPENSKY_CLIENT_SECRET: '',
   N2YO_API_KEY: '', // Orbit (необязательно: CelesTrak работает без ключа) — https://www.n2yo.com
   FINNHUB_API_KEY: '', // не нужен: Insiders работает без ключа
-  EIA_API_KEY: '', // Power — https://www.eia.gov/opendata
+  EIA_API_KEY: '', // не нужен: Power работает без ключа
 }
