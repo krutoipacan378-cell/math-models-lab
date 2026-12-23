@@ -384,7 +384,9 @@ window.ALT_CONFIG = {
 
 Экран `#/alt/attention`: просмотры статей английской Википедии (**Wikimedia Pageviews**, без ключа) по компаниям, крипте, сырью, экономике и геополитике. «К обычному» — последний день против медианы 28 дней до него; всплески за год — дни от ×2, рядом изменение цены в тот же день. У API лимит около 20 запросов в минуту, поэтому данные раз в день собирает `scripts/fetch_attention.py` (его запускает `scripts/update_data.cmd`) в `public/data/attention.json`. Темы, статьи и связанные активы — `src/alt/attention.config.json`; после добавления темы нужна пересборка сайта.
 
-**Prediction пока не сделан**: Polymarket и Kalshi недоступны из сети, где собирается сайт.
+### Alt Data → Prediction
+
+Экран `#/alt/prediction`: вероятности событий с **Manifold** (публичный API, без ключа). Там ставят **игровые деньги**, экран это крупно пишет. Polymarket и Kalshi недоступны из сети, где собирается сайт. Вопросы отобраны и переведены вручную в `src/alt/prediction.config.json` (id вопроса, перевод, условие); после добавления нужны `python scripts/fetch_prediction.py` и пересборка. Историю раз в день собирает `scripts/fetch_prediction.py` в `public/data/prediction.json`, текущие вероятности экран запрашивает сам.
 
 ### Alt Data → Power
 

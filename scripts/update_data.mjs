@@ -19,6 +19,8 @@ const attention = new Promise((ok) => exec(`"${process.env.MML_PYTHON || 'python
 const power = new Promise((ok) => exec(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_power.py`, { cwd: ROOT, encoding: 'utf8' }, (e, out, err) => ok(e ? 'ОШИБКА электроэнергии: ' + (err || e.message).slice(-300) : 'электроэнергия: ' + out.trim().split('\n').at(-1))))
 // авиация (Alt Data → Jets): TSA и EUROCONTROL
 const flights = new Promise((ok) => exec(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_flights.py`, { cwd: ROOT, encoding: 'utf8' }, (e, out, err) => ok(e ? 'ОШИБКА авиации: ' + (err || e.message).slice(-300) : 'авиация: ' + out.trim().split('\n').at(-1))))
+// рынки предсказаний (Alt Data → Prediction): Manifold
+const prediction = new Promise((ok) => exec(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_prediction.py`, { cwd: ROOT, encoding: 'utf8' }, (e, out, err) => ok(e ? 'ОШИБКА предсказаний: ' + (err || e.message).slice(-300) : 'предсказания: ' + out.trim().split('\n').at(-1))))
 
 try {
   run(`"${process.env.MML_PYTHON || 'python'}" scripts/fetch_data.py`)
@@ -26,6 +28,7 @@ try {
   log(await attention)
   log(await power)
   log(await flights)
+  log(await prediction)
   const day = new Date().toISOString().slice(0, 10)
   run('git add public/data')
   if (changed(ROOT, 'public/data')) {
