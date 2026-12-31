@@ -29,7 +29,7 @@ const KNOWN: RegistryAsset[] = [
   A('pltr', 'Palantir', 'PLTR', 'stock', 'Акции · софт / AI', { beta: 1.8, idio: 0.55, drift: 0.08, jump: 0.012 }, { B: [1.8, 0, 0, 0, 0, 0, 1.2], mu: 0.2, idio: 0.45 }),
   A('ko', 'Coca-Cola', 'KO', 'stock', 'Акции · потребительские товары', { beta: 0.55, idio: 0.13, drift: 0.03, jump: 0.001 }, { B: [0.55, 0.3, 0, 0, 0, 0, 0], mu: 0.07, idio: 0.13 }),
   A('mcd', "McDonald's", 'MCD', 'stock', 'Акции · рестораны', { beta: 0.65, idio: 0.14, drift: 0.035, jump: 0.001 }, { B: [0.65, 0.2, 0, 0, 0, 0, 0], mu: 0.08, idio: 0.14 }),
-  A('spcx', 'SpaceX', 'SPACEX · private', 'stock', 'Частная компания · оценки по тендерам', { beta: 0.8, idio: 0.3, drift: 0.12, jump: 0.003 }, { B: [0.8, 0, 0, 0, 0, 0, 0.3], mu: 0.18, idio: 0.3 }),
+  A('spcx', 'SpaceX', 'SPCX', 'stock', 'Акции · космос / спутниковая связь', { beta: 0.8, idio: 0.3, drift: 0.12, jump: 0.003 }, { B: [0.8, 0, 0, 0, 0, 0, 0.3], mu: 0.18, idio: 0.3 }),
   A('btc', 'Bitcoin', 'BTC', 'crypto', 'Крипто · L1 / цифровое золото', { beta: 0.3, idio: 0.58, drift: 0.28, jump: 0.01, binance: 'BTC' }, { B: [0.3, 0, 0, 0, 0, 1, 0], mu: 0.3, idio: 0.2 }),
   A('eth', 'Ethereum', 'ETH', 'crypto', 'Крипто · смарт-контракты', { beta: 0.3, idio: 0.72, drift: 0.28, jump: 0.012, binance: 'ETH' }, { B: [0.3, 0, 0, 0, 0, 1.25, 0.1], mu: 0.3, idio: 0.3 }),
   A('sol', 'Solana', 'SOL', 'crypto', 'Крипто · высокопроизводительный L1', { beta: 0.35, idio: 0.95, drift: 0.3, jump: 0.018, binance: 'SOL' }, { B: [0.35, 0, 0, 0, 0, 1.5, 0.2], mu: 0.35, idio: 0.55 }, 'Solana crypto'),

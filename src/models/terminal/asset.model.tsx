@@ -265,6 +265,7 @@ function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) =>
             </button>
           ))}
         </div>
+        <a href={'#/analyze/' + value} className="ml-auto rounded-[4px] bg-accent px-3 py-1.5 text-[12px] font-medium text-accent-fg hover:brightness-110">Анализ: вход, TP и SL</a>
       </div>
       <div className="mt-2.5 flex flex-wrap gap-1.5 sm:max-h-[92px] sm:overflow-y-auto sm:overscroll-contain">
         {list.map((a) => (

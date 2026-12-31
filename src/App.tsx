@@ -9,6 +9,8 @@ import { NEWS_TARGETS, startNewsScan, timeAgo, useNews } from './lib/news'
 
 // раздел Alt Data грузится отдельным чанком (карта MapLibre и т.п. не утяжеляют остальной сайт)
 const AltApp = lazy(() => import('./alt/AltApp'))
+// «Анализ»: живая проверка актива по кнопке
+const Analyze = lazy(() => import('./analyze/Analyze'))
 
 function useHashRoute() {
   const get = () => window.location.hash.replace(/^#\/?/, '')
@@ -91,8 +93,9 @@ export default function App() {
   const model = modelId ? modelById(modelId) : undefined
   const onTerminal = route === 'terminal' || model?.category === 'terminal'
   const onAlt = route === 'alt' || route.startsWith('alt/')
+  const onAn = route === 'analyze' || route.startsWith('analyze/')
 
-  useEffect(() => { document.title = onAlt ? 'Alt Data · Math Models Lab' : model ? model.name + ' · Math Models Lab' : 'Math Models Lab' }, [model, onAlt])
+  useEffect(() => { document.title = onAn ? 'Анализ · Math Models Lab' : onAlt ? 'Alt Data · Math Models Lab' : model ? model.name + ' · Math Models Lab' : 'Math Models Lab' }, [model, onAlt, onAn])
   const total = useMemo(() => MODELS.length, [])
 
   return (
@@ -107,7 +110,7 @@ export default function App() {
             </span>
           </a>
           <nav className="ml-4 hidden items-center gap-1 md:flex">
-            {[{ href: '#/', label: 'Лаборатория', on: !onTerminal && !onAlt }, { href: '#/terminal', label: 'Терминал', on: onTerminal, pro: true }, { href: '#/alt', label: 'Alt Data', on: onAlt, pro: false }].map((t) => (
+            {[{ href: '#/', label: 'Лаборатория', on: !onTerminal && !onAlt && !onAn }, { href: '#/analyze', label: 'Анализ', on: onAn }, { href: '#/terminal', label: 'Терминал', on: onTerminal, pro: true }, { href: '#/alt', label: 'Alt Data', on: onAlt, pro: false }].map((t) => (
               <a key={t.href} href={t.href} className={'relative flex h-14 items-center gap-1.5 px-3 text-[12.5px] transition-colors ' + (t.on ? 'text-fg' : 'text-fg-3 hover:text-fg')}>
                 {t.label}{t.pro && <span className="num rounded-[2px] bg-accent px-1 text-[8.5px] font-semibold tracking-wider text-accent-fg">PRO</span>}
                 {t.on && <span className="absolute inset-x-3 bottom-0 h-[2px] bg-accent" />}
@@ -131,8 +134,9 @@ export default function App() {
       {menuOpen && <div className="fixed inset-0 top-[84px] z-[28] bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden />}
       {menuOpen && (
         <div className="fixed inset-x-0 top-[84px] z-[29] max-h-[calc(100dvh-96px)] overflow-y-auto overscroll-contain border-b border-line bg-surface p-3 shadow-xl md:hidden">
-          <div className="mb-3 grid grid-cols-3 gap-1.5 text-center text-[12px]">
-            <a href="#/" onClick={() => setMenuOpen(false)} className={'rounded-[4px] border px-2 py-1.5 ' + (!onTerminal && !onAlt ? 'border-accent text-fg' : 'border-line text-fg-2')}>Лаборатория</a>
+          <div className="mb-3 grid grid-cols-2 gap-1.5 text-center text-[12px]">
+            <a href="#/" onClick={() => setMenuOpen(false)} className={'rounded-[4px] border px-2 py-1.5 ' + (!onTerminal && !onAlt && !onAn ? 'border-accent text-fg' : 'border-line text-fg-2')}>Лаборатория</a>
+            <a href="#/analyze" onClick={() => setMenuOpen(false)} className={'rounded-[4px] border px-2 py-1.5 ' + (onAn ? 'border-accent text-fg' : 'border-line text-fg-2')}>Анализ</a>
             <a href="#/terminal" onClick={() => setMenuOpen(false)} className={'rounded-[4px] border px-2 py-1.5 ' + (onTerminal ? 'border-accent text-fg' : 'border-line text-fg-2')}>Терминал</a>
             <a href="#/alt" onClick={() => setMenuOpen(false)} className={'rounded-[4px] border px-2 py-1.5 ' + (onAlt ? 'border-accent text-fg' : 'border-line text-fg-2')}>Alt Data</a>
           </div>
@@ -142,13 +146,13 @@ export default function App() {
       )}
 
       <div className="flex">
-        {!onAlt && <aside className="sticky top-[84px] hidden h-[calc(100vh-84px)] w-[268px] flex-none overflow-y-auto border-r border-line bg-surface/40 px-2.5 py-4 md:block">
+        {!onAlt && !onAn && <aside className="sticky top-[84px] hidden h-[calc(100vh-84px)] w-[268px] flex-none overflow-y-auto border-r border-line bg-surface/40 px-2.5 py-4 md:block">
           <a href="#/" className={'mb-3 flex items-center gap-2 rounded-[4px] px-3 py-1.5 text-[12.5px] ' + (!modelId && !onTerminal ? 'bg-surface-2 text-fg' : 'text-fg-2 hover:bg-surface-2')}><span className="text-accent">◆</span> Обзор платформы</a>
           <input className="num mb-4 w-full rounded-[4px] border border-line bg-bg px-2.5 py-1.5 text-[12px] outline-none placeholder:text-fg-3 focus:border-accent" placeholder="⌕  Поиск модели" value={query} onChange={(e) => setQuery(e.target.value)} />
           <ModelList activeId={modelId} query={query} />
         </aside>}
         <main className="min-w-0 flex-1">
-          {onAlt ? <Suspense fallback={<div className="num p-10 text-center text-[11px] tracking-[0.12em] text-fg-3">ALT DATA · ЗАГРУЗКА…</div>}><AltApp sub={route.replace(/^alt\/?/, '')} /></Suspense> : model ? <ModelPage key={model.id} model={model} /> : modelId ? <NotFound /> : onTerminal ? <TerminalHome /> : <Home query={query} setQuery={setQuery} />}
+          {onAn ? <Suspense fallback={<div className="num p-10 text-center text-[11px] tracking-[0.12em] text-fg-3">АНАЛИЗ · ЗАГРУЗКА…</div>}><Analyze sub={decodeURIComponent(route.replace(/^analyze\/?/, ''))} /></Suspense> : onAlt ? <Suspense fallback={<div className="num p-10 text-center text-[11px] tracking-[0.12em] text-fg-3">ALT DATA · ЗАГРУЗКА…</div>}><AltApp sub={route.replace(/^alt\/?/, '')} /></Suspense> : model ? <ModelPage key={model.id} model={model} /> : modelId ? <NotFound /> : onTerminal ? <TerminalHome /> : <Home query={query} setQuery={setQuery} />}
         </main>
       </div>
     </div>

@@ -6,6 +6,8 @@ type State = { results: Record<string, AIResult>; stage: 'idle' | 'loading' | 'r
 let state: State = { results: {}, stage: 'idle', loaded: 0, total: 0, model: '', error: '', enabled: false }
 const subs = new Set<() => void>()
 const set = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f) => f()) }
+/** Текущее состояние без подписки (для пошагового анализа по кнопке). */
+export const newsAIState = () => state
 export const useNewsAI = () => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb) }, () => state)
 
 // ── IndexedDB ────────────────────────────────────────────────────────────────

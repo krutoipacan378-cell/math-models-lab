@@ -6,10 +6,12 @@ import type { Series } from '../lib/marketData'
 export type Overlay = { name: string; data: number[]; color: string; dash?: boolean; width?: number }
 export type Marker = { i: number; kind: 'golden' | 'death'; label: string }
 export type Level = { p: number; kind: 'support' | 'resistance'; touches: number }
+/** Уровни сделки: зоны риска и цели + линии входа, стопа и цели (экран «Анализ»). */
+export type PlanLines = { entry: number; sl: number; tp: number }
 type Props = {
   s: Series; overlays?: Overlay[]; band?: { up: number[]; lo: number[] } | null; markers?: Marker[]; levels?: Level[]
   rsi?: number[] | null; macd?: { line: number[]; signal: number[]; hist: number[] } | null
-  range: number; logY?: boolean; height?: number; style?: 'candle' | 'line'
+  range: number; logY?: boolean; height?: number; style?: 'candle' | 'line'; plan?: PlanLines | null
 }
 
 const fmtP = (v: number) => (Math.abs(v) >= 1000 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(2) : v.toPrecision(4))
@@ -19,7 +21,7 @@ const fmtV = (v: number) => (v >= 1e9 ? (v / 1e9).toFixed(2) + ' млрд' : v >
  * Свечной график на canvas: цена (свечи или линия) + объём + RSI + MACD на общей оси времени.
  * Колесо — масштаб, перетаскивание — прокрутка истории, наведение — значения дня.
  */
-export function CandleChart({ s, overlays = [], band, markers = [], levels = [], rsi, macd, range, logY = false, height = 520, style = 'candle' }: Props) {
+export function CandleChart({ s, overlays = [], band, markers = [], levels = [], rsi, macd, range, logY = false, height = 520, style = 'candle', plan }: Props) {
   const pal = usePalette(), N = s.c.length
   const [win, setWin] = useState({ end: N, len: Math.min(range, N) })
   useEffect(() => { setWin({ end: N, len: Math.min(range, N) }) }, [range, N, s.id])
@@ -55,6 +57,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
         for (const o of overlays) if (Number.isFinite(o.data[i])) { lo = Math.min(lo, o.data[i]); hi = Math.max(hi, o.data[i]) }
         if (band && Number.isFinite(band.up[i])) { lo = Math.min(lo, band.lo[i]); hi = Math.max(hi, band.up[i]) }
       }
+      if (plan) { lo = Math.min(lo, plan.sl, plan.tp); hi = Math.max(hi, plan.sl, plan.tp) }
       const tf = (v: number) => (logY ? Math.log(v) : v)
       const pad = (tf(hi) - tf(lo)) * 0.06 || 1, a = tf(lo) - pad, c = tf(hi) + pad
       const sy = (v: number) => b.y0 + (1 - (tf(v) - a) / (c - a)) * b.h
@@ -66,6 +69,11 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
         for (let i = i0; i < end; i++) if (Number.isFinite(band.up[i])) { started ? ctx.lineTo(xOf(i), sy(band.up[i])) : ctx.moveTo(xOf(i), sy(band.up[i])); started = true }
         for (let i = end - 1; i >= i0; i--) if (Number.isFinite(band.lo[i])) ctx.lineTo(xOf(i), sy(band.lo[i]))
         ctx.fill(); ctx.globalAlpha = 1
+      }
+      if (plan) {
+        ctx.globalAlpha = 0.1
+        for (const [v, col] of [[plan.tp, pal.good], [plan.sl, pal.bad]] as const) { const y1 = sy(plan.entry), y2 = sy(v); ctx.fillStyle = col; ctx.fillRect(L, Math.min(y1, y2), iw, Math.abs(y2 - y1)) }
+        ctx.globalAlpha = 1
       }
       for (const lv of levels) {
         const yy = Math.round(sy(lv.p)) + 0.5
@@ -97,6 +105,13 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
         ctx.fillStyle = m.kind === 'golden' ? '#f5b301' : pal.bad
         ctx.beginPath(); if (m.kind === 'golden') { ctx.moveTo(x, yy - 6); ctx.lineTo(x - 5, yy + 3); ctx.lineTo(x + 5, yy + 3) } else { ctx.moveTo(x, yy + 6); ctx.lineTo(x - 5, yy - 3); ctx.lineTo(x + 5, yy - 3) }
         ctx.fill()
+      }
+      if (plan) for (const [v, col, name] of [[plan.entry, pal.fg, 'ВХОД'], [plan.tp, pal.good, 'ЦЕЛЬ'], [plan.sl, pal.bad, 'СТОП']] as const) {
+        const yy = Math.round(sy(v)) + 0.5
+        ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + iw, yy); ctx.stroke(); ctx.lineWidth = 1
+        const lab = `${name} ${fmtP(v)}`
+        ctx.fillStyle = resolveColor('var(--surface-solid)', '#111'); ctx.fillRect(L + 1, yy - 15, ctx.measureText(lab).width + 8, 14)
+        ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(lab, L + 5, yy - 2)
       }
       ctx.restore()
       for (const lv of levels) { ctx.fillStyle = lv.kind === 'support' ? pal.good : pal.bad; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmtP(lv.p), L + iw + 6, sy(lv.p)) }
@@ -155,7 +170,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
       const x = Math.round(xOf(hover.i)) + 0.5
       ctx.strokeStyle = pal.fg3; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ih); ctx.stroke(); ctx.setLineDash([])
     }
-  }, [s, win, overlays, band, markers, levels, rsi, macd, logY, pal, hover, style])
+  }, [s, win, overlays, band, markers, levels, rsi, macd, logY, pal, hover, style, plan])
 
   const idxAt = (px: number) => { const g = geo.current; return Math.max(g.i0, Math.min(g.i0 + g.len - 1, Math.floor(g.i0 + ((px - g.l) / g.iw) * g.len))) }
   const onWheel = (e: React.WheelEvent) => {
@@ -196,7 +211,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
 }
 const MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 function fmtDay(d: string, len: number) {
-  const [y, m, dd] = d.split('-'), mo = MON[Number(m) - 1]
-  if (len === 0) return `${Number(dd)} ${mo} ${y}`
+  const [y, m, dt] = d.split('-'), mo = MON[Number(m) - 1], [dd, hm] = dt.split('T') // «2026-12-31T16:00» — внутридневная свеча
+  if (len === 0) return `${Number(dd)} ${mo} ${y}${hm ? ' ' + hm + ' UTC' : ''}`
   return len > 500 ? `${mo} ${y.slice(2)}` : `${Number(dd)} ${mo}`
 }

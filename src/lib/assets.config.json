@@ -6,7 +6,7 @@
     { "id": "pltr", "name": "Palantir", "yf": "PLTR", "group": "stock" },
     { "id": "ko", "name": "Coca-Cola", "yf": "KO", "group": "stock" },
     { "id": "mcd", "name": "McDonald's", "yf": "MCD", "group": "stock" },
-    { "id": "spcx", "name": "SpaceX", "yf": null, "group": "stock", "note": "Частная компания — биржевых котировок нет" },
+    { "id": "spcx", "name": "SpaceX", "yf": "SPCX", "group": "stock" },
     { "id": "aapl", "name": "Apple", "yf": "AAPL", "group": "stock" },
     { "id": "msft", "name": "Microsoft", "yf": "MSFT", "group": "stock" },
     { "id": "amzn", "name": "Amazon", "yf": "AMZN", "group": "stock" },

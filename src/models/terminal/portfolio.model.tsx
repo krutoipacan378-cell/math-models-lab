@@ -31,7 +31,7 @@ export const ASSETS = [
   { id: 'mcd', name: "McDonald's", cls: 'Акции', B: [0.65, 0.2, 0, 0, 0, 0, 0], mu: 0.08, idio: 0.14, w: 8 },
   { id: 'tsla', name: 'Tesla', cls: 'Акции', B: [1.9, 0, 0, 0, 0, 0, 0.6], mu: 0.2, idio: 0.45, w: 6 },
   { id: 'pltr', name: 'Palantir', cls: 'Акции', B: [1.8, 0, 0, 0, 0, 0, 1.2], mu: 0.2, idio: 0.45, w: 5 },
-  { id: 'spcx', name: 'SpaceX (private)', cls: 'Частные', B: [0.8, 0, 0, 0, 0, 0, 0.3], mu: 0.18, idio: 0.3, w: 3 },
+  { id: 'spcx', name: 'SpaceX', cls: 'Частные', B: [0.8, 0, 0, 0, 0, 0, 0.3], mu: 0.18, idio: 0.3, w: 3 },
   { id: 'btc', name: 'Bitcoin', cls: 'Крипто', B: [0.3, 0, 0, 0, 0, 1, 0], mu: 0.3, idio: 0.2, w: 6 },
   { id: 'eth', name: 'Ethereum', cls: 'Крипто', B: [0.3, 0, 0, 0, 0, 1.25, 0.1], mu: 0.3, idio: 0.3, w: 3 },
   { id: 'sol', name: 'Solana', cls: 'Крипто', B: [0.35, 0, 0, 0, 0, 1.5, 0.2], mu: 0.35, idio: 0.55, w: 2 },
