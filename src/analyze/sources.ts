@@ -57,13 +57,21 @@ async function fileBars(t: Target): Promise<{ bars: Bars; source: string } | nul
 }
 
 /** Свечи + текущая цена. Живой источник — Binance; дневная история акций при нехватке берётся из файла Yahoo с сайта. */
-export async function loadPrices(t: Target, tf: Tf): Promise<Prices> {
+export async function loadPrices(t: Target, tf: Tf, pages = 1): Promise<Prices> {
   let live: Bars | null = null, src = '', err = ''
   const tries: [string, string][] = t.perp ? [[`${FAPI}/fapi/v1/klines?symbol=${t.perp}`, 'Binance Futures']] : []
   if (t.reg?.binance) tries.push([`https://api.binance.com/api/v3/klines?symbol=${t.reg.binance}`, 'Binance (спот)'])
   for (const [u, s] of tries) {
     try {
-      const b = toBars(await getJson<unknown[][]>(`${u}&interval=${tf}&limit=${s === 'Binance Futures' ? 1500 : 1000}`))
+      const lim = s === 'Binance Futures' ? 1500 : 1000, url = `${u}&interval=${tf}&limit=${lim}`
+      const rows = await getJson<unknown[][]>(url)
+      if (pages > 1 && rows.length === lim) {
+        // более старая история — страницами назад; сбой старой страницы не мешает: берём непрерывный хвост
+        const first = Number(rows[0][0]), step = (tf === '4h' ? 4 : 24) * 3600000
+        const old = await Promise.all(Array.from({ length: pages - 1 }, (_, k) => getJson<unknown[][]>(`${url}&startTime=${first - (k + 1) * lim * step}&endTime=${first - k * lim * step - 1}`).catch(() => [] as unknown[][])))
+        for (const o of old) { if (!o.length) break; rows.unshift(...o); if (o.length < lim) break }
+      }
+      const b = toBars(rows)
       const n = b.t.length
       if (n < 2 || Date.now() - b.t[n - 1] > 3 * 86400000 || b.v[n - 1] + b.v[n - 2] === 0) throw new Error(s + ': торгов сейчас нет')
       live = b; src = `${s} · ${t.perp ?? t.reg?.binance}`; break
@@ -88,7 +96,7 @@ export async function loadPrices(t: Target, tf: Tf): Promise<Prices> {
   }
   const r = ready()
   if (r) return r
-  if (live) throw new Error(`Мало истории: ${live.c.length} свечей, для расчёта нужно 260.${tf === '1d' ? ' Попробуй срок «Дни».' : ''}`)
+  if (live) throw new Error(`Мало истории: ${live.c.length} свечей, для расчёта нужно 260.${tf === '1d' ? ' Можно включить «Прежнее» правило, срок «Дни».' : ''}`)
   throw new Error(err ? `Источник цен недоступен (${err})` : 'Живой цены для этого актива нет — выбери срок «Недели».')
 }
 export async function livePrice(t: Target) {

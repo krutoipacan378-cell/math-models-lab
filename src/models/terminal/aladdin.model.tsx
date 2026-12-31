@@ -23,6 +23,7 @@ import { MetricInfo, ML } from '../../components/MetricInfo'
 import { quantile, mean } from '../../lib/stats'
 import { makeRng } from '../../lib/rng'
 import { fmt, pct } from '../../lib/format'
+import { Shocks, WhatIf } from './aladdinWhatIf'
 
 type P = { holdings: string; years: number; rf: number; cap: number; fee: number; target: string; cash: number; horizon: number }
 type Pos = { id: string; amount: number; cost: number | null }
@@ -160,6 +161,7 @@ function Book({ pos, data, f, p, missing, setParam }: { pos: Pos[]; data: Record
         { label: <ML k="alDiv">Эффективное число активов</ML>, value: fmt(1 / W.reduce((a, w) => a + w * w, 0), 1), hint: `из ${W.length}; 1/Σw²` },
         { label: <ML k="pfDiv">Выигрыш от диверсификации</ML>, value: pct(1 - calc.vol / rows.reduce((a, r) => a + r.w * r.vol, 0), 0), hint: 'насколько риск ниже суммы рисков позиций' },
       ]} />
+      <WhatIf pos={pos} years={p.years} onApply={(ps) => setParam('holdings', serialize(ps))} />
       <Alerts rows={rows} corr={calc.corr} ids={ids} />
       <HoldingsTable rows={rows} nav={nav} />
       <Allocation rows={rows} />
@@ -167,6 +169,7 @@ function Book({ pos, data, f, p, missing, setParam }: { pos: Pos[]; data: Record
       <Lazy minHeight={360}><Frontier calc={calc} W={W} ids={ids} /></Lazy>
       <Lazy minHeight={360}><Rebalance rows={rows} calc={calc} p={p} nav={nav} setParam={setParam} /></Lazy>
       <Lazy minHeight={360}><RiskBlock calc={calc} rows={rows} nav={nav} data={data} ids={ids} W={W} p={p} /></Lazy>
+      <Lazy minHeight={360}><Shocks pos={pos} years={p.years} /></Lazy>
       <Lazy minHeight={360}><IncomeBlock rows={rows} /></Lazy>
       <Lazy minHeight={360}><PortfolioNews ids={ids} /></Lazy>
       <div className="text-[11px] text-fg-3">Источники: Yahoo Finance (yfinance), Binance. Все расчёты — статистика прошлых цен. Не является инвестиционной рекомендацией.</div>
