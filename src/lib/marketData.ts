@@ -8,13 +8,16 @@
  *    капитализация — CoinGecko (запасной вариант — файл public/data/crypto.json).
  * Ни одна функция здесь не подставляет синтетику: нет данных → null / ошибка, интерфейс показывает «нет данных».
  */
-import { useEffect, useState } from 'react'
-import { assetById, type RegistryAsset } from './assets'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { assetById, perpOf, type RegistryAsset } from './assets'
+import { mergeLive, usOpenNow, type K } from './liveBars'
 
 export type Series = {
   id: string; symbol: string; source: string; updated: string; last: string
   t: string[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]
   closeOnly?: boolean; adjusted?: boolean; live?: boolean
+  /** когда к истории добавлена живая цена (кнопка «Актуализировать») */
+  liveAt?: string
   /** дивиденды на акцию: [дата экс-дивиденда, сумма] (с поправкой на сплиты) */
   div?: [string, number][]
 }
@@ -61,7 +64,11 @@ export function loadSeries(id: string): Promise<Series | null> {
       if (a.binance) {
         try { return { ...(await binanceDaily(a.binance)), id } } catch (e) { console.warn('[marketData]', (e as Error).message, '→ файл Yahoo') }
       }
-      try { return await getJson<Series>(`${BASE}data/prices/${id}.json`) } catch { return null }
+      try {
+        const s = await getJson<Series>(`${BASE}data/prices/${id}.json`)
+        raw.set(id, s)
+        return ver ? (await withLive(s).catch(() => null)) ?? s : s // после первого обновления новые ряды сразу с живой ценой
+      } catch { return null }
     })()
     cache.set(id, p)
     p.then((s) => { if (!s) cache.delete(id) })
@@ -69,16 +76,77 @@ export function loadSeries(id: string): Promise<Series | null> {
   return cache.get(id)!
 }
 
+/* ---------- быстрое обновление (кнопка «Актуализировать») ---------- */
+const raw = new Map<string, Series>() // ряды из файлов как есть: живая цена каждый раз считается от них
+let ver = 0
+const subs = new Set<() => void>()
+const useVer = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => ver)
+const FAPI = 'https://fapi.binance.com/fapi/v1/klines'
+const nums = (r: unknown[][]) => r.map((x) => x.slice(0, 5).map(Number) as K)
+
+/** Ряд из файла + свежие свечи контракта. null — живой цены нет. */
+async function withLive(s: Series): Promise<Series | null> {
+  const a = assetById(s.id), perp = a && perpOf(a)
+  if (!a || !perp) return null
+  if (a.group !== 'crypto') return mergeLive(s, nums(await getJson<unknown[][]>(`${FAPI}?symbol=${perp}&interval=30m&limit=499`, 6000)), a.group === 'commodity', `Binance Futures (${perp})`)
+  const k = nums(await getJson<unknown[][]>(`${FAPI}?symbol=${perp}&interval=1d&limit=30`, 6000)), n = s.t.length
+  const j = k.findIndex((x) => day(x[0]) === s.t[n - 1])
+  if (j < 0 || Math.abs(k[j][4] / s.c[n - 1] - 1) > 0.2) return null
+  const add = k.slice(j), now = new Date().toISOString(), cut = (b: number[], i: number) => [...b.slice(0, n - 1), ...add.map((x) => x[s.closeOnly ? 4 : i])]
+  return { ...s, liveAt: now, updated: now, last: day(add[add.length - 1][0]), source: `${s.source} + живая цена: Binance Futures (${perp})`,
+    t: [...s.t.slice(0, n - 1), ...add.map((x) => day(x[0]))], o: cut(s.o, 1), h: cut(s.h, 2), l: cut(s.l, 3), c: cut(s.c, 4), v: [...s.v, ...add.slice(1).map(() => 0)] }
+}
+/** Ряд, загруженный с Binance: докачиваем только последние свечи, а не всю историю. */
+async function freshTail(s: Series): Promise<Series> {
+  const r = await getJson<unknown[][]>(`https://api.binance.com/api/v3/klines?symbol=${s.symbol}&interval=1d&limit=30`, 6000)
+  const at = s.t.indexOf(day(Number(r[0]?.[0])))
+  if (at < 0) return { ...(await binanceDaily(s.symbol)), id: s.id }
+  const cut = (a: number[], i: number) => [...a.slice(0, at), ...r.map((x) => Number(x[i]))], now = new Date().toISOString()
+  return { ...s, updated: now, liveAt: now, last: day(Number(r[r.length - 1][0])), t: [...s.t.slice(0, at), ...r.map((x) => day(Number(x[0])))], o: cut(s.o, 1), h: cut(s.h, 2), l: cut(s.l, 3), c: cut(s.c, 4), v: cut(s.v, 7) }
+}
+
+export type RefreshReport = { live: string[]; closed: string[]; failed: string[]; usOpen: boolean; hasStocks: boolean }
+let running: Promise<RefreshReport> | null = null
+/** Обновить все открытые ряды параллельно. Файлы сайта перечитываются, только если на сервере появились новые. */
+export const refreshMarket = () => (running ??= doRefresh().finally(() => { running = null }))
+async function doRefresh(): Promise<RefreshReport> {
+  const out: RefreshReport = { live: [], closed: [], failed: [], usOpen: usOpenNow(), hasStocks: false }
+  const before = metaP ? await metaP : null
+  const metaNew = await getJson<Meta>(`${BASE}data/meta.json`, 6000).catch(() => null)
+  const newer = !!metaNew && metaNew.updated !== before?.updated
+  if (newer) { metaP = Promise.resolve(metaNew); fundP = null }
+  cryptoFileP = null
+  await Promise.all([...cache.entries()].map(async ([id, p]) => {
+    const a = assetById(id), cur = await p
+    if (!a || !cur) return
+    if (a.group !== 'crypto') out.hasStocks = true
+    try {
+      let next: Series | null
+      if (cur.live) next = await freshTail(cur)
+      else {
+        if (raw.get(id)?.updated !== metaNew?.updated && metaNew) raw.set(id, await getJson<Series>(`${BASE}data/prices/${id}.json`, 6000).catch(() => raw.get(id) ?? cur))
+        const f = raw.get(id) ?? cur
+        next = perpOf(a) ? await withLive(f) : null
+        if (!next) { out.closed.push(id); next = f } else out.live.push(id)
+      }
+      if (cur.live) out.live.push(id)
+      cache.set(id, Promise.resolve(next))
+    } catch { out.failed.push(id) } // старый ряд остаётся на месте
+  }))
+  ver++; subs.forEach((f) => f())
+  return out
+}
+
 export type Loaded<T> = { data: T | null; loading: boolean; error: string }
 function useAsync<T>(fn: () => Promise<T | null>, deps: unknown[]): Loaded<T> {
-  const key = JSON.stringify(deps)
+  const key = JSON.stringify(deps), v = useVer()
   const [st, setSt] = useState<Loaded<T> & { key: string }>({ data: null, loading: true, error: '', key })
   useEffect(() => {
     let alive = true
-    setSt((s) => ({ ...s, loading: true, error: '' }))
+    setSt((s) => (s.key === key && s.data ? s : { ...s, loading: true, error: '' })) // при обновлении старые цифры остаются на экране до прихода новых
     fn().then((data) => alive && setSt({ data, loading: false, error: data ? '' : 'нет данных', key }), (e) => alive && setSt({ data: null, loading: false, error: (e as Error).message, key }))
     return () => { alive = false }
-  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [...deps, v]) // eslint-disable-line react-hooks/exhaustive-deps
   // данные от прошлых аргументов (например, старый портфель) не отдаём: пока грузятся новые — «загрузка»
   if (st.key !== key) return { data: null, loading: true, error: '' }
   return st
@@ -160,7 +228,13 @@ export async function loadCryptoExtras(a: RegistryAsset): Promise<CryptoExtras> 
   await Promise.all(jobs)
   return out
 }
-export const useCryptoExtras = (a: RegistryAsset | undefined) => useAsync(() => (a && a.group === 'crypto' ? loadCryptoExtras(a) : Promise.resolve(null)), [a?.id])
+const lastExtras = new Map<string, CryptoExtras>() // источник не ответил при обновлении — остаётся прежнее значение со своим временем
+export const useCryptoExtras = (a: RegistryAsset | undefined) => useAsync(async () => {
+  if (!a || a.group !== 'crypto') return null
+  const x = { ...lastExtras.get(a.id), ...(await loadCryptoExtras(a)) }
+  lastExtras.set(a.id, x)
+  return x
+}, [a?.id])
 
 /* ---------- форматирование источника ---------- */
 const DATE_FMT = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' }), dateCache = new Map<string, string>()

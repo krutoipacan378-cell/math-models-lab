@@ -69,3 +69,7 @@ export const REGISTRY: RegistryAsset[] = (CONFIG.assets as Cfg[]).map((c) => {
     profile: k?.profile ?? d.profile, factor: k?.factor ?? d.factor, q: c.q ?? k?.q ?? c.name, yf: c.yf, binance: c.binance, note: c.note }
 })
 export const assetById = (id: string) => REGISTRY.find((a) => a.id === id)
+
+/** Бессрочные контракты Binance для активов реестра, у которых тикер отличается от «тикер+USDT». null — контракта нет. */
+const PERP: Record<string, string | null> = { gold: 'XAUUSDT', silver: 'XAGUSDT', brk: 'BRKBUSDT', spcx: 'SPCXUSDT', ton: 'GRAMUSDT', ust: null, ig: null }
+export const perpOf = (a: RegistryAsset): string | null => (a.id in PERP ? PERP[a.id] : a.binance ?? a.ticker.replace(/[^A-Z0-9]/g, '') + 'USDT')

@@ -7,6 +7,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Box, DataTable, ErrorBox, KpiTile, Loading, SourceBar, StaleNote, fmtPct, toneCls, useAltData, type Col, type SourceInfo } from '../components'
+import { useReloadPromise } from '../../lib/refresh'
 import { fetchWithCache } from '../fetchWithCache'
 import type { MapPoint } from '../AltMap'
 
@@ -60,6 +61,7 @@ type Daily = { status: 'loading' | 'ok' | 'error'; rows: Row[]; fetchedAt: numbe
 function useDaily() {
   const [st, setSt] = useState<Daily>({ status: 'loading', rows: [], fetchedAt: null, stale: false })
   const [tick, setTick] = useState(0), force = useRef(false)
+  const reload = useCallback(() => { force.current = true; setTick((x) => x + 1) }, []), done = useReloadPromise(reload)
   useEffect(() => {
     let alive = true
     const f0 = force.current; force.current = false
@@ -73,11 +75,11 @@ function useDaily() {
         if (!r.data.more || !r.data.rows.length) break
         off += r.data.rows.length
       }
+      done(!stale)
       if (alive) setSt({ status: 'ok', rows, fetchedAt: Number.isFinite(fetchedAt) ? fetchedAt : null, stale })
-    })().catch((e: Error) => alive && setSt({ status: 'error', rows: [], fetchedAt: null, stale: false, error: /failed to fetch/i.test(e.message) ? 'сеть недоступна' : e.message }))
+    })().catch((e: Error) => { done(false); if (alive) setSt({ status: 'error', rows: [], fetchedAt: null, stale: false, error: /failed to fetch/i.test(e.message) ? 'сеть недоступна' : e.message }) })
     return () => { alive = false }
   }, [tick])
-  const reload = useCallback(() => { force.current = true; setTick((x) => x + 1) }, [])
   return { ...st, reload }
 }
 

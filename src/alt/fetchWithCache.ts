@@ -42,7 +42,7 @@ export async function fetchWithCache<T = unknown>(url: string, ttlMs: number, op
   const p = (async (): Promise<Cached<T>> => {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), opts.timeoutMs ?? 20000)
     try {
-      const r = await fetch(url, { ...opts.init, signal: ctl.signal })
+      const r = await fetch(url, { ...opts.init, ...(opts.force ? { cache: 'no-cache' as const } : {}), signal: ctl.signal })
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       let data = (opts.as === 'text' ? await r.text() : await r.json()) as T
       const bad = opts.validate?.(data)

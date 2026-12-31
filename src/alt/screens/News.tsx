@@ -8,6 +8,7 @@
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Box, ErrorBox, KpiTile, KV, Loading, SidePanel, SourceBar, StaleNote, fmtUTC, useAltData, useNow, type SourceInfo } from '../components'
+import { useReloadPromise } from '../../lib/refresh'
 import { fetchWithCache } from '../fetchWithCache'
 import type { MapPoint } from '../AltMap'
 import { autoEnable, enableNewsAI, requestAnalysis, useNewsAI } from '../../lib/newsAI'
@@ -60,15 +61,18 @@ type FeedState = { status: 'loading' | 'ok' | 'error'; items: Item[]; fetchedAt:
 function useFeeds(feeds: { name: string; url: string }[] | undefined) {
   const [st, setSt] = useState<Record<string, FeedState>>({})
   const [tick, setTick] = useState(0), force = useRef(false)
+  const reload = useCallback(() => { force.current = true; setTick((x) => x + 1) }, []), done = useReloadPromise(reload)
   const key = feeds?.map((f) => f.url).join('|') ?? ''
   useEffect(() => {
-    if (!feeds?.length) return
+    if (!feeds?.length) { done(true); return }
     let alive = true
     const f0 = force.current; force.current = false
-    feeds.forEach((f) => {
+    let okN = 0
+    Promise.allSettled(feeds.map((f) => {
       setSt((s) => ({ ...s, [f.url]: s[f.url] ?? { status: 'loading', items: [], fetchedAt: null, stale: false, newest: null } }))
-      fetchWithCache<ReturnType<typeof parseFeed>>(f.url, REFRESH - 15000, { as: 'text', timeoutMs: 20000, validate: feedProblem, shrink: parseFeed, cacheKey: 'rss:' + f.url, force: f0 }).then(
+      return fetchWithCache<ReturnType<typeof parseFeed>>(f.url, REFRESH - 15000, { as: 'text', timeoutMs: 20000, validate: feedProblem, shrink: parseFeed, cacheKey: 'rss:' + f.url, force: f0 }).then(
         (r) => {
+          if (!r.stale) okN++
           if (!alive) return
           const now = Date.now()
           const items: Item[] = (Array.isArray(r.data) ? r.data : []).filter((x) => now - x.d < KEEP && x.d < now + 10 * MIN).map((x) => ({ id: x.l.split('?')[0], title: x.t, link: x.l, time: x.d, desc: x.s, feed: f.name }))
@@ -76,11 +80,10 @@ function useFeeds(feeds: { name: string; url: string }[] | undefined) {
         },
         (e: Error) => alive && setSt((s) => ({ ...s, [f.url]: { status: 'error', items: [], fetchedAt: null, stale: false, error: /failed to fetch|networkerror/i.test(e.message) ? 'браузер не получил ответ (сеть или CORS)' : e.message, newest: null } })),
       )
-    })
+    })).then(() => done(okN > 0))
     return () => { alive = false }
   }, [key, tick]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const t = setInterval(() => { if (document.visibilityState === 'visible') setTick((x) => x + 1) }, REFRESH); return () => clearInterval(t) }, [])
-  const reload = useCallback(() => { force.current = true; setTick((x) => x + 1) }, [])
   return { st, reload }
 }
 

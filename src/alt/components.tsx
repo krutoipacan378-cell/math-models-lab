@@ -1,6 +1,7 @@
 /** Переиспользуемые компоненты раздела Alt Data: спарклайн, KPI-плитка, сортируемая таблица, боковая панель, подвал источника, ошибки, проверка ключей. */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { fetchWithCache, type Cached, type FetchOpts } from './fetchWithCache'
+import { useReloadPromise } from '../lib/refresh'
 import { getKey, keyDoc, type KeyName } from './config'
 
 /* ---------- формат ---------- */
@@ -38,14 +39,15 @@ export type DataState<T> = { status: 'loading' | 'ok' | 'error'; data: T | null;
 export function useAltData<R, T = R>(url: string | null, ttlMs: number, map?: (raw: R) => T, opts?: FetchOpts & { refreshMs?: number }): DataState<T> {
   const [st, setSt] = useState<Omit<DataState<T>, 'reload'>>({ status: 'loading', data: null, fetchedAt: null, fromCache: false, stale: false })
   const [tick, setTick] = useState(0), force = useRef(false)
+  const reload = useCallback(() => { force.current = true; setTick((x) => x + 1) }, []), done = useReloadPromise(reload)
   const mapRef = useRef(map); mapRef.current = map
   useEffect(() => {
-    if (!url) return
+    if (!url) { done(true); return }
     let alive = true
     setSt((s) => ({ ...s, status: s.data ? s.status : 'loading', error: undefined }))
     fetchWithCache<R>(url, ttlMs, { ...opts, force: force.current }).then(
-      (r: Cached<R>) => { if (!alive) return; try { const data = mapRef.current ? mapRef.current(r.data) : (r.data as unknown as T); setSt({ status: 'ok', data, fetchedAt: r.fetchedAt, fromCache: r.fromCache, stale: r.stale, staleReason: r.staleReason }) } catch (e) { setSt({ status: 'error', data: null, fetchedAt: null, fromCache: false, stale: false, error: 'неожиданный формат ответа: ' + (e as Error).message }) } },
-      (e: Error) => alive && setSt({ status: 'error', data: null, fetchedAt: null, fromCache: false, stale: false, error: e.message }),
+      (r: Cached<R>) => { done(!r.stale); if (!alive) return; try { const data = mapRef.current ? mapRef.current(r.data) : (r.data as unknown as T); setSt({ status: 'ok', data, fetchedAt: r.fetchedAt, fromCache: r.fromCache, stale: r.stale, staleReason: r.staleReason }) } catch (e) { setSt({ status: 'error', data: null, fetchedAt: null, fromCache: false, stale: false, error: 'неожиданный формат ответа: ' + (e as Error).message }) } },
+      (e: Error) => { done(false); if (alive) setSt({ status: 'error', data: null, fetchedAt: null, fromCache: false, stale: false, error: e.message }) },
     )
     force.current = false
     return () => { alive = false }
@@ -55,7 +57,6 @@ export function useAltData<R, T = R>(url: string | null, ttlMs: number, map?: (r
     const t = setInterval(() => { if (document.visibilityState === 'visible') setTick((x) => x + 1) }, opts.refreshMs)
     return () => clearInterval(t)
   }, [opts?.refreshMs])
-  const reload = useCallback(() => { force.current = true; setTick((x) => x + 1) }, [])
   return { ...st, reload }
 }
 

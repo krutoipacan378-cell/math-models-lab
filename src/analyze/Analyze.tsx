@@ -169,6 +169,7 @@ export default function Analyze({ sub }: { sub: string }) {
         </ol>
       </Panel>}
 
+      {res && !busy && <button type="button" onClick={start} className="an-re cursor-pointer rounded-[4px] bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:brightness-110">Актуализировать данные</button>}
       {res && <Verdict r={res} />}
     </div>
   )

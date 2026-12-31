@@ -70,6 +70,17 @@ async function loadYahooNews(seen: Set<string>) {
   } catch { /* файла нет — только живые источники */ }
 }
 
+/** Кнопка «Актуализировать»: перечитать файл новостей и заново спросить живые источники по активу. */
+export async function refreshNews(asset?: string, q?: string) {
+  const have = new Set(state.items.map((n) => n.asset + n.title))
+  await loadYahooNews(have)
+  if (!asset || !q) return
+  try {
+    const got = (await fetchOne(NEWS_TARGETS.find((t) => t.asset === asset) ?? { asset, label: q, q })).filter((n) => !have.has(n.asset + n.title)).map((n) => ({ ...n, via: 'live' as const }))
+    if (got.length) set({ items: [...state.items, ...got].sort((a, b) => b.time - a.time) })
+  } catch { set({ errors: state.errors + 1 }) }
+}
+
 export function startNewsScan() {
   if (state.running || state.done) return
   set({ running: true })

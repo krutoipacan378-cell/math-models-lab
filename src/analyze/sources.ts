@@ -1,13 +1,11 @@
 /** Живые данные для экрана «Анализ»: всё запрашивается в момент нажатия кнопки. Ничего не подставляется: нет ответа → ошибка. */
-import { REGISTRY, type RegistryAsset } from '../lib/assets'
+import { perpOf, REGISTRY, type RegistryAsset } from '../lib/assets'
 import { NEWS_TARGETS, type NewsItem } from '../lib/news'
 import { isRelevant, sourceWeight } from '../lib/newsScore'
 import type { Series } from '../lib/marketData'
 import type { Bars } from './signal'
 
 const FAPI = 'https://fapi.binance.com'
-/** Бессрочные контракты Binance для активов реестра, у которых тикер отличается от «тикер+USDT». null — контракта нет. */
-const PERP: Record<string, string | null> = { gold: 'XAUUSDT', silver: 'XAGUSDT', brk: 'BRKBUSDT', spcx: 'SPCXUSDT', ton: 'GRAMUSDT', ust: null, ig: null }
 const NEWS_Q: Record<string, string> = { ton: 'Toncoin OR "Gram token" Telegram', brk: 'Berkshire Hathaway', spy: 'S&P 500', ust: 'Treasury yields', ig: 'corporate bonds' }
 const RU: Record<string, string> = { gold: 'золото', silver: 'серебро', btc: 'биткоин биткойн', eth: 'эфир эфириум', sol: 'солана', ton: 'тон gram', xrp: 'рипл', tsla: 'тесла', aapl: 'эпл', nvda: 'нвидиа' }
 
@@ -15,7 +13,7 @@ export type Target = { id: string; name: string; ticker: string; perp: string | 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 export const BASE_TARGETS: Target[] = REGISTRY.map((a) => {
-  const perp = a.id in PERP ? PERP[a.id] : (a.binance ?? a.ticker.replace(/[^A-Z0-9]/g, '') + 'USDT')
+  const perp = perpOf(a)
   return { id: a.id, name: a.name, ticker: perp?.replace(/USDT$/, '') ?? a.ticker, perp, crypto: a.group === 'crypto', reg: a, alias: `${a.name} ${a.ticker} ${a.q} ${RU[a.id] ?? ''}`.toLowerCase() }
 })
 

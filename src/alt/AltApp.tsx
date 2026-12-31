@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
 import { Box, DataTable, ErrorBox, KeyGate, KpiTile, KV, Loading, SidePanel, SourceBar, StaleNote, fmtDur, fmtNum, fmtPct, fmtUTC, toneCls, useAltData, useNow, type Col, type DataState, type SourceInfo } from './components'
 import { KEY_DOCS, hasKey, type KeyName } from './config'
 import type { MapPoint } from './AltMap'
+import { RefreshButton } from '../components/RefreshButton'
 import { useSeriesMany, type Series } from '../lib/marketData'
 import { assetById } from '../lib/assets'
 
@@ -43,6 +44,7 @@ export default function AltApp({ sub }: { sub: string }) {
         <a href="#/alt" className="alt-tab" aria-current={!sec ? 'page' : undefined}>Overview</a>
         {SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id} className="alt-tab" aria-current={sec?.id === s.id ? 'page' : undefined}>{s.label}{!s.ready && <span className="soon">soon</span>}</a>)}
       </nav>
+      {sec?.id !== 'orbit' && <div className="px-3 pt-3 md:px-5"><RefreshButton key={sec?.id ?? ''} alt /></div>}
       <div className="px-3 py-3 md:px-5">
         {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="Ships" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="Orbit" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="Attention" />}><AttentionScreen /></Suspense> : sec?.id === 'prediction' ? <Suspense fallback={<Loading what="Prediction" />}><PredictionScreen /></Suspense> : sec?.id === 'jets' ? <Suspense fallback={<Loading what="Jets" />}><JetsScreen /></Suspense> : sec?.id === 'power' ? <Suspense fallback={<Loading what="Power" />}><PowerScreen /></Suspense> : sec?.id === 'insiders' ? <Suspense fallback={<Loading what="Insiders" />}><InsidersScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="Positioning" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
       </div>
@@ -214,6 +216,8 @@ function MarketsBlock() {
   const yFile = yahoo.length ? Math.max(...yahoo.map((r) => Date.parse(r.s.updated) || 0)) : 0
   const lTime = live.length ? Math.max(...live.map((r) => Date.parse(r.s.updated) || 0)) : null
   const srcs: SourceInfo[] = [{ name: 'Yahoo Finance (yfinance) · дневные цены закрытия', href: 'https://finance.yahoo.com', dataTime: yTime, fetchedAt: yFile || null, delayNote: 'время данных = последнее дневное закрытие; файлы сайта обновляются по расписанию', status: M.loading ? 'loading' : yahoo.length ? 'ok' : 'error' }]
+  const fresh = yahoo.filter((r) => r.s.liveAt)
+  if (fresh.length) srcs.push({ name: 'Binance Futures · живая цена акций, фондов и металлов (' + fresh.length + ')', href: 'https://www.binance.com', dataTime: Math.max(...fresh.map((r) => Date.parse(r.s.liveAt!))), delayNote: 'цена контракта, приведённая к уровню Yahoo; вне торгов США — последнее закрытие', status: 'ok' })
   if (live.length) srcs.push({ name: 'Binance · дневные свечи крипты (' + live.map((r) => r.ticker).join(', ') + ')', href: 'https://www.binance.com', dataTime: lTime, delayNote: 'текущая дневная свеча, цена на момент загрузки', status: 'ok' })
   return (
     <Box title="Рынки · дневные цены (таблица со спарклайнами)">

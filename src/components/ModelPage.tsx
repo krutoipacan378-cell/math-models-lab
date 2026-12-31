@@ -5,6 +5,12 @@ import { categoryById, TYPE_LABEL } from '../models/categories'
 import { load, save } from '../lib/storage'
 import { ParamPanel } from './ParamPanel'
 import { Panel } from './ui'
+import { RefreshButton } from './RefreshButton'
+import { refreshNews } from '../lib/news'
+import { assetById } from '../lib/assets'
+
+/** Модели на реальных рыночных данных. */
+const REAL = new Set(['asset-analysis', 'backtest', 'compare', 'portfolio-risk', 'aladdin'])
 import { ExplanationBlock } from './Formula'
 
 export function ModelPage({ model }: { model: ModelDef<any> }) {
@@ -28,6 +34,7 @@ export function ModelPage({ model }: { model: ModelDef<any> }) {
         </div>
         <h1 className="font-display text-[34px] leading-[1.05] text-fg md:text-[42px]">{model.name}</h1>
         <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-fg-2">{model.summary}</p>
+        {REAL.has(model.id) && params.mode !== 'demo' && params.mode !== 'model' && <div className="mt-3"><RefreshButton onRun={() => { const a = model.id === 'asset-analysis' ? assetById(String(params.profile)) : undefined; void refreshNews(a?.id, a?.q) }} /></div>}
         <div className="gold-rule mt-4" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
