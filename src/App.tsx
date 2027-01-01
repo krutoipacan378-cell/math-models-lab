@@ -5,11 +5,11 @@ import { ModelPage } from './components/ModelPage'
 import { Today } from './pages/Today'
 import { Models } from './pages/Models'
 import { TerminalHome } from './pages/Terminal'
-import { Soon } from './pages/Soon'
 
 // раздел Alt Data грузится отдельным чанком (карта MapLibre и т.п. не утяжеляют остальной сайт)
 const AltApp = lazy(() => import('./alt/AltApp'))
 // «Анализ»: живая проверка актива по кнопке
+const Forecast = lazy(() => import('./pages/Forecast').then((m) => ({ default: m.Forecast })))
 const Analyze = lazy(() => import('./analyze/Analyze'))
 
 function useHashRoute() {
@@ -72,7 +72,7 @@ export default function App() {
           : tab === 'alt' ? <Suspense fallback={wait}><AltApp sub={sub} /></Suspense>
           : tab === 'terminal' ? <TerminalHome />
           : tab === 'models' ? <Models />
-          : tab === 'forecast' || tab === 'check' ? <Soon tab={tab} />
+          : tab === 'forecast' ? <Suspense fallback={wait}><Forecast /></Suspense>
           : <Today />}
       </main>
       <footer className="foot">

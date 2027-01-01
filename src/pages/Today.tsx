@@ -1,35 +1,11 @@
-import { useEffect, useState } from 'react'
-import { useCanvas } from '../hooks/useCanvas'
-import { usePalette, useTheme } from '../hooks/useTheme'
-import { useBtcDay, type BtcDay } from '../lib/btcLive'
-import { FONT } from '../lib/font'
+import { useEffect, useMemo, useState } from 'react'
+import { assetById, GROUP_LABEL, REGISTRY } from '../lib/assets'
 import { NEWS_TARGETS, startNewsScan, timeAgo, useNews } from '../lib/news'
-
-const price = (v: number) => v.toLocaleString('ru-RU', { maximumFractionDigits: 0 })
-const hhmm = (t: number) => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
-
-/** Реальная цена за сутки: белая линия на чёрном (синий оставлен предсказаниям). */
-function DayLine({ d }: { d: BtcDay }) {
-  const pal = usePalette()
-  const { ref } = useCanvas((ctx, w, h) => {
-    ctx.clearRect(0, 0, w, h)
-    const R = 62, T = 14, B = 26, iw = w - R, ih = h - T - B
-    const lo = Math.min(...d.c), hi = Math.max(...d.c), span = hi - lo || 1
-    const t0 = d.t[0], t1 = d.t[d.t.length - 1]
-    const x = (t: number) => ((t - t0) / (t1 - t0)) * iw, y = (v: number) => T + (1 - (v - lo) / span) * ih
-    ctx.font = '13px ' + FONT; ctx.fillStyle = pal.fg3; ctx.strokeStyle = pal.line; ctx.lineWidth = 1
-    ctx.textBaseline = 'middle'; ctx.textAlign = 'left'
-    for (const v of [hi, lo]) { const yy = Math.round(y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(iw, yy); ctx.stroke(); ctx.fillText(price(v), iw + 10, yy) }
-    ctx.textBaseline = 'alphabetic'
-    const n = w < 560 ? 3 : 5
-    for (let i = 0; i < n; i++) { const t = t0 + ((t1 - t0) * i) / (n - 1); ctx.textAlign = i === 0 ? 'left' : i === n - 1 ? 'right' : 'center'; ctx.fillText(hhmm(t), x(t), h - 6) }
-    ctx.strokeStyle = pal.market; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'
-    ctx.beginPath(); d.c.forEach((v, i) => (i ? ctx.lineTo(x(d.t[i]), y(v)) : ctx.moveTo(x(d.t[i]), y(v)))); ctx.stroke()
-    const last = d.c[d.c.length - 1]
-    ctx.fillStyle = pal.market; ctx.beginPath(); ctx.arc(iw, y(last), 3, 0, 7); ctx.fill()
-  }, [d, pal])
-  return <canvas ref={ref} className="block h-[220px] w-full md:h-[300px]" role="img" aria-label={`Цена BTC за сутки: от ${price(Math.min(...d.c))} до ${price(Math.max(...d.c))} долларов`} />
-}
+import { hName, loadHist, MODEL_NAME, modeOf, money, NoForecast, pc, setAsset, spc, useHist, when, type Hist, type SummaryFile } from '../quant/data'
+import type { ModelId } from '../quant/engine'
+import { Fan } from '../quant/Fan'
+import { AssetPicker, hstat, Section, strength, useChoice, useSeen, verdictLine } from '../quant/ui'
+import { cut, forecast, useForecast } from '../quant/useForecast'
 
 function News() {
   const news = useNews(), [all, setAll] = useState(false)
@@ -59,49 +35,70 @@ function News() {
   )
 }
 
+/** Прошлый прогноз, который уже закончился: считаем заново по данным того момента и кладём поверх случившееся. */
+function LastClosed({ h, model, H }: { h: Hist; model: ModelId; H: number }) {
+  const past = useMemo(() => cut(h, H), [h.id, h.t[h.t.length - 1], H]) // eslint-disable-line react-hooks/exhaustive-deps
+  const { f } = useForecast(past, { model, H, N: 4096, W: 560, R: 320, back: h.mode.kind === 'crypto' ? 48 : 60 })
+  if (!f) return <p className="italic text-fg-2">Считаем пути.</p>
+  const n = h.c.length, act = h.c.slice(n - H), s0 = f.h.c[f.h.c.length - 1], x = Math.log(act[H - 1] / s0), q = f.sum.q, up = f.sum.pUp >= 0.5
+  const where = x >= q[2] && x <= q[4] ? 'в середину веера, где ждали половину путей' : x >= q[1] && x <= q[5] ? 'внутрь интервала 80 %' : x >= q[0] && x <= q[6] ? 'в край веера: за пределы 80 %, но внутри 95 %' : 'за пределы интервала 95 %. Такое бывает в одном случае из двадцати'
+  return <>
+    <p className="max-w-[62ch] text-[21px] leading-snug">{when(h.mode, h.t[n - 1 - H])} модель ставила на {up ? 'рост' : 'падение'} с вероятностью {pc(up ? f.sum.pUp : 1 - f.sum.pUp, 0)}. Цена {x >= 0 ? 'выросла' : 'упала'} на {pc(Math.abs(Math.expm1(x)), 2)} и попала {where}.</p>
+    <Fan f={f} actual={act} compact share={0.6} className="is-compact mt-6" />
+    <p className="text-[14px] text-fg-3">Прогноз пересчитан сейчас, но только по ценам до {when(h.mode, h.t[n - 1 - H])}.</p>
+  </>
+}
+
+type Row = { price?: number; p?: number; note?: string }
+function AllAssets({ stats }: { stats: SummaryFile | null }) {
+  const { ref, seen } = useSeen<HTMLDivElement>(), [rows, set] = useState<Record<string, Row>>({})
+  useEffect(() => {
+    if (!seen || !stats) return
+    let on = true; const todo = [...REGISTRY]
+    const one = async () => { for (let a = todo.shift(); a && on; a = todo.shift()) { const id = a.id, m = modeOf(a); let r: Row
+      try { const h = await loadHist(id, 60000), f = await forecast(h, { model: 'garch', H: m.def, N: 1024 }); r = { price: h.price, p: f.sum.pUp } } catch (e) { r = { note: e instanceof NoForecast ? e.message : 'Источник не ответил.' } }
+      if (on) set((x) => ({ ...x, [id]: r })) } }
+    void Promise.all([one(), one(), one(), one()]); return () => { on = false }
+  }, [seen, stats])
+  const status = (id: string) => { const s = stats?.assets[id], H = modeOf(assetById(id)!).def, e = hstat(s, H)?.m.garch; return !s ? 'нет данных' : s.skip || !e ? 'мало истории' : e.edge[0] > 0 && e.pHolm < 0.05 ? 'лучше монетки' : 'не лучше монетки' }
+  return (
+    <div ref={ref} className="scrollx"><table className="qt"><thead><tr><th>Актив</th><th className="r">Цена, $</th><th className="r">Вверх</th><th className="max-sm:hidden">Срок</th><th>На истории</th></tr></thead>
+      {[...new Set(REGISTRY.map((a) => a.group))].map((g) => <tbody key={g}><tr><td colSpan={5} className="pt-7! text-[14px] italic text-fg-3">{GROUP_LABEL[g]}</td></tr>
+        {REGISTRY.filter((a) => a.group === g).map((a) => { const r = rows[a.id]; return <tr key={a.id}><td><a className="link" href="#/forecast" onClick={() => setAsset(a.id)}>{a.name}</a></td>{r?.note ? <td colSpan={3} className="text-fg-3">{r.note}</td> : <><td className="r">{r ? money(r.price!) : '…'}</td><td className="r">{r ? pc(r.p!, 0) : '…'}</td><td className="text-fg-2 max-sm:hidden">{hName(modeOf(a), modeOf(a).def)}</td></>}<td className="text-fg-2">{status(a.id)}</td></tr> })}</tbody>)}
+    </table></div>
+  )
+}
+
 const DOORS = [
   ['#/analyze', 'Анализ', 'Актив, живая цена, новости и проверенное на истории правило.'],
   ['#/terminal', 'Терминал', 'Риск портфеля, бэктест, сравнение активов, поверхность волатильности.'],
-  ['#/alt', 'Alt Data', 'Суда, рейсы, электроэнергия, инсайдеры, события мира.'],
-  ['#/models', 'Модели', 'Вероятность, процессы, опционы и теория игр с формулами.'],
 ] as const
 
 export function Today() {
-  const { data, error, loading } = useBtcDay()
-  const dark = useTheme() === 'dark'
+  const c = useChoice(), { a, mode, H, model, stat } = c, { data: h, error, loading, reload } = useHist(a.id, 15000)
+  const { f, error: ferr, busy } = useForecast(c.ready ? h : null, { model, H, N: 4096, W: 760, R: 380, back: mode.kind === 'crypto' ? 96 : 120 })
   useEffect(() => { startNewsScan() }, [])
-  const ch = data ? data.price / data.c[0] - 1 : 0
+  const cr = mode.kind === 'crypto', ref = h ? h.c[h.c.length - (cr ? 289 : 2)] : 0, ch = h && ref ? h.price / ref - 1 : 0, ms = hstat(stat, H)?.m[model], hs = hstat(stat, H)
   return (
-    <div className="page-air">
-      <h1 className="caps">Биткоин сейчас</h1>
-      {data ? (
-        <>
-          <div className="hero-num mt-5" aria-live="off">{price(data.price)}<small> $</small></div>
-          <p className="mt-3 text-[19px] italic text-fg-2">
-            {ch === 0 ? 'без изменений' : <><span className={ch > 0 ? 'text-good' : 'text-bad'}>{ch > 0 ? '↑ +' : '↓ −'}{Math.abs(ch * 100).toFixed(2).replace('.', ',')} %</span> за сутки</>}
-          </p>
-          <div className="mt-10"><DayLine d={data} /></div>
-          <p className={'mt-3 text-[14px] ' + (data.stale && error ? 'text-warn' : 'text-fg-3')}>
-            {data.stale && error
-              ? `Источник цен сейчас недоступен. Последние данные: ${new Date(data.at).toLocaleString('ru-RU')}.`
-              : `Binance, BTC/USDT, обновлено в ${new Date(data.at).toLocaleTimeString('ru-RU')}. ${dark ? 'Белая' : 'Чёрная'} линия: то, что уже случилось.`}
-          </p>
-        </>
-      ) : <p className="mt-6 text-[19px] italic text-fg-2">{loading ? 'Загружаем цену.' : 'Нет данных: источник цен недоступен.'}</p>}
-
-      <section className="mt-20">
-        <h2 className="caps">Разделы</h2>
-        <ul className="mt-3 border-t border-line">
-          {DOORS.map(([h, t, d]) => (
-            <li key={h} className="border-b border-line">
-              <a href={h} className="group grid items-baseline gap-x-8 gap-y-1 py-5 md:grid-cols-[220px_minmax(0,1fr)]">
-                <span className="text-[26px] leading-tight group-hover:text-accent">{t}</span>
-                <span className="text-[16px] italic text-fg-2">{d}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+    <div className="page-dense">
+      <h1 className="text-[22px] md:text-[26px]"><span className="sr-only">Сегодня: </span><AssetPicker /></h1>
+      {h ? <>
+        <p className="hero-num mt-5">{money(h.price)}<small> $</small></p>
+        <p className="mt-3 text-[19px] italic text-fg-2">{ch >= 0 ? '↑ ' : '↓ '}{spc(ch)} {cr ? 'за сутки' : `за день, закрытие ${when(mode, h.t[h.t.length - 1])}`}</p>
+      </> : <p className="mt-6 text-[20px] italic text-fg-2">{error || (loading ? 'Загружаем цену.' : 'Нет данных.')}</p>}
+      {(error && !h || ferr) && <p className="mt-4">{ferr} <button type="button" className="btn" onClick={reload}>Загрузить заново</button></p>}
+      {f && h && <>
+        <Fan f={f} busy={busy} compact share={0.55} className="is-compact mt-8" />
+        <p className={'text-[14px] ' + (h.stale ? 'text-warn' : 'text-fg-3')}>{h.stale ? `Источник цен не отвечает. Последние данные: ${when(mode, h.t[h.t.length - 1])}.` : `${h.source}. Прогноз от ${cr ? 'свечи' : 'закрытия'} ${when(mode, h.t[h.t.length - 1])}, срок ${hName(mode, H)}, модель ${MODEL_NAME[model]}.`}</p>
+        <p className="display-1 mt-12">{verdictLine(f.sum.pUp).replace(strength(f.sum.pUp), '')}<em>{strength(f.sum.pUp)}</em></p>
+        <p className="mt-6 max-w-[62ch] text-[18px] leading-relaxed text-fg-2">{ms ? `На истории, прогнозов ${hs!.n.toLocaleString('ru-RU')}: направление угадано в ${pc(ms.hit)} случаев, в интервал 80 % цена попала в ${pc(ms.cov[1].k)}.` : `Проверить модель на истории нельзя: ${stat?.skip ?? 'нет данных'}.`}</p>
+        <p className="mt-6 flex flex-wrap gap-x-8 gap-y-2 text-[18px] italic"><a className="link" href="#/forecast">Открыть прогноз</a><a className="link" href="#/check">Насколько этому верить</a></p>
+        {h.c.length > H + 120 && <Section title="Прошлый прогноз"><LastClosed h={h} model={model} H={H} /></Section>}
+      </>}
+      <Section title="Все активы" note="Монеты на 2 часа вперёд, остальные на 5 торговых дней. Модель GARCH, 1 024 пути."><AllAssets stats={c.stats} /></Section>
+      <ul className="mt-16 border-t border-line">
+        {DOORS.map(([to, t, d]) => <li key={to} className="border-b border-line"><a href={to} className="group grid items-baseline gap-x-8 gap-y-1 py-5 md:grid-cols-[220px_minmax(0,1fr)]"><span className="text-[26px] leading-tight group-hover:text-accent">{t}</span><span className="text-[16px] italic text-fg-2">{d}</span></a></li>)}
+      </ul>
       <News />
     </div>
   )

@@ -8,3 +8,9 @@ scripts/update_data.log
 
 # Полное ТЗ, только локально
 docs/_spec.md
+
+# обучение: окружение, сырые данные, черновики
+/research/.venv/
+/research/data/
+/research/out/
+__pycache__/
