@@ -69,9 +69,9 @@ function View({ params: p, setParams }: ViewProps<P>) {
           <LineChartBox data={data} x="t" height={320} xLabel="дни"
             series={[{ key: 'S', name: 'S — восприимчивые', color: 'var(--s1)' }, ...(seir ? [{ key: 'E', name: 'E — латентные', color: 'var(--s4)' }] : []), { key: 'I', name: 'I — заражённые', color: 'var(--s8)' }, { key: 'R', name: 'R — переболевшие/привитые', color: 'var(--s3)' }, { key: 'Ibase', name: 'I без мер', color: 'var(--fg-3)', dash: true, width: 1.5 }]}
             refX={[{ v: cur.t, color: 'var(--fg-3)' }]} refArea={p.q > 0 ? [{ x1: p.qStart, x2: Math.min(p.T, p.qStart + p.qDays), color: 'var(--s7)' }] : undefined} />
-          {p.q > 0 && <div className="mt-1 text-[11px] text-fg-3">Фиолетовая полоса — период карантина (контакты −{pct(p.q, 0)}).</div>}
+          {p.q > 0 && <div className="mt-1 text-[13px] text-fg-3">Закрашенная полоса — период карантина (контакты −{pct(p.q, 0)}).</div>}
         </Panel>
-        <Panel title="Фазовый портрет S–I" actions={<span className="text-[11px] text-fg-3">клик — новое I₀</span>}>
+        <Panel title="Фазовый портрет S–I" actions={<span className="text-[13px] text-fg-3">клик — новое I₀</span>}>
           <PhasePortrait view={{ x0: 0, x1: p.N, y0: 0, y1: Math.max(peak.I, peakBase.I) * 1.1 }} height={320} xLabel="S" yLabel="I"
             trajectories={[{ pts: base.map((r) => [r.S, r.I] as [number, number]), color: 'var(--fg-3)', width: 1.5 }, { pts: rows.map((r) => [r.S, r.I] as [number, number]) }]}
             headIndex={pb.idx} points={[{ x: p.N / p.R0, y: 0, label: 'S = N/R0 (пик)' }]}

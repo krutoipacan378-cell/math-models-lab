@@ -88,7 +88,7 @@ export function KpiTile({ label, value, change, changeLabel, spark, sub, tone = 
         <div className="num truncate text-[22px] leading-none font-medium tracking-tight text-[var(--alt-fg)]">{value}</div>
         {spark && <Sparkline data={spark} width={78} height={22} tone={tone === 'neutral' ? 'accent' : 'auto'} />}
       </div>
-      <div className="num flex items-center gap-2 text-[11px]">
+      <div className="num flex items-center gap-2 text-[13px]">
         {change !== undefined && <span className={tone === 'neutral' ? 'alt-acc' : toneCls(change)}>{change == null ? '—' : (change > 0 ? '▲ ' : change < 0 ? '▼ ' : '') + fmtPct(change, 1)}</span>}
         {changeLabel && <span className="text-[var(--alt-fg-3)]">{changeLabel}</span>}
         {sub && <span className="truncate text-[var(--alt-fg-3)]">{sub}</span>}
@@ -192,7 +192,7 @@ export function Box({ title, right, children, className = '' }: { title?: ReactN
 /* ---------- состояния ---------- */
 export function ErrorBox({ source, error, onRetry }: { source: string; error?: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 border border-[var(--alt-down)]/40 bg-[var(--alt-down)]/5 px-3 py-3 text-[12px]">
+    <div className="flex flex-wrap items-center gap-3 border border-[var(--alt-down)]/40 bg-[var(--alt-down)]/5 px-3 py-3 text-[13px]">
       <span className="alt-live off" />
       <span><b className="font-medium text-[var(--alt-fg)]">Источник недоступен</b><span className="text-[var(--alt-fg-2)]"> · {source}{error ? ` · ${error}` : ''}</span></span>
       <span className="text-[var(--alt-fg-3)]">Данные не показываются, чтобы не подменять их выдуманными.</span>
@@ -201,11 +201,11 @@ export function ErrorBox({ source, error, onRetry }: { source: string; error?: s
   )
 }
 export function Loading({ what }: { what: string }) {
-  return <div className="num px-3 py-6 text-center text-[11px] tracking-[0.1em] text-[var(--alt-fg-3)] uppercase">Загрузка · {what}…</div>
+  return <div className="num px-3 py-6 text-center text-[13px] tracking-[0.1em] text-[var(--alt-fg-3)] uppercase">Загрузка · {what}…</div>
 }
 export function StaleNote({ st }: { st: Pick<DataState<unknown>, 'stale' | 'staleReason' | 'fetchedAt'> }) {
   if (!st.stale) return null
-  return <div className="border border-[var(--alt-warn)]/40 bg-[var(--alt-warn)]/5 px-3 py-2 text-[11.5px] text-[var(--alt-warn)]">Источник сейчас недоступен ({st.staleReason}). Показана последняя сохранённая копия от {fmtUTC(st.fetchedAt)}.</div>
+  return <div className="border border-[var(--alt-warn)]/40 bg-[var(--alt-warn)]/5 px-3 py-2 text-[13px] text-[var(--alt-warn)]">Источник сейчас недоступен ({st.staleReason}). Показана последняя сохранённая копия от {fmtUTC(st.fetchedAt)}.</div>
 }
 
 /* ---------- ключи ---------- */
@@ -214,7 +214,7 @@ export function KeyGate({ keys, children }: { keys: KeyName[]; children: ReactNo
   const missing = keys.filter((k) => !getKey(k))
   if (!missing.length) return <>{children}</>
   return (
-    <div className="alt-box px-4 py-4 text-[12.5px]">
+    <div className="alt-box px-4 py-4 text-[13px]">
       {missing.map((k) => { const d = keyDoc(k); return (
         <div key={k} className="mb-2 last:mb-0">
           <div className="text-[var(--alt-fg)]">Добавь ключ <span className="num alt-acc">{k}</span> в <span className="num">config.js</span></div>
@@ -238,7 +238,7 @@ export type SourceInfo = {
 export function SourceBar({ sources }: { sources: SourceInfo[] }) {
   const now = useNow(1000)
   return (
-    <footer className="num mt-4 border-t border-[var(--alt-line)] pt-2 text-[10.5px] text-[var(--alt-fg-3)]">
+    <footer className="num mt-4 border-t border-[var(--alt-line)] pt-2 text-[13px] text-[var(--alt-fg-3)]">
       {sources.map((s, i) => (
         <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1">
           <span className="flex items-center gap-1.5">

@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { useMemo } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
@@ -63,10 +64,10 @@ function View({ params: p, setParam }: ViewProps<P>) {
             const line = (f: (t: number) => number, color: string, dash: number[]) => { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath(); xs.forEach((t, i) => (i ? ctx.lineTo(sc.sx(t), sc.sy(f(t))) : ctx.moveTo(sc.sx(t), sc.sy(f(t))))); ctx.stroke(); ctx.setLineDash([]) }
             line(H0, pal.fg, []); line(H1, pal.s[6], [6, 4])
             ctx.strokeStyle = pal.s[2]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sc.sx(smp.t), sc.sy(0)); ctx.lineTo(sc.sx(smp.t), sc.sy(ymax)); ctx.stroke()
-            ctx.fillStyle = pal.fg2; ctx.font = '11px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('t набл.', sc.sx(smp.t) + 4, sc.sy(ymax) + 12)
+            ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; ctx.fillText('t набл.', sc.sx(smp.t) + 4, sc.sy(ymax) + 12)
           }} />
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-fg-2">
-          <span>━ H₀: t ~ t({df})</span><span style={{ color: 'var(--s7)' }}>╍ H₁: нецентральное t, δ = {fmt(delta, 3)}</span>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-fg-2">
+          <span>━ H₀: t ~ t({df})</span><span>╍ H₁: нецентральное t, δ = {fmt(delta, 3)}</span>
           <span><span className="mr-1 inline-block h-2 w-3 opacity-60" style={{ background: 'var(--bad)' }} />α — ошибка I рода</span>
           <span><span className="mr-1 inline-block h-2 w-3 opacity-40" style={{ background: 'var(--s7)' }} />β — ошибка II рода</span>
           <span><span className="mr-1 inline-block h-2 w-3" style={{ background: 'var(--s3)' }} />p-value (площадь хвоста за t набл.)</span>
@@ -128,7 +129,7 @@ export const model = defineModel<P>({
       { tex: 'T \\sim t_{n-1}(\\delta),\\quad \\delta = \\frac{\\mu - \\mu_0}{\\sigma/\\sqrt n}\;\\text{ при } H_1', caption: 'Нецентральное t-распределение' },
       { tex: '1-\\beta = P_{H_1}(|T| > t_{1-\\alpha/2,\\,n-1})' },
     ],
-    watch: 'Красная площадь — α (фиксирована нами), фиолетовая — β: часть альтернативного распределения, попавшая в зону «не отвергаем». Увеличьте n: кривая H₁ уезжает вправо, β сжимается. Уменьшите α — критические линии раздвигаются, и β растёт: ошибки I и II рода — компромисс. Жмите «Новая выборка» — p-value скачет даже при одном и том же эффекте.',
+    watch: 'Площадь α фиксирована нами; площадь β: часть альтернативного распределения, попавшая в зону «не отвергаем». Увеличьте n: кривая H₁ уезжает вправо, β сжимается. Уменьшите α — критические линии раздвигаются, и β растёт: ошибки I и II рода — компромисс. Жмите «Новая выборка» — p-value скачет даже при одном и том же эффекте.',
     applications: 'A/B-тесты в продуктах, клинические испытания (расчёт размера выборки для мощности 80%), контроль качества производства, научные эксперименты; понимание p-hacking и кризиса воспроизводимости.',
   },
   preview(ctx, w, h, color, fg) {

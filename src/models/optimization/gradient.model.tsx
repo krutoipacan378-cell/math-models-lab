@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { useMemo } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { usePlayback } from '../../hooks/usePlayback'
@@ -115,13 +116,13 @@ function View({ params: p, setParams }: ViewProps<P>) {
                 const L = Math.min(Math.abs(sc.sx(v.x1) - sc.sx(v.x0)), Math.abs(sc.sy(v.y1) - sc.sy(v.y0))) / 19 * 0.42
                 for (const a of field.pts) {
                   const X = sc.sx(a.x), Y = sc.sy(a.y), ux = a.gx / (a.m || 1), uy = -a.gy / (a.m || 1)
-                  ctx.strokeStyle = ctx.fillStyle = cmapCss(colored ? 'viridis' : cm, field.t(a.m)); ctx.lineWidth = 1.4
+                  ctx.strokeStyle = ctx.fillStyle = cmapCss(cm, field.t(a.m)); ctx.lineWidth = 1.4
                   ctx.beginPath(); ctx.moveTo(X - ux * L, Y - uy * L); ctx.lineTo(X + ux * L, Y + uy * L); ctx.stroke()
                   const ang = Math.atan2(uy, ux); ctx.beginPath(); ctx.moveTo(X + ux * L, Y + uy * L)
                   ctx.lineTo(X + ux * L - 5 * Math.cos(ang - 0.45), Y + uy * L - 5 * Math.sin(ang - 0.45)); ctx.lineTo(X + ux * L - 5 * Math.cos(ang + 0.45), Y + uy * L - 5 * Math.sin(ang + 0.45)); ctx.fill()
                 }
               }
-              ctx.fillStyle = pal.fg; ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+              ctx.fillStyle = pal.fg; ctx.font = '14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
               for (const [a, b] of fn.minima) ctx.fillText('★', sc.sx(a), sc.sy(b))
               for (const r of runs) {
                 const col = r.color.startsWith('var') ? pal.s[+r.color.match(/\d+/)![0] - 1] : r.color
@@ -142,15 +143,15 @@ function View({ params: p, setParams }: ViewProps<P>) {
           {(colored || field || p.stepColor) && grid && (
             <div className="mt-2 space-y-1.5">
               {colored && <Colorbar name={cm} label="f(x, y)" value={(t) => fieldValueAt(grid, t)} fmt={(x) => fmt(x, 2)} />}
-              {field && <Colorbar name={colored ? 'viridis' : cm} label="|∇f|" value={field.val} fmt={(x) => fmt(x, 2)} />}
+              {field && <Colorbar name={cm} label="|∇f|" value={field.val} fmt={(x) => fmt(x, 2)} />}
               {p.stepColor && <Colorbar name={cm} label="шаг" value={(t) => t * p.steps} fmt={(x) => String(Math.round(x))} />}
             </div>
           )}
         </Panel>
         <div className="flex flex-col gap-4">
           <Panel title="Итог по методам" bodyClass="p-0">
-            <table className="w-full text-xs">
-              <thead className="text-left text-[11px] uppercase tracking-wide text-fg-3"><tr><th className="px-3 py-2 font-medium">метод</th><th className="px-2 font-medium">сейчас (x, y)</th><th className="px-2 font-medium">f</th><th className="px-3 text-right font-medium">сошёлся</th></tr></thead>
+            <table className="w-full text-[13px]">
+              <thead className="text-left text-[13px] uppercase tracking-wide text-fg-3"><tr><th className="px-3 py-2 font-medium">метод</th><th className="px-2 font-medium">сейчас (x, y)</th><th className="px-2 font-medium">f</th><th className="px-3 text-right font-medium">сошёлся</th></tr></thead>
               <tbody>{runs.map((r) => {
                 const i = Math.min(k, r.path.length - 1)
                 return (
@@ -196,10 +197,10 @@ export const model = defineModel<P>({
     { key: 'sgd', label: 'Показать SGD', kind: 'boolean', default: true },
     { key: 'mom', label: 'Показать Momentum', kind: 'boolean', default: true },
     { key: 'adam', label: 'Показать Adam', kind: 'boolean', default: true },
-    { key: 'colorMode', label: 'Раскраска', kind: 'select', default: 'map', options: [{ value: 'classic', label: 'Как было (синие линии уровня)' }, { value: 'map', label: 'Цветная заливка по f(x, y)' }],
-      details: D('Как раскрашивать плоскость: прежний вид (одноцветные линии уровня) или заливка цветом по значению функции, как в учебниках матанализа.', 'Не число.', 'Не число.', '«Цветная заливка» сразу показывает, где низины (синий) и вершины (красный).', 'Как физическая карта: синие низменности, зелёные равнины, коричневые горы.', 't = \\frac{\\ln(1 + \\hl{f} - f_{\\min})}{\\ln(1 + f_{\\max} - f_{\\min})}') },
+    { key: 'colorMode', label: 'Раскраска', kind: 'select', default: 'map', options: [{ value: 'classic', label: 'Как было (линии уровня)' }, { value: 'map', label: 'Цветная заливка по f(x, y)' }],
+      details: D('Как раскрашивать плоскость: прежний вид (одноцветные линии уровня) или заливка цветом по значению функции, как в учебниках матанализа.', 'Не число.', 'Не число.', '«Цветная заливка» сразу показывает, где низины и где вершины.', 'Как карта высот: тон меняется вместе с высотой.', 't = \\frac{\\ln(1 + \\hl{f} - f_{\\min})}{\\ln(1 + f_{\\max} - f_{\\min})}') },
     { key: 'cmap', label: 'Цветовая карта', kind: 'select', default: 'rainbow', options: CMAPS, showIf: () => false,
-      details: D('Палитра для заливки, поля градиента и окраски шагов. Rainbow: синий (минимум) → зелёный → жёлтый → красный (максимум).', 'Не число.', 'Не число.', 'Viridis и Plasma читаются и при дальтонизме и при печати в ч/б; Turbo — яркая «радуга» без провалов; Coolwarm — для отклонений от середины.', 'Rainbow — классика тепловых карт, Viridis — стандарт научной графики (matplotlib).', '\\text{цвет} = \\hl{\\mathrm{cmap}}(t),\\ t \\in [0, 1]') },
+      details: D('Палитра для заливки, поля градиента и окраски шагов. Одна синяя шкала: на чёрном фоне большее светлее, на белом темнее.', 'Не число.', 'Не число.', 'Читается и при дальтонизме: разница в светлоте, а не в оттенке.', 'Rainbow — классика тепловых карт, Viridis — стандарт научной графики (matplotlib).', '\\text{цвет} = \\hl{\\mathrm{cmap}}(t),\\ t \\in [0, 1]') },
     { key: 'gradField', label: 'Поле градиента ∇f', kind: 'boolean', default: false,
       details: D('Стрелки ∇f на сетке: направление самого быстрого роста функции. Цвет — длина |∇f| (крутизна склона).', 'Включено — видно, куда «тянет» каждую точку и где склоны круче.', 'Выключено — чистый график.', 'Спуск идёт против стрелок; там, где цвет стрелок соответствует началу шкалы (|∇f|≈0), — минимумы, максимумы или сёдла.', 'Как стрелки течения воды на карте, только вверх по склону.', '\\nabla f = \\Big(\\frac{\\partial f}{\\partial x}, \\frac{\\partial f}{\\partial y}\\Big),\\ \\hl{|\\nabla f|}') },
     { key: 'stepColor', label: 'Окраска точек по номеру шага', kind: 'boolean', default: false,

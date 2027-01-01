@@ -56,7 +56,7 @@ function Bifurcation({ p, setParams }: { p: P; setParams: (x: Partial<P>) => voi
   const pos = (e: React.MouseEvent) => { const r = (e.target as HTMLCanvasElement).getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } }
   return (
     <div className="relative">
-      {busy && <div className="absolute right-3 top-2 z-10 text-[11px] text-fg-3">считаю…</div>}
+      {busy && <div className="absolute right-3 top-2 z-10 text-[13px] text-fg-3">считаю…</div>}
       <canvas ref={ref} className="w-full cursor-crosshair select-none" style={{ height: H }}
         onMouseDown={(e) => { drag.current = pos(e) }}
         onMouseMove={(e) => { if (!drag.current) return; const q = pos(e); setSel({ x0: Math.min(drag.current.x, q.x), y0: Math.min(drag.current.y, q.y), x1: Math.max(drag.current.x, q.x), y1: Math.max(drag.current.y, q.y) }) }}
@@ -71,8 +71,8 @@ function Bifurcation({ p, setParams }: { p: P; setParams: (x: Partial<P>) => voi
         }}
         onMouseLeave={() => { drag.current = null; setSel(null) }}
         onDoubleClick={() => setParams({ rmin: 2.5, rmax: 4, xmin: 0, xmax: 1 })} />
-      <div className="mt-1 text-[11px] text-fg-3">Выделите область мышью — приближение. Клик — выбрать r для паутинной диаграммы. Двойной клик — сброс масштаба.</div>
-      <div className="mt-3"><div className="mb-1 text-[11px] text-fg-3">Показатель Ляпунова λ(r): λ &gt; 0 — хаос, λ &lt; 0 — устойчивый цикл</div>
+      <div className="mt-1 text-[13px] text-fg-3">Выделите область мышью — приближение. Клик — выбрать r для паутинной диаграммы. Двойной клик — сброс масштаба.</div>
+      <div className="mt-3"><div className="mb-1 text-[13px] text-fg-3">Показатель Ляпунова λ(r): λ &gt; 0 — хаос, λ &lt; 0 — устойчивый цикл</div>
         <LineChartBox data={result?.lyap ?? []} x="r" height={170} series={[{ key: 'lambda', name: 'λ(r)', width: 1.2 }]} refY={[{ v: 0 }]} xDomain={[p.rmin, p.rmax]} />
       </div>
     </div>

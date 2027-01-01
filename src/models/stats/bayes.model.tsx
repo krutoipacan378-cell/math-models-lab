@@ -66,7 +66,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
               curve(A, B, pal.s[0], 2.5)
               ctx.strokeStyle = pal.s[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sc.sx(p.pTrue), sc.sy(0)); ctx.lineTo(sc.sx(p.pTrue), sc.sy(ymax)); ctx.stroke()
             }} />
-          <div className="mt-1 flex flex-wrap gap-x-4 text-[11px] text-fg-2"><span className="text-fg-3">╍ априорное Beta({p.a}, {p.b})</span><span style={{ color: 'var(--s1)' }}>━ апостериорное (бледные — раньше)</span><span style={{ color: 'var(--s2)' }}>│ истинное p</span></div>
+          <div className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-fg-2"><span className="text-fg-3">╍ априорное Beta({p.a}, {p.b})</span><span style={{ color: 'var(--s1)' }}>━ апостериорное (бледные — раньше)</span><span style={{ color: 'var(--s2)' }}>│ истинное p</span></div>
         </Panel>
         <Panel title="Оценка p по мере накопления данных" actions={<CsvButton rows={() => traj.map((r) => ({ flips: r.n, posterior_mean: r.mean, cred_low: r.lo, cred_high: r.hi, frequency: r.freq ?? '' }))} />}>
           <LineChartBox data={traj.filter((r) => r.n <= Math.max(k, 1))} x="n" height={296} xLabel="бросков" yDomain={[0, 1]} xDomain={[0, p.N]}

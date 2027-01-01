@@ -39,7 +39,7 @@ function View({ params: p }: ViewProps<P>) {
             data.forEach((x, i) => { ctx.fillStyle = pal.fg2; ctx.beginPath(); ctx.arc(sc.sx(x), sc.sy(0.25 + 0.5 * ((i * 0.618) % 1)), 3.5, 0, 7); ctx.fill() })
             ctx.strokeStyle = pal.s[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sc.sx(theta), sc.sy(0)); ctx.lineTo(sc.sx(theta), sc.sy(1)); ctx.stroke()
           }} />
-        <div className="mt-1 text-[11px] text-fg-3">Точки — наблюдения (по вертикали разнесены для наглядности), оранжевая линия — {NAMES[stat]}, синяя полоса — bootstrap-ДИ.</div>
+        <div className="mt-1 text-[13px] text-fg-3">Точки — наблюдения (по вертикали разнесены для наглядности), вертикальная линия — {NAMES[stat]}, закрашенная полоса — bootstrap-ДИ.</div>
       </Panel>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel title={`Bootstrap-распределение: ${NAMES[stat]}`}>

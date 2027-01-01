@@ -60,7 +60,7 @@ const STRATS = [
   { value: 'rsi', label: 'Возврат: RSI 30/70' }, { value: 'rsi2', label: 'Возврат: RSI(2) Коннорса' }, { value: 'boll', label: 'Возврат: отскок от полосы Боллинджера' },
   { value: 'divy', label: 'Дивиденды: доходность выше средней (акции)' },
 ]
-const COLOR_LIST = ['var(--fg-3)', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)', 'var(--accent)', 'var(--good)', '#14b8a6', '#c026d3', 'var(--fg-2)']
+const COLOR_LIST = ['var(--fg-3)', 'var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)', 'var(--accent)', 'var(--good)', 'var(--d3)', 'var(--ctl)', 'var(--fg-2)']
 const colorOf = (k: string) => COLOR_LIST[Math.max(0, STRATS.findIndex((x) => x.value === k)) % COLOR_LIST.length]
 
 function View({ params: p }: ViewProps<P>) {
@@ -128,12 +128,12 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
   }, [R, n, i0, s.t, p.capital])
   return (
     <>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-1 rounded-[6px] border border-line bg-surface px-5 py-3">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1  border border-line bg-surface px-5 py-3">
         <div><div className="eyebrow text-fg-3">{ticker} · {def.label}{p.side === 'ls' && def.ls ? ' · лонг/шорт' : ''}<MetricInfo k="btStrat" /></div><div className="font-display text-[28px] leading-none">{name}</div></div>
-        <div className="num text-[12px] text-fg-2">{dt(0)} — {dt(n - i0 - 1)} · {n - i0} дн. · капитал ${p.capital.toLocaleString('ru-RU')}</div>
-        <div className="num ml-auto text-[11px] text-good">● {srcLine(s)}</div>
+        <div className="num text-[13px] text-fg-2">{dt(0)} — {dt(n - i0 - 1)} · {n - i0} дн. · капитал ${p.capital.toLocaleString('ru-RU')}</div>
+        <div className="num ml-auto text-[13px] text-good">● {srcLine(s)}</div>
       </div>
-      <div className="text-[12px] text-fg-2">{def.note}{p.side === 'ls' && !def.ls && key !== 'bh' ? ' Режим «лонг/шорт» к этой стратегии не применяется: она только покупает.' : ''}</div>
+      <div className="text-[13px] text-fg-2">{def.note}{p.side === 'ls' && !def.ls && key !== 'bh' ? ' Режим «лонг/шорт» к этой стратегии не применяется: она только покупает.' : ''}</div>
       <StatsCard items={[
         { label: <ML k="cagr">CAGR</ML>, value: pct(cs.cagr, 1), tone: cs.cagr >= 0 ? 'good' : 'bad', hint: `итого ${pct(cs.total, 1)}` },
         { label: <ML k="sharpe">Sharpe</ML>, value: fmt(cs.sharpe, 2), tone: 'accent', hint: `B&H ${fmt(st.bh.sharpe, 2)}` },
@@ -158,27 +158,27 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
       </div>
       <Panel title={<span>Сравнение всех стратегий · {ticker} · {dt(0)} — {dt(n - i0 - 1)}<MetricInfo k="btCompare" /></span>}>
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px] [&_td+td]:pl-3 [&_th+th]:pl-3 [&_td]:whitespace-nowrap">
-            <thead><tr className="text-[10px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Стратегия</th><th className="text-left font-medium">Тип</th><th className="text-right font-medium">Итого</th><th className="text-right font-medium">CAGR</th><th className="text-right font-medium">Sharpe</th><th className="text-right font-medium">Волат.</th><th className="text-right font-medium">Max DD</th><th className="text-right font-medium">Сделок</th><th className="text-right font-medium">В рынке</th></tr></thead>
+          <table className="w-full text-[13px] [&_td+td]:pl-3 [&_th+th]:pl-3 [&_td]:whitespace-nowrap">
+            <thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Стратегия</th><th className="text-left font-medium">Тип</th><th className="text-right font-medium">Итого</th><th className="text-right font-medium">CAGR</th><th className="text-right font-medium">Sharpe</th><th className="text-right font-medium">Волат.</th><th className="text-right font-medium">Max DD</th><th className="text-right font-medium">Сделок</th><th className="text-right font-medium">В рынке</th></tr></thead>
             <tbody>{R.defs.map((d) => { const x = st[d.key]; return (
-              <tr key={d.key} className={'border-t border-line ' + (d.key === key ? 'bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-semibold' : '')}><td className="py-1.5"><span style={{ color: colorOf(d.key) }}>■</span> {d.label}{d.key === bestSharpe && <span className="ml-1.5 rounded bg-good/20 px-1 text-[9.5px] text-good">лучший Sharpe</span>}</td>
+              <tr key={d.key} className={'border-t border-line ' + (d.key === key ? 'bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-semibold' : '')}><td className="py-1.5"><span style={{ color: colorOf(d.key) }}>■</span> {d.label}{d.key === bestSharpe && <span className="ml-1.5  bg-good/20 px-1 text-[13px] text-good">лучший Sharpe</span>}</td>
                 <td className="text-fg-3">{d.group}{p.side === 'ls' && d.ls ? ' · L/S' : ''}</td>
                 <td className={'num text-right ' + (x.total >= 0 ? 'text-good' : 'text-bad')}>{pct(x.total, 1)}</td><td className="num text-right">{pct(x.cagr, 1)}</td>
                 <td className="num text-right">{fmt(x.sharpe, 2)}</td><td className="num text-right">{pct(x.vol, 0)}</td><td className="num text-right text-bad">{pct(x.mdd, 1)}</td><td className="num text-right">{R.res[d.key].trades.length}</td><td className="num text-right">{pct(exposure(d.key), 0)}</td></tr>) })}</tbody>
           </table>
         </div>
-        <div className="mt-3 rounded-[4px] border border-line bg-surface-2 px-3 py-2 text-[11.5px] text-fg-2" data-testid="bh-check">
+        <div className="mt-3  border border-line bg-surface-2 px-3 py-2 text-[13px] text-fg-2" data-testid="bh-check">
           Сверка: изменение цены {ticker} за период <b className="num">{pct(priceRet, 2)}</b> = buy & hold без издержек <b className="num">{pct(rawRet, 2)}</b>; с комиссией {p.fee}% и проскальзыванием {p.slip}% — <b className="num">{pct(st.bh.total, 2)}</b>.
         </div>
       </Panel>
       <Panel title={<span>Доходность по календарным годам<MetricInfo k="btYears" /></span>}>
         <div className="overflow-x-auto">
-          <table className="num w-full text-[11.5px] [&_td]:whitespace-nowrap">
-            <thead><tr className="text-[10px] text-fg-3"><th className="py-1 pr-3 text-left font-medium">Стратегия</th>{yearly.map((r) => <th key={r.y} className="px-1 text-right font-medium">{r.y}</th>)}</tr></thead>
+          <table className="num w-full text-[13px] [&_td]:whitespace-nowrap">
+            <thead><tr className="text-[13px] text-fg-3"><th className="py-1 pr-3 text-left font-medium">Стратегия</th>{yearly.map((r) => <th key={r.y} className="px-1 text-right font-medium">{r.y}</th>)}</tr></thead>
             <tbody>{R.defs.map((d) => <tr key={d.key} className={'border-t border-line ' + (d.key === key ? 'font-semibold' : '')}><td className="py-1 pr-3 font-sans">{d.label}</td>{yearly.map((r) => { const v = r[d.key] as number; return <td key={r.y} className="px-1 text-right" style={{ background: `color-mix(in srgb, ${v >= 0 ? 'var(--good)' : 'var(--bad)'} ${Math.min(45, Math.abs(v) * 120).toFixed(0)}%, transparent)` }}>{(v * 100).toFixed(0)}</td> })}</tr>)}</tbody>
           </table>
         </div>
-        <div className="mt-1 text-[11px] text-fg-3">%, первый и последний год — неполные.</div>
+        <div className="mt-1 text-[13px] text-fg-3">%, первый и последний год — неполные.</div>
       </Panel>
       {hasDivs(s) && <DividendBlock s={s} i0={i0} capital={p.capital} ticker={ticker} />}
       <Panel title="Сделки на графике цены (▲ вход в лонг · ▼ вход в шорт)">
@@ -187,13 +187,13 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
       </Panel>
       <Panel title={`Последние сделки (${Math.min(15, cur.trades.length)} из ${cur.trades.length})`}>
         {cur.trades.length ? (
-          <table className="w-full text-[12px]"><thead><tr className="text-[10px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Сторона</th><th className="text-left font-medium">Вход</th><th className="text-right font-medium">Цена входа</th><th className="text-left pl-4 font-medium">Выход</th><th className="text-right font-medium">Цена выхода</th><th className="text-right font-medium">Результат</th></tr></thead>
+          <table className="w-full text-[13px]"><thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Сторона</th><th className="text-left font-medium">Вход</th><th className="text-right font-medium">Цена входа</th><th className="text-left pl-4 font-medium">Выход</th><th className="text-right font-medium">Цена выхода</th><th className="text-right font-medium">Результат</th></tr></thead>
             <tbody>{cur.trades.slice(-15).reverse().map((t, i) => (
               <tr key={i} className="num border-t border-line"><td className={'py-1 ' + (t.side > 0 ? 'text-good' : 'text-bad')}>{t.side > 0 ? 'лонг' : 'шорт'}</td><td>{fmtDate(s.t[t.inI])}</td><td className="text-right">{fmt(t.inPx, 2)}</td><td className="pl-4">{t.outI !== null ? fmtDate(s.t[t.outI]) : <span className="text-fg-3">открыта</span>}</td><td className="text-right">{t.outPx !== null ? fmt(t.outPx, 2) : '—'}</td>
                 <td className={'text-right ' + (t.ret! >= 0 ? 'text-good' : 'text-bad')}>{pct(t.ret!, 1)}</td></tr>
             ))}</tbody></table>
         ) : <Note>За период стратегия не открыла ни одной сделки.</Note>}
-        <div className="mt-2 text-[10.5px] text-fg-3">Шорт: доход при падении цены; стоимость займа бумаг и проценты на свободные деньги не учитываются. Прошлые результаты не гарантируют будущих. Не является инвестиционной рекомендацией.</div>
+        <div className="mt-2 text-[13px] text-fg-3">Шорт: доход при падении цены; стоимость займа бумаг и проценты на свободные деньги не учитываются. Прошлые результаты не гарантируют будущих. Не является инвестиционной рекомендацией.</div>
       </Panel>
     </>
   )
@@ -218,11 +218,11 @@ function DividendBlock({ s, i0, capital, ticker }: { s: Series; i0: number; capi
         <LineChartBox data={data} x="k" height={220} xFmt={dt} series={[{ key: 'drip', name: 'реинвестирование', color: 'var(--good)', width: 2 }, { key: 'cash', name: 'выплаты деньгами (цена + накопленные выплаты)', color: 'var(--s1)', width: 1.6 }]} refY={[{ v: capital, label: 'старт' }]} />
         <LineChartBox data={D.income} x="y" height={220} xFmt={(v) => String(Math.round(v))} series={[{ key: 'cash', name: 'доход в год, $ (без реинвестирования)', color: 'var(--s1)', dot: true }, { key: 'drip', name: 'доход в год, $ (с реинвестированием)', color: 'var(--good)', dot: true }]} />
       </div>
-      <div className="mt-2 text-[11px] text-fg-3">Цена без дивидендной корректировки восстановлена из скорректированной цены Yahoo и выплат. Налоги на дивиденды не учитываются.</div>
+      <div className="mt-2 text-[13px] text-fg-3">Цена без дивидендной корректировки восстановлена из скорректированной цены Yahoo и выплат. Налоги на дивиденды не учитываются.</div>
     </Panel>
   )
 }
-const Src = ({ s }: { s: Series }) => <div className="num mt-2 text-[10.5px] text-fg-3">Источник: {srcLine(s)}</div>
+const Src = ({ s }: { s: Series }) => <div className="num mt-2 text-[13px] text-fg-3">Источник: {srcLine(s)}</div>
 
 export const model = defineModel<P>({
   id: 'backtest',

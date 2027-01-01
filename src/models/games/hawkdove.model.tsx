@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { useMemo } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { rk4 } from '../../lib/ode'
@@ -65,7 +66,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
               draw={(ctx, sc, pal) => {
                 const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(tri)
                 ctx.strokeStyle = pal.fg3; ctx.lineWidth = 1.5; ctx.beginPath(); V.forEach(([x, y], i) => (i ? ctx.lineTo(sc.sx(x), sc.sy(y)) : ctx.moveTo(sc.sx(x), sc.sy(y)))); ctx.closePath(); ctx.stroke()
-                ctx.fillStyle = pal.fg2; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'
+                ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'
                 names.forEach((n, i) => ctx.fillText(n, sc.sx(V[i][0]), sc.sy(V[i][1]) + (i === 2 ? -8 : 16)))
                 ctx.strokeStyle = pal.s[0]; ctx.lineWidth = 2; ctx.beginPath()
                 res.rows.slice(0, pb.idx + 1).forEach((r, i) => { const [x, y] = tri([r.H, r.D, r.B ?? 0]); i ? ctx.lineTo(sc.sx(x), sc.sy(y)) : ctx.moveTo(sc.sx(x), sc.sy(y)) })
@@ -77,7 +78,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
           <div className="mt-2 overflow-x-auto">
             <Tex display tex={`\\begin{array}{c|${'c'.repeat(res.k)}} & ${names.slice(0, res.k).join(' & ')} \\\\ \\hline ${res.M.map((r, i) => names[i] + ' & ' + r.map((v) => +v.toFixed(2)).join(' & ')).join(' \\\\ ')}\\end{array}`} />
           </div>
-          <div className="text-[11px] text-fg-3">Выигрыш стратегии строки при встрече со стратегией столбца.</div>
+          <div className="text-[13px] text-fg-3">Выигрыш стратегии строки при встрече со стратегией столбца.</div>
         </Panel>
       </div>
     </>

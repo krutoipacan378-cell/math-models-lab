@@ -59,14 +59,14 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
     <Panel title={`Разбор новостей · ${name}`} actions={<Segmented value={lang} onChange={setLang} options={[{ value: 'en', label: 'Оригинал' }, { value: 'ru', label: 'Перевод' }]} />}>
       {/* состояние моделей */}
       {!ai.enabled ? (
-        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-[6px] border border-line bg-surface-2 p-3 text-[12.5px] text-fg-2">
+        <div className="mb-3 flex flex-wrap items-center gap-3  border border-line bg-surface-2 p-3 text-[13px] text-fg-2">
           <span>Перевод и оценка делаются нейросетями прямо в браузере. Нужно один раз скачать модели (~230 МБ).</span>
           <Button onClick={enableNewsAI}>Скачать и включить</Button>
         </div>
       ) : ai.stage === 'error' ? (
-        <div className="mb-3 rounded-[6px] border border-line bg-surface-2 p-3 text-[12.5px] text-bad">Модели не загрузились: {ai.error}</div>
+        <div className="mb-3  border border-line bg-surface-2 p-3 text-[13px] text-bad">Модели не загрузились: {ai.error}</div>
       ) : ai.stage !== 'ready' && pending > 0 ? (
-        <div className="mb-3 rounded-[6px] border border-line bg-surface-2 p-3 text-[12px] text-fg-2">
+        <div className="mb-3  border border-line bg-surface-2 p-3 text-[13px] text-fg-2">
           <div className="mb-1.5 flex justify-between"><span>Загрузка моделей {ai.model ? `· ${ai.model}` : ''} (FinBERT + opus-mt-en-ru, один раз, потом из кэша)</span><span className="num">{ai.total ? `${mb(ai.loaded)} / ${mb(ai.total)} МБ · ${pct}%` : 'подготовка…'}</span></div>
           <div className="h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} /></div>
         </div>
@@ -74,17 +74,17 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
 
       {/* сводка */}
       {done.length > 0 && (
-        <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-3 rounded-[6px] border border-line bg-surface-2 p-3">
+        <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-3  border border-line bg-surface-2 p-3">
           <div>
-            <div className="text-[11px] uppercase tracking-[0.08em] text-fg-3">Взвешенный новостной фон</div>
+            <div className="text-[13px] uppercase tracking-[0.08em] text-fg-3">Взвешенный новостной фон</div>
             <div className="mt-1 text-[15px] font-semibold" style={{ color: bg.value > 0.2 ? 'var(--good)' : bg.value < -0.2 ? 'var(--bad)' : 'var(--fg)' }}>
-              {bg.value > 0.2 ? '🟢 Позитивный' : bg.value < -0.2 ? '🔴 Негативный' : '⚪ Нейтральный'} <span className="num text-[12px] text-fg-3">{bg.value >= 0 ? '+' : ''}{bg.value.toFixed(2)}</span>
+              {bg.value > 0.2 ? '🟢 Позитивный' : bg.value < -0.2 ? '🔴 Негативный' : '⚪ Нейтральный'} <span className="num text-[13px] text-fg-3">{bg.value >= 0 ? '+' : ''}{bg.value.toFixed(2)}</span>
             </div>
             <div className="relative mt-2 h-1.5 rounded-full" style={{ background: 'linear-gradient(90deg, var(--bad), var(--line) 50%, var(--good))' }}>
-              <div className="absolute -top-1 h-3.5 w-1 rounded bg-fg" style={{ left: `calc(${((bg.value + 1) / 2) * 100}% - 2px)` }} />
+              <div className="absolute -top-1 h-3.5 w-1  bg-fg" style={{ left: `calc(${((bg.value + 1) / 2) * 100}% - 2px)` }} />
             </div>
           </div>
-          <div className="num text-right text-[12px] leading-relaxed text-fg-2">🟢 {bg.pos}<br />⚪ {bg.neu}<br />🔴 {bg.neg}</div>
+          <div className="num text-right text-[13px] leading-relaxed text-fg-2">🟢 {bg.pos}<br />⚪ {bg.neu}<br />🔴 {bg.neg}</div>
         </div>
       )}
 
@@ -96,9 +96,9 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
                 <span className="mt-0.5 w-5 flex-none text-center text-[13px]" title={s ? TONE[s.dir] : 'оценивается'}>{s ? DOT[s.dir] : '…'}</span>
                 <div className="min-w-0 flex-1">
                   <a href={n.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-snug hover:text-accent">{lang === 'ru' && r?.ru ? r.ru : n.title}</a>
-                  <div className="num mt-0.5 flex flex-wrap gap-x-3 text-[10.5px] text-fg-3"><span>{timeAgo(n.time)}</span><span>{n.source}</span>{s && <span>{s.event.label}</span>}</div>
+                  <div className="num mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-fg-3"><span>{timeAgo(n.time)}</span><span>{n.source}</span>{s && <span>{s.event.label}</span>}</div>
                   {series && (() => { const rc = realityCheck(series, n.time); return (
-                    <div className="num mt-1 flex flex-wrap items-center gap-x-3 text-[11px]" data-testid="reality">
+                    <div className="num mt-1 flex flex-wrap items-center gap-x-3 text-[13px]" data-testid="reality">
                       <span className="text-fg-3">Проверка на реальности<MetricInfo k="reality" />:</span>
                       {rc ? <>
                         <span>1 день: <b className={Number.isFinite(rc.d1) ? (rc.d1 >= 0 ? 'text-good' : 'text-bad') : 'font-normal text-fg-3'}>{fmtMove(rc.d1)}</b></span>
@@ -110,32 +110,32 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
                   {s && (
                     <>
                       <div className="mt-1.5 flex items-center gap-2">
-                        <span className="text-[10.5px] text-fg-3">Сила</span>
-                        <div className="flex gap-[2px]">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2 w-3 rounded-[1px]" style={{ background: i < s.strength ? BAR[s.dir] : 'var(--line)' }} />)}</div>
-                        <span className="num text-[11px] text-fg-2">{s.strength}/10</span>
-                        <button className="ml-auto text-[10.5px] text-accent hover:underline" onClick={() => setOpen(open === n.id ? null : n.id)}>{open === n.id ? 'скрыть' : 'почему?'}</button>
+                        <span className="text-[13px] text-fg-3">Сила</span>
+                        <div className="flex gap-[2px]">{Array.from({ length: 10 }, (_, i) => <span key={i} className="h-2 w-3 " style={{ background: i < s.strength ? BAR[s.dir] : 'var(--line)' }} />)}</div>
+                        <span className="num text-[13px] text-fg-2">{s.strength}/10</span>
+                        <button className="ml-auto text-[13px] text-accent hover:underline" onClick={() => setOpen(open === n.id ? null : n.id)}>{open === n.id ? 'скрыть' : 'почему?'}</button>
                       </div>
-                      <div className="mt-1 text-[11.5px] text-fg-3">{s.quote ? <>Цитата: <span className="italic text-fg-2">«{s.quote}»</span></> : <>Оценка модели</>}</div>
-                      {open === n.id && <div className="mt-1 rounded-[4px] bg-surface-2 p-2 text-[11px] leading-snug text-fg-3">{s.why}</div>}
+                      <div className="mt-1 text-[13px] text-fg-3">{s.quote ? <>Цитата: <span className="italic text-fg-2">«{s.quote}»</span></> : <>Оценка модели</>}</div>
+                      {open === n.id && <div className="mt-1  bg-surface-2 p-2 text-[13px] leading-snug text-fg-3">{s.why}</div>}
                     </>
                   )}
                 </div>
               </div>
             </li>
           ))}
-          {relevant.length > limit && <li className="pt-2"><button type="button" className="text-[12px] text-accent hover:underline" onClick={() => setLimit(limit + 12)}>Разобрать ещё {Math.min(12, relevant.length - limit)} из {relevant.length - limit} (нейросеть нагружает процессор)</button></li>}
+          {relevant.length > limit && <li className="pt-2"><button type="button" className="text-[13px] text-accent hover:underline" onClick={() => setLimit(limit + 12)}>Разобрать ещё {Math.min(12, relevant.length - limit)} из {relevant.length - limit} (нейросеть нагружает процессор)</button></li>}
         </ul>
       ) : (
-        <div className="py-2 text-[12.5px] text-fg-3">{news.running ? 'Сканер ещё собирает новости…' : 'Релевантных новостей по активу нет.'}</div>
+        <div className="py-2 text-[13px] text-fg-3">{news.running ? 'Сканер ещё собирает новости…' : 'Релевантных новостей по активу нет.'}</div>
       )}
 
       {hidden.length > 0 && (
-        <div className="mt-2 border-t border-line pt-2 text-[12px]">
+        <div className="mt-2 border-t border-line pt-2 text-[13px]">
           <button className="text-fg-3 hover:text-fg" onClick={() => setShowHidden(!showHidden)}>{showHidden ? '▾' : '▸'} Скрыто: {hidden.length} нерелевантных</button>
-          {showHidden && <ul className="mt-1 space-y-1">{hidden.map((n: NewsItem & { id: string }) => <li key={n.id}><a href={n.url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-fg-3 hover:text-accent">{n.title} <span className="num text-[10.5px]">· {n.source}</span></a></li>)}</ul>}
+          {showHidden && <ul className="mt-1 space-y-1">{hidden.map((n: NewsItem & { id: string }) => <li key={n.id}><a href={n.url} target="_blank" rel="noopener noreferrer" className="text-[13px] text-fg-3 hover:text-accent">{n.title} <span className="num text-[13px]">· {n.source}</span></a></li>)}</ul>}
         </div>
       )}
-      <div className="mt-3 text-[10.5px] text-fg-3">Автоматическая оценка, не является инвестиционной рекомендацией.</div>
+      <div className="mt-3 text-[13px] text-fg-3">Автоматическая оценка, не является инвестиционной рекомендацией.</div>
     </Panel>
   )
 }

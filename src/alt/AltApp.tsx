@@ -56,13 +56,13 @@ export default function AltApp({ sub }: { sub: string }) {
 function ComingSoon({ s }: { s: Section }) {
   return (
     <>
-      <Box title={`${s.label} · ${s.title}`} right={<span className="num text-[10px] tracking-[0.12em] text-[var(--alt-warn)]">COMING SOON</span>}>
+      <Box title={`${s.label} · ${s.title}`} right={<span className="num text-[13px] tracking-[0.12em] text-[var(--alt-warn)]">COMING SOON</span>}>
         <div className="px-4 py-5">
           <div className="max-w-[640px] text-[13px] leading-relaxed text-[var(--alt-fg-2)]">{s.about}</div>
           <div className="alt-cap mt-4 mb-1.5">Планируемый источник</div>
-          {s.sources.map((x) => <div key={x.name} className="num text-[12px]"><a href={x.href} target="_blank" rel="noopener noreferrer" className="alt-acc hover:underline">{x.name}</a> <span className="text-[var(--alt-fg-3)]">· {x.note}</span></div>)}
-          {s.keys?.length ? <div className="mt-4"><div className="alt-cap mb-1.5">Ключ API</div><KeyGate keys={s.keys}><div className="num text-[12px] alt-up">✓ ключ задан в config.js — экран будет работать, когда раздел будет готов</div></KeyGate></div> : null}
-          <div className="mt-4 text-[11.5px] text-[var(--alt-fg-3)]">Экран в разработке. Данных нет — поэтому ничего не показано (никаких выдуманных цифр).</div>
+          {s.sources.map((x) => <div key={x.name} className="num text-[13px]"><a href={x.href} target="_blank" rel="noopener noreferrer" className="alt-acc hover:underline">{x.name}</a> <span className="text-[var(--alt-fg-3)]">· {x.note}</span></div>)}
+          {s.keys?.length ? <div className="mt-4"><div className="alt-cap mb-1.5">Ключ API</div><KeyGate keys={s.keys}><div className="num text-[13px] alt-up">✓ ключ задан в config.js — экран будет работать, когда раздел будет готов</div></KeyGate></div> : null}
+          <div className="mt-4 text-[13px] text-[var(--alt-fg-3)]">Экран в разработке. Данных нет — поэтому ничего не показано (никаких выдуманных цифр).</div>
         </div>
       </Box>
       <SourceBar sources={s.sources.map((x) => ({ name: x.name, href: x.href, delayNote: x.note, status: 'planned' }))} />
@@ -96,7 +96,7 @@ function Overview() {
 
   return (
     <div className="space-y-3">
-      <div className="text-[11.5px] text-[var(--alt-fg-3)]">
+      <div className="text-[13px] text-[var(--alt-fg-3)]">
         Обзор проверяет основу раздела на живых данных без ключей: землетрясения USGS (карта, KPI, таблица, панель деталей) и рынки из дневных цен сайта. Разделы в меню выше появятся по очереди.
       </div>
       <QuakeBlock st={q} pick={pick} setPick={setPick} />
@@ -150,7 +150,7 @@ function QuakeBlock({ st, pick, setPick }: { st: DataState<{ gen: number; list: 
               <div className="alt-box"><Suspense fallback={<div style={{ height: 420 }}><Loading what="карта" /></div>}><AltMap points={points} onPick={setPick} selected={pick} height={420} /></Suspense></div>
               <div className="alt-box"><DataTable rows={list} cols={cols} rowKey={(x) => x.id} onRow={(x) => setPick(x.id)} selected={pick} initialSort={{ key: 'mag', dir: 'desc' }} maxHeight={420} /></div>
             </div>
-            <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[10.5px] text-[var(--alt-fg-3)]">
+            <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--alt-fg-3)]">
               {[[2.5, 'M2.5–4'], [4, 'M4–5'], [5, 'M5–6'], [6, 'M6+']].map(([m, l]) => <span key={l} className="flex items-center gap-1.5"><span className="inline-block h-2 w-2 rounded-full" style={{ background: magColor(m as number) }} />{l}</span>)}
               <span>· медианная глубина {k.depthMed.toFixed(0)} км · событий в ленте {list.length}</span>
             </div>
@@ -178,7 +178,7 @@ function QuakeDetails({ x }: { x: Quake }) {
         ['Обновлено (UTC)', fmtUTC(x.updated)],
       ]} />
       <div className="px-3 py-3"><a href={x.url} target="_blank" rel="noopener noreferrer" className="alt-btn inline-block">Карточка события на USGS ↗</a></div>
-      <div className="px-3 pb-3 text-[11px] text-[var(--alt-fg-3)]">Источник: USGS. Параметры могут уточняться в течение часов после события.</div>
+      <div className="px-3 pb-3 text-[13px] text-[var(--alt-fg-3)]">Источник: USGS. Параметры могут уточняться в течение часов после события.</div>
     </>
   )
 }
@@ -273,7 +273,7 @@ function KeysBlock() {
               </tr>))}</tbody>
           </table>
         </div>
-        <div className="mt-2 text-[11px] text-[var(--alt-fg-3)]">Ключи вписываются в <span className="num">config.js</span> рядом с index.html (в проекте — <span className="num">public/config.js</span>). Сайт статический: ключи видны посетителям, поэтому только бесплатные.</div>
+        <div className="mt-2 text-[13px] text-[var(--alt-fg-3)]">Ключи вписываются в <span className="num">config.js</span> рядом с index.html (в проекте — <span className="num">public/config.js</span>). Сайт статический: ключи видны посетителям, поэтому только бесплатные.</div>
         <SourceBar sources={[{ name: 'локальный файл config.js', fetchedAt: LOADED_AT, dataTime: null, delayNote: 'читается при загрузке страницы', status: 'ok' }]} />
       </div>
     </Box>

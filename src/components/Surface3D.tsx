@@ -1,10 +1,10 @@
-import { useVisible } from './Lazy'
+import { FONT } from '../lib/font'
 import { useEffect, useRef, useState } from 'react'
 import { CMAPS, cmap, cmapGradient, type CmapName } from '../lib/colormaps'
 import { InfoButton } from './Info'
 import { D } from '../details/common'
 
-const CMAP_DETAILS = D('Цвет 3D-поверхности по высоте z. «Как было» — прежняя синяя шкала; цветовые карты красят от минимума (синий) к максимуму (красный), как в матанализе.', 'Не число.', 'Не число.', 'Rainbow и Turbo — максимальный контраст; Viridis и Plasma — для дальтоников и печати; Coolwarm — для отклонений от середины.', 'Как физическая карта рельефа: низины синие, вершины красные.', '\\text{цвет} = \\mathrm{cmap}\\Big(\\frac{\\hl{z} - z_{\\min}}{z_{\\max} - z_{\\min}}\\Big)')
+const CMAP_DETAILS = D('Цвет 3D-поверхности по высоте z. «Плотность» — общая шкала сайта: на чёрном фоне большее светлее, на белом темнее. «Как было» — прежняя синяя шкала.', 'Не число.', 'Не число.', 'Обе шкалы читаются при дальтонизме и в ч/б печати.', 'Гребень поверхности самый светлый.')
 const CMAP_KEY = 'mml:surface-cmap'
 import { usePalette } from '../hooks/useTheme'
 import { niceTicks } from '../hooks/useCanvas'
@@ -44,19 +44,6 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null)
   const proj = useRef<{ sx: number; sy: number; i: number; j: number }[]>([])
   const [hover, setHover] = useState<{ x: number; y: number; i: number; j: number } | null>(null)
-  const touched = useRef(false)
-  const visible = useVisible(ref)
-  // «живой» режим: медленное вращение, пока пользователь не взял управление
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let raf = 0, last = performance.now()
-    const tick = (now: number) => {
-      if (now - last > 33) { if (!touched.current && !document.hidden && visible.current) setView((v) => ({ ...v, yaw: v.yaw + 0.004 })); last = now }
-      raf = requestAnimationFrame(tick)
-    }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [])
 
   let zmin = zDomain?.[0] ?? Infinity, zmax = zDomain?.[1] ?? -Infinity
   if (!zDomain) for (const row of z) for (const v of row) if (Number.isFinite(v)) { if (v < zmin) zmin = v; if (v > zmax) zmax = v }
@@ -83,7 +70,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       return { sx: W / 2 + rx * S * persp, sy: H / 2 - 18 - up * S * persp, d: depth }
     }
     const line = (a: { sx: number; sy: number }, b: { sx: number; sy: number }) => { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke() }
-    ctx.font = '10px "JetBrains Mono Variable", ui-monospace, monospace'
+    ctx.font = '13px ' + FONT
 
     // задние стенки куба: выбираем те, что дальше от зрителя
     const backX = P(-1, 0, 0).d > P(1, 0, 0).d ? -1 : 1, backY = P(0, -1, 0).d > P(0, 1, 0).d ? -1 : 1
@@ -104,7 +91,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
     for (const t of xt) { const p = P(nx(t), frontY * 1.12, Zb); ctx.fillText(fx(t), p.sx, p.sy) }
     for (const t of yt) { const p = P(frontX * 1.12, ny(t), Zb); ctx.fillText(fy(t), p.sx, p.sy) }
     for (const t of zt) { const p = P(backX, frontY * 1.0, nz(t)); const q = P(backX * 1.0, frontY * 1.14, nz(t)); ctx.fillText(fz(t), q.sx + (q.sx - p.sx), q.sy) }
-    ctx.fillStyle = pal.fg2; ctx.font = '11px "Inter Variable", sans-serif'
+    ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT
     { const p = P(0, frontY * 1.32, Zb); ctx.fillText(xLabel, p.sx, p.sy) }
     { const p = P(frontX * 1.32, 0, Zb); ctx.fillText(yLabel, p.sx, p.sy) }
     { const p = P(backX, frontY * 1.2, Zt + 0.16); ctx.fillText(zLabel, p.sx, p.sy) }
@@ -148,7 +135,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       const p = P(nx(m.x), ny(m.y), nz(m.z)), base = P(nx(m.x), ny(m.y), Zb)
       ctx.setLineDash([3, 3]); ctx.strokeStyle = pal.accent; ctx.lineWidth = 1; line(base, p); ctx.setLineDash([])
       ctx.fillStyle = pal.accent; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.sx, p.sy, 5, 0, 7); ctx.fill(); ctx.stroke()
-      if (m.label) { ctx.font = '11px "Inter Variable", sans-serif'; ctx.textAlign = 'left'; const tw = ctx.measureText(m.label).width; ctx.fillStyle = pal.surface; ctx.globalAlpha = 0.85; ctx.fillRect(p.sx + 6, p.sy - 18, tw + 8, 17); ctx.globalAlpha = 1; ctx.fillStyle = pal.fg; ctx.fillText(m.label, p.sx + 10, p.sy - 9) }
+      if (m.label) { ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; const tw = ctx.measureText(m.label).width; ctx.fillStyle = pal.surface; ctx.globalAlpha = 0.85; ctx.fillRect(p.sx + 6, p.sy - 18, tw + 8, 17); ctx.globalAlpha = 1; ctx.fillStyle = pal.fg; ctx.fillText(m.label, p.sx + 10, p.sy - 9) }
     }
     if (hover) {
       const p = V[hover.j * nX + hover.i]
@@ -170,11 +157,11 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
   return (
     <div className="relative select-none" style={{ height }}>
       <canvas ref={ref} className="h-full w-full cursor-grab active:cursor-grabbing"
-        onMouseDown={(e) => { touched.current = true; const r = e.currentTarget.getBoundingClientRect(); drag.current = { x: e.clientX - r.left, y: e.clientY - r.top, yaw: view.yaw, pitch: view.pitch }; setHover(null) }}
+        onMouseDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); drag.current = { x: e.clientX - r.left, y: e.clientY - r.top, yaw: view.yaw, pitch: view.pitch }; setHover(null) }}
         onMouseUp={() => (drag.current = null)} onMouseLeave={() => { drag.current = null; setHover(null) }} onMouseMove={onMove}
-        onWheel={(e) => (touched.current = true, setView((v) => ({ ...v, zoom: Math.max(0.5, Math.min(2.5, v.zoom * (e.deltaY < 0 ? 1.08 : 0.93))) })))} />
+        onWheel={(e) => setView((v) => ({ ...v, zoom: Math.max(0.5, Math.min(2.5, v.zoom * (e.deltaY < 0 ? 1.08 : 0.93))) }))} />
       {hover && (
-        <div className="num pointer-events-none absolute z-10 rounded-[4px] border border-line bg-surface/95 px-2 py-1.5 text-[11px] shadow-lg backdrop-blur" style={{ left: Math.min(hover.x + 14, 9999), top: hover.y + 12 }}>
+        <div className="num pointer-events-none absolute z-10  border border-line bg-surface/95 px-2 py-1.5 text-[13px]  " style={{ left: Math.min(hover.x + 14, 9999), top: hover.y + 12 }}>
           <div className="text-fg-3">{xLabel}: <span className="text-fg">{fx(xs[hover.i])}</span></div>
           <div className="text-fg-3">{yLabel}: <span className="text-fg">{fy(ys[hover.j])}</span></div>
           <div className="text-fg-3">{zLabel}: <span className="text-accent">{fz(z[hover.j][hover.i])}</span></div>
@@ -182,14 +169,14 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       )}
       <div className="absolute left-2 top-2 flex items-center gap-1.5">
         <select value={cm} onChange={(e) => pickCm(e.target.value)} aria-label="Раскраска 3D-поверхности" title="Раскраска поверхности"
-          className="num rounded-[3px] border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[10px] text-fg-2 outline-none hover:border-fg-3">
+          className="num  border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[13px] text-fg-2 outline-none hover:border-fg-3">
           {CMAPS.map((c) => <option key={c.value} value={c.value}>Цвет: {c.label}</option>)}
           <option value="classic">Цвет: как было</option>
         </select>
         <InfoButton title="Раскраска 3D-поверхности" d={CMAP_DETAILS} />
       </div>
-      <div className="num pointer-events-none absolute bottom-2 right-3 text-[9.5px] uppercase tracking-[0.14em] text-fg-3">drag — вращать · wheel — масштаб · auto-rotate</div>
-      <div className="pointer-events-none absolute right-3 top-2 flex items-center gap-1.5 text-[9.5px] text-fg-3">
+      <div className="num pointer-events-none absolute bottom-2 right-3 text-[13px] italic text-fg-3">тянуть: вращать, колесо: масштаб</div>
+      <div className="pointer-events-none absolute right-3 top-2 flex items-center gap-1.5 text-[13px] text-fg-3">
         <span className="num">{fz(zmin)}</span>
         <span className="h-1.5 w-20 rounded-full" style={{ background: cm === 'classic' ? `linear-gradient(90deg, ${RAMP.map((c) => `rgb(${c.join(',')})`).join(',')})` : cmapGradient(cm) }} />
         <span className="num">{fz(zmax)}</span>

@@ -160,7 +160,7 @@ export default function Ships() {
   ]
 
   const aisOverlay = (
-    <div className="pointer-events-none absolute bottom-9 left-2 z-[2] max-w-[min(330px,62%)] border border-[var(--alt-line-2)] bg-[rgba(7,8,11,0.86)] px-2.5 py-1.5 text-[10.5px] leading-snug text-[var(--alt-fg-2)]">
+    <div className="pointer-events-none absolute bottom-9 left-2 z-[2] max-w-[min(330px,62%)] border border-[var(--alt-line-2)] bg-[rgba(7,8,11,0.86)] px-2.5 py-1.5 text-[13px] leading-snug text-[var(--alt-fg-2)]">
       <span className="text-[var(--alt-warn)]">Живые суда не подключены.</span> aisstream.io не разрешает подключение прямо из браузера и закрывается 31.12.2026. Точки — проливы PortWatch.
     </div>
   )
@@ -189,11 +189,11 @@ export default function Ships() {
             <AltMap points={points} onPick={(id) => choose(id)} selected={pick} height="clamp(320px, 62vh, 660px)" baseKey="alt:basemap:ships" defaultBase="sat" focus={focus}
               zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.1} overlay={aisOverlay} />
           </Suspense>
-          <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[10px] text-[var(--alt-fg-3)]">
+          <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">
             <span><span style={{ color: '#ef4444' }}>●</span> ниже среднего за год на 15%+</span><span><span style={{ color: '#38bdf8' }}>●</span> около нормы</span><span><span style={{ color: '#22c55e' }}>●</span> выше на 15%+</span><span>· размер — судов в день (7д ср.) · клик — зум и панель справа</span>
           </div>
         </div>
-        <div className="order-3 min-w-0">{sel ? <ChokePanel s={sel} /> : <Box title="Пролив"><div className="px-3 py-6 text-[12px] text-[var(--alt-fg-3)]">{loading ? 'Загрузка…' : 'Выберите пролив в таблице или на карте.'}</div></Box>}</div>
+        <div className="order-3 min-w-0">{sel ? <ChokePanel s={sel} /> : <Box title="Пролив"><div className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">{loading ? 'Загрузка…' : 'Выберите пролив в таблице или на карте.'}</div></Box>}</div>
       </div>
       <SourceBar sources={src} />
     </div>
@@ -210,9 +210,9 @@ function ChokePanel({ s }: { s: Stat }) {
   return (
     <Box title={<span>{s.name} <span className="text-[var(--alt-fg-3)]">· {s.en}</span></span>}>
       <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
-        <div className="border-r border-[var(--alt-line)] px-3 py-2.5"><div className="alt-cap">Судов {s.lastDate ? s.lastDate.slice(8, 10) + '.' + s.lastDate.slice(5, 7) : ''}</div><div className="num mt-1 text-[22px] leading-none text-[var(--alt-fg)]">{s.last ?? '—'}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">последний день в данных</div></div>
-        <div className="border-r border-[var(--alt-line)] px-3 py-2.5"><div className="alt-cap">Среднее 1 год</div><div className="num mt-1 text-[22px] leading-none text-[var(--alt-fg)]">{s.avg365 == null ? '—' : s.avg365.toFixed(1)}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">7д ср.: {s.avg7 == null ? '—' : s.avg7.toFixed(1)}</div></div>
-        <div className="px-3 py-2.5"><div className="alt-cap">Отклонение</div><div className={'num mt-1 text-[26px] leading-none font-medium ' + toneCls(s.dev)}>{fmtPct(s.dev, 0)}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">7 дней к году · день: <span className={toneCls(lastDev)}>{fmtPct(lastDev, 0)}</span></div></div>
+        <div className="border-r border-[var(--alt-line)] px-3 py-2.5"><div className="alt-cap">Судов {s.lastDate ? s.lastDate.slice(8, 10) + '.' + s.lastDate.slice(5, 7) : ''}</div><div className="num mt-1 text-[22px] leading-none text-[var(--alt-fg)]">{s.last ?? '—'}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">последний день в данных</div></div>
+        <div className="border-r border-[var(--alt-line)] px-3 py-2.5"><div className="alt-cap">Среднее 1 год</div><div className="num mt-1 text-[22px] leading-none text-[var(--alt-fg)]">{s.avg365 == null ? '—' : s.avg365.toFixed(1)}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">7д ср.: {s.avg7 == null ? '—' : s.avg7.toFixed(1)}</div></div>
+        <div className="px-3 py-2.5"><div className="alt-cap">Отклонение</div><div className={'num mt-1 text-[26px] leading-none font-medium ' + toneCls(s.dev)}>{fmtPct(s.dev, 0)}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">7 дней к году · день: <span className={toneCls(lastDev)}>{fmtPct(lastDev, 0)}</span></div></div>
       </div>
       <div className="px-3 pt-2.5"><div className="alt-cap">Судов в день · 365 дней</div></div>
       <DayChart dates={yr.dates} values={yr.total} ma={ma7} avg={s.avg365} />
@@ -221,16 +221,16 @@ function ChokePanel({ s }: { s: Stat }) {
         {TYPES.map((t) => {
           const v = s.types7[t.k], share = sum7 ? v / sum7 : 0, d = share - s.typesYearShare[t.k]
           return (
-            <div key={t.k} className="mb-1.5 grid grid-cols-[112px_minmax(0,1fr)_74px] items-center gap-2 text-[11px]">
+            <div key={t.k} className="mb-1.5 grid grid-cols-[112px_minmax(0,1fr)_74px] items-center gap-2 text-[13px]">
               <span className="truncate text-[var(--alt-fg-2)]" title={t.label}><span style={{ color: t.color }}>■</span> {t.label}</span>
               <span className="h-[10px] bg-[var(--alt-panel-2)]"><span className="block h-full" style={{ width: `${(v / maxT) * 100}%`, background: t.color, opacity: 0.85 }} /></span>
-              <span className="num text-right text-[var(--alt-fg)]">{v} <span className="text-[10px] text-[var(--alt-fg-3)]">{(share * 100).toFixed(0)}%</span></span>
-              <span className="col-span-3 -mt-1 pl-[120px] text-[9.5px] text-[var(--alt-fg-3)] num">доля за год {(s.typesYearShare[t.k] * 100).toFixed(0)}% · сейчас <span className={toneCls(Math.abs(d) < 0.005 ? 0 : d)}>{d >= 0 ? '+' : ''}{(d * 100).toFixed(0)} п.п.</span></span>
+              <span className="num text-right text-[var(--alt-fg)]">{v} <span className="text-[13px] text-[var(--alt-fg-3)]">{(share * 100).toFixed(0)}%</span></span>
+              <span className="col-span-3 -mt-1 pl-[120px] text-[13px] text-[var(--alt-fg-3)] num">доля за год {(s.typesYearShare[t.k] * 100).toFixed(0)}% · сейчас <span className={toneCls(Math.abs(d) < 0.005 ? 0 : d)}>{d >= 0 ? '+' : ''}{(d * 100).toFixed(0)} п.п.</span></span>
             </div>
           )
         })}
-        {s.ind.length > 0 && <div className="mt-2 text-[10.5px] text-[var(--alt-fg-3)]">Главные грузы через пролив (PortWatch): {s.ind.join(', ')}</div>}
-        <div className="mt-2 text-[10px] leading-relaxed text-[var(--alt-fg-3)]">Транзиты считает IMF PortWatch по спутниковым AIS-сигналам. Не является инвестиционной рекомендацией.</div>
+        {s.ind.length > 0 && <div className="mt-2 text-[13px] text-[var(--alt-fg-3)]">Главные грузы через пролив (PortWatch): {s.ind.join(', ')}</div>}
+        <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Транзиты считает IMF PortWatch по спутниковым AIS-сигналам. Не является инвестиционной рекомендацией.</div>
       </div>
     </Box>
   )
@@ -244,7 +244,7 @@ function DayChart({ dates, values, ma, avg }: { dates: string[]; values: number[
   useEffect(() => { const el = wrap.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth); return () => ro.disconnect() }, [])
   const H = 150, pl = 30, pr = 8, pt = 8, pb = 18
   const n = values.length
-  if (n < 2) return <div ref={wrap} className="px-3 py-6 text-[11px] text-[var(--alt-fg-3)]">Мало данных для графика</div>
+  if (n < 2) return <div ref={wrap} className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">Мало данных для графика</div>
   const hi = Math.max(1, ...values) * 1.08
   const x = (i: number) => pl + (i / (n - 1)) * (w - pl - pr), y = (v: number) => pt + (1 - v / hi) * (H - pt - pb)
   const path = (a: number[]) => a.map((v, i) => (Number.isFinite(v) ? `${i && Number.isFinite(a[i - 1]) ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}` : '')).join('')
@@ -254,19 +254,19 @@ function DayChart({ dates, values, ma, avg }: { dates: string[]; values: number[
   return (
     <div ref={wrap} className="relative px-1">
       <svg width={w} height={H} onPointerMove={onMove} onPointerLeave={() => setHover(null)} className="block touch-none select-none">
-        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="var(--alt-line)" /><text x={pl - 4} y={y(t) + 3} textAnchor="end" fontSize={9} fill="var(--alt-fg-3)" className="num">{t}</text></g>)}
-        {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 4} fontSize={9} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
-        {avg != null && <><line x1={pl} x2={w - pr} y1={y(avg)} y2={y(avg)} stroke="var(--alt-fg-3)" strokeDasharray="3 3" /><text x={w - pr} y={y(avg) - 3} fontSize={9} textAnchor="end" fill="var(--alt-fg-3)">ср. за год</text></>}
+        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="var(--alt-line)" /><text x={pl - 4} y={y(t) + 3} textAnchor="end" fontSize={13} fill="var(--alt-fg-3)" className="num">{t}</text></g>)}
+        {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 4} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
+        {avg != null && <><line x1={pl} x2={w - pr} y1={y(avg)} y2={y(avg)} stroke="var(--alt-fg-3)" strokeDasharray="3 3" /><text x={w - pr} y={y(avg) - 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)">ср. за год</text></>}
         <path d={path(values)} fill="none" stroke="var(--alt-accent)" strokeOpacity={0.35} strokeWidth={1} />
         <path d={path(ma)} fill="none" stroke="var(--alt-accent)" strokeWidth={2} />
         {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(values[hover])} r={3} fill="var(--alt-accent)" stroke="var(--alt-bg)" strokeWidth={2} /></>}
       </svg>
       {hover != null && (
-        <div className="num pointer-events-none absolute top-1 border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1 text-[10.5px] text-[var(--alt-fg)]" style={{ left: Math.min(w - 130, Math.max(0, x(hover) + 8)) }}>
+        <div className="num pointer-events-none absolute top-1 border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1 text-[13px] text-[var(--alt-fg)]" style={{ left: Math.min(w - 130, Math.max(0, x(hover) + 8)) }}>
           {dates[hover]} · {values[hover]} суд.<br /><span className="text-[var(--alt-fg-3)]">7д ср. {Number.isFinite(ma[hover]) ? ma[hover].toFixed(1) : '—'}</span>
         </div>
       )}
-      <div className="num flex gap-3 px-2 pb-1 text-[9.5px] text-[var(--alt-fg-3)]"><span><span className="alt-acc">━</span> 7д среднее</span><span><span className="alt-acc opacity-40">━</span> по дням</span><span>┄ среднее за год</span></div>
+      <div className="num flex gap-3 px-2 pb-1 text-[13px] text-[var(--alt-fg-3)]"><span><span className="alt-acc">━</span> 7д среднее</span><span><span className="alt-acc opacity-40">━</span> по дням</span><span>┄ среднее за год</span></div>
     </div>
   )
 }

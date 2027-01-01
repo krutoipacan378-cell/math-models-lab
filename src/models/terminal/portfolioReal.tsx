@@ -6,7 +6,7 @@ import { useMemo } from 'react'
 import { assetById } from '../../lib/assets'
 import { useSeriesMany, fmtDate, type Series } from '../../lib/marketData'
 import { idxOnOrBefore, shiftDate } from '../../lib/ta'
-import { cmapCss } from '../../lib/colormaps'
+import { corrCell } from '../../lib/colormaps'
 import { Panel, StatsCard, CsvButton, Note, Segmented } from '../../components/ui'
 import { LineChartBox } from '../../components/charts'
 import { Histogram } from '../../components/CanvasCharts'
@@ -111,7 +111,7 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
   const i22 = calc.stress.findIndex((s) => s.name.startsWith('Инфляция'))
   return (
     <>
-      <div className="rounded-[6px] border border-line bg-surface px-4 py-2.5 text-[12px] text-fg-2">
+      <div className=" border border-line bg-surface px-4 py-2.5 text-[13px] text-fg-2">
         <span className="text-good">●</span> Реальные дневные цены: {used.map((x) => tk(x.id)).join(', ')} · период {fmtDate(calc.start)} — {fmtDate(calc.end)} ({calc.T} торговых дней США){calc.late.length ? ` · окно сокращено: история ${calc.late.map((x) => tk(x.id)).join(', ')} начинается позже` : ''}.
         <span className="text-fg-3"> Источники: Yahoo Finance, Binance (крипта). Цены крипты берутся на даты торгов США.</span><MetricInfo k="pfMode" />
       </div>
@@ -127,16 +127,16 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
       ]} />
       <Panel title={<span>Позиции и вклад в риск (реальная ковариация)<MetricInfo k="pfContrib" /></span>} bodyClass="p-0" actions={<CsvButton rows={() => used.map((x, i) => ({ asset: nm(x.id), weight: W[i], vol: Math.sqrt(calc.cov[i][i]), mean_return: calc.mu[i], risk_contribution: calc.rc[i] }))} />}>
         <div className="overflow-x-auto">
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[13px]">
             <thead className="eyebrow text-left text-fg-3"><tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal">
               <th>Актив</th><th className="text-right">Вес</th><th className="text-right">NAV, $M</th><th className="text-right">σ (факт)</th><th className="text-right">Доходн. (ср. год)</th><th className="w-[22%]">Вклад в риск</th><th className="text-right">% риска</th><th className="text-right">2022 (факт)</th><th className="text-right">Данные на</th>
             </tr></thead>
             <tbody>{used.map((x, i) => { const v22 = i22 >= 0 ? calc.stress[i22].per[i] : NaN; return (
               <tr key={x.id} className="border-t border-line hover:bg-surface-2/60 [&>td]:px-3 [&>td]:py-2">
-                <td><span className="mr-2 inline-block h-2 w-2 rounded-[1px]" style={{ background: col(i) }} />{nm(x.id)}</td>
+                <td><span className="mr-2 inline-block h-2 w-2 " style={{ background: col(i) }} />{nm(x.id)}</td>
                 <td className="num text-right">{pct(W[i], 1)}</td><td className="num text-right text-fg-2">{fmt(W[i] * p.nav, 4)}</td>
                 <td className="num text-right text-fg-2">{pct(Math.sqrt(calc.cov[i][i]), 1)}</td><td className={'num text-right ' + (calc.mu[i] >= 0 ? 'text-fg-2' : 'text-bad')}>{pct(calc.mu[i], 1)}</td>
-                <td><div className="h-2 rounded-[1px] bg-surface-2"><div className="h-2 rounded-[1px]" style={{ width: Math.max(0, calc.rc[i]) * 100 + '%', background: col(i) }} /></div></td>
+                <td><div className="h-2  bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, calc.rc[i]) * 100 + '%', background: col(i) }} /></div></td>
                 <td className={'num text-right ' + (calc.rc[i] > W[i] * 1.5 ? 'text-accent' : '')}>{pct(calc.rc[i], 1)}</td>
                 <td className={'num text-right ' + (!Number.isFinite(v22) ? 'text-fg-3' : v22 < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(v22) ? pct(v22, 1) : 'нет данных'}</td>
                 <td className="num text-right text-fg-3">{fmtDate(x.s.last)}</td>
@@ -144,20 +144,20 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line px-3 py-2 text-[11px] text-fg-3">Золотым выделены позиции, чья доля риска в 1,5+ раза больше доли капитала. σ и средняя доходность — по фактическим дневным доходностям за период, в годовом выражении.</div>
+        <div className="border-t border-line px-3 py-2 text-[13px] text-fg-3">Синим выделены позиции, чья доля риска в 1,5+ раза больше доли капитала. σ и средняя доходность — по фактическим дневным доходностям за период, в годовом выражении.</div>
       </Panel>
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title={<span>Исторические стресс-тесты (фактические цены)<MetricInfo k="pfStress" /></span>}>
           <div className="space-y-1.5">
             {calc.stress.map((s) => (
-              <div key={s.name} className="grid grid-cols-[minmax(0,1fr)_70px_60px] items-center gap-2 text-[12px]" title={`${s.from} → ${s.to}${s.missing.length ? ' · без: ' + s.missing.join(', ') : ''}`}>
-                <span className="truncate text-fg-2">{s.name} <span className="num text-[10.5px] text-fg-3">{s.from.slice(2)}→{s.to.slice(5)}{s.missing.length ? ` · без ${s.missing.map(tk).join(',')}` : ''}</span></span>
-                <div className="relative h-3"><div className="absolute inset-y-0 left-1/2 w-px bg-line" />{Number.isFinite(s.pnl) && <div className="absolute inset-y-0.5 rounded-[1px]" style={{ background: s.pnl < 0 ? 'var(--bad)' : 'var(--good)', width: Math.min(50, (Math.abs(s.pnl) / (maxS || 1)) * 50) + '%', left: s.pnl >= 0 ? '50%' : 50 - Math.min(50, (Math.abs(s.pnl) / (maxS || 1)) * 50) + '%' }} />}</div>
+              <div key={s.name} className="grid grid-cols-[minmax(0,1fr)_70px_60px] items-center gap-2 text-[13px]" title={`${s.from} → ${s.to}${s.missing.length ? ' · без: ' + s.missing.join(', ') : ''}`}>
+                <span className="truncate text-fg-2">{s.name} <span className="num text-[13px] text-fg-3">{s.from.slice(2)}→{s.to.slice(5)}{s.missing.length ? ` · без ${s.missing.map(tk).join(',')}` : ''}</span></span>
+                <div className="relative h-3"><div className="absolute inset-y-0 left-1/2 w-px bg-line" />{Number.isFinite(s.pnl) && <div className="absolute inset-y-0.5 " style={{ background: s.pnl < 0 ? 'var(--bad)' : 'var(--good)', width: Math.min(50, (Math.abs(s.pnl) / (maxS || 1)) * 50) + '%', left: s.pnl >= 0 ? '50%' : 50 - Math.min(50, (Math.abs(s.pnl) / (maxS || 1)) * 50) + '%' }} />}</div>
                 <span className={'num text-right ' + (s.pnl < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(s.pnl) ? `${pct(s.pnl, 1)}` : 'нет данных'}</span>
               </div>
             ))}
           </div>
-          <div className="mt-2 text-[11px] text-fg-3">Как изменилась бы стоимость портфеля с текущими весами за реальный период. Кризисы 2000 и 2008 — до начала данных (10 лет истории); они остались в режиме «Модель».</div>
+          <div className="mt-2 text-[13px] text-fg-3">Как изменилась бы стоимость портфеля с текущими весами за реальный период. Кризисы 2000 и 2008 — до начала данных (10 лет истории); они остались в режиме «Модель».</div>
         </Panel>
         <Panel title={`Кривая капитала портфеля · ${fmtDate(calc.start)} — ${fmtDate(calc.end)}`}>
           <LineChartBox data={calc.curve} x="k" height={170} xFmt={dt} logY legend={false} series={[{ key: 'eq', name: 'капитал (=1)', color: 'var(--accent)', width: 2 }]} refY={[{ v: 1, label: '' }]} />
@@ -173,16 +173,16 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
         ) : <Note>3D-ландшафт: выберите в параметрах два разных актива с ненулевым весом и данными.</Note>}
         <Panel title={`P&L за ${p.horizon} дн. · бутстреп 20 000 сценариев из реальных дней`}>
           <Histogram bins={calc.bins} height={240} color="var(--s1)" xLabel="P&L, $M" refLines={[{ v: -calc.bVaR, label: `VaR ${pct(p.conf, 0)}` }, { v: -calc.bES, label: 'ES' }]} />
-          <div className="mt-1 text-[11px] text-fg-3">Случайно выбираются целые реальные дни (все активы вместе) — сохраняются фактические корреляции и толстые хвосты.</div>
+          <div className="mt-1 text-[13px] text-fg-3">Случайно выбираются целые реальные дни (все активы вместе) — сохраняются фактические корреляции и толстые хвосты.</div>
         </Panel>
       </div>
       <Panel title={<span>Корреляции фактических дневных доходностей<MetricInfo k="cmpCorr" /></span>}>
         <div className="overflow-x-auto">
-          <table className="num mx-auto border-separate border-spacing-[2px] text-[10.5px]">
+          <table className="num mx-auto border-separate border-spacing-[2px] text-[13px]">
             <thead><tr><th />{used.map((x) => <th key={x.id} className="px-1 font-normal text-fg-3">{tk(x.id)}</th>)}</tr></thead>
             <tbody>{used.map((a, i) => (
               <tr key={a.id}><th className="pr-2 text-right font-normal text-fg-3">{tk(a.id)}</th>
-                {used.map((b, j) => <td key={b.id} className="h-7 min-w-[40px] rounded-[2px] text-center font-semibold text-black/80" title={`${nm(a.id)} / ${nm(b.id)}`} style={{ background: cmapCss('rainbow', (calc.corr[i][j] + 1) / 2, 0.85) }}>{fmt(calc.corr[i][j], 2)}</td>)}
+                {used.map((b, j) => <td key={b.id} className="h-7 min-w-[40px]  text-center" title={`${nm(a.id)} / ${nm(b.id)}`} style={corrCell(calc.corr[i][j])}>{fmt(calc.corr[i][j], 2)}</td>)}
               </tr>))}</tbody>
           </table>
         </div>

@@ -60,7 +60,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
         <Panel title="Численность во времени" actions={<CsvButton rows={() => rows} />}>
           <LineChartBox data={rows} x="t" height={300} xLabel="время t" series={[{ key: 'x', name: 'жертвы x' }, { key: 'y', name: 'хищники y' }]} refX={[{ v: cur.t, color: 'var(--fg-3)' }]} />
         </Panel>
-        <Panel title="Фазовый портрет" actions={<span className="text-[11px] text-fg-3">клик — новый старт</span>}>
+        <Panel title="Фазовый портрет" actions={<span className="text-[13px] text-fg-3">клик — новый старт</span>}>
           <PhasePortrait f={f} view={{ x0: 0, x1: xmax, y0: 0, y1: ymax }} trajectories={trajResolved} headIndex={pb.idx} height={300}
             xLabel="жертвы x" yLabel="хищники y" points={[{ x: eq.x, y: eq.y, label: 'равновесие' }]}
             onPick={(x, y) => x > 0 && y > 0 && setParams({ x0: +x.toFixed(2), y0: +y.toFixed(2) })} />

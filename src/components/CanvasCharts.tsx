@@ -1,3 +1,4 @@
+import { FONT } from '../lib/font'
 import { useRef, useState } from 'react'
 import { drawAxes, makeScale, useCanvas, type View2D } from '../hooks/useCanvas'
 import { resolveColor, usePalette, type Palette } from '../hooks/useTheme'
@@ -9,7 +10,7 @@ type Hover = { x: number; y: number; text: string[] } | null
 function HoverTip({ h }: { h: Hover }) {
   if (!h) return null
   return (
-    <div className="pointer-events-none absolute z-10 rounded-md border border-line bg-surface px-2 py-1 text-[11px] shadow-lg" style={{ left: h.x + 12, top: h.y + 12 }}>
+    <div className="pointer-events-none absolute z-10  border border-line bg-surface px-2 py-1 text-[13px] " style={{ left: h.x + 12, top: h.y + 12 }}>
       {h.text.map((t, i) => <div key={i} className={'num ' + (i ? 'text-fg' : 'text-fg-3')}>{t}</div>)}
     </div>
   )
@@ -49,7 +50,7 @@ export function Histogram({ bins, height = 220, color, overlay, refLines = [], x
       overlay.forEach((p, i) => (i ? ctx.lineTo(s.sx(p.x), s.sy(p.y)) : ctx.moveTo(s.sx(p.x), s.sy(p.y))))
       ctx.stroke()
     }
-    ctx.font = '11px sans-serif'
+    ctx.font = '13px ' + FONT
     for (const r of refLines) {
       if (r.v < v.x0 || r.v > v.x1) continue
       const x = s.sx(r.v)
@@ -60,7 +61,7 @@ export function Histogram({ bins, height = 220, color, overlay, refLines = [], x
   }, [bins, pal, overlay, refLines, color, density])
   return (
     <div className="relative" style={{ height }}>
-      {overlayLabel && overlay && <div className="pointer-events-none absolute right-3 top-2 text-[11px] text-fg-2">— {overlayLabel}</div>}
+      {overlayLabel && overlay && <div className="pointer-events-none absolute right-3 top-2 text-[13px] text-fg-2">— {overlayLabel}</div>}
       <canvas ref={ref} className="h-full w-full"
         onMouseLeave={() => setHover(null)}
         onMouseMove={(e) => {
@@ -77,7 +78,7 @@ export function Histogram({ bins, height = 220, color, overlay, refLines = [], x
 }
 
 export function emptyMsg(ctx: CanvasRenderingContext2D, w: number, h: number, pal: Palette, msg = 'Нажмите «Запуск»') {
-  ctx.fillStyle = pal.fg3; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  ctx.fillStyle = pal.fg3; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
   ctx.fillText(msg, w / 2, h / 2)
 }
 
@@ -132,7 +133,7 @@ export function PhasePortrait({ f, view, trajectories, points = [], height = 320
       ctx.fillStyle = tc; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2
       ctx.beginPath(); ctx.arc(s.sx(hx), s.sy(hy), 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
     })
-    ctx.font = '11px sans-serif'
+    ctx.font = '13px ' + FONT
     for (const p of points) {
       ctx.fillStyle = resolveColor(p.color, pal.fg); ctx.strokeStyle = pal.surface; ctx.lineWidth = 2
       ctx.beginPath(); ctx.arc(s.sx(p.x), s.sy(p.y), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke()

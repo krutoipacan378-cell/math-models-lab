@@ -64,8 +64,8 @@ function View({ params }: ViewProps<P>) {
     <>
       <Panel><RunControls sim={sim} extra={<CsvButton rows={() => (s?.history ?? []).map((h: any) => ({ n: h.n, estimate: h.est, ci_low: h.lo, ci_high: h.hi, exact: Math.PI }))} />} /></Panel>
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title={method === 'circle' ? 'Точки в квадрате [−1, 1]²' : 'Иглы на разлинованном полу'} actions={<span className="text-[11px] text-fg-3">показано до {method === 'circle' ? '20 000 точек' : '3 000 игл'}</span>}>
-          <div className="mb-1 flex gap-3 text-[11px] text-fg-2">
+        <Panel title={method === 'circle' ? 'Точки в квадрате [−1, 1]²' : 'Иглы на разлинованном полу'} actions={<span className="text-[13px] text-fg-3">показано до {method === 'circle' ? '20 000 точек' : '3 000 игл'}</span>}>
+          <div className="mb-1 flex gap-3 text-[13px] text-fg-2">
             <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: 'var(--s1)' }} />{method === 'circle' ? 'внутри круга' : 'пересекла линию'}</span>
             <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: 'var(--s2)' }} />{method === 'circle' ? 'снаружи' : 'не пересекла'}</span>
           </div>
@@ -116,7 +116,7 @@ export const model = defineModel<P>({
       { tex: '\\mathrm{SE}(\\hat\\pi) = 4\\sqrt{\\frac{\\hat p(1-\\hat p)}{n}},\\quad \\text{ДИ}_{95\\%} = \\hat\\pi \\pm 1.96\\,\\mathrm{SE}', caption: 'Стандартная ошибка и доверительный интервал' },
       { tex: 'P(\\text{пересечение}) = \\frac{2l}{\\pi t}\;\\Rightarrow\; \\hat\\pi = \\frac{2 l\\, n}{t\\cdot \\#\\text{пересечений}}', caption: 'Игла Бюффона (l ≤ t)' },
     ],
-    watch: 'На графике сходимости ось $n$ логарифмическая: коридор ДИ сужается в $\\sqrt{10}\\approx 3.16$ раза при каждом десятикратном росте числа итераций — это закон $1/\\sqrt n$. Оценка «гуляет» вокруг оранжевой линии точного ответа и всё реже выходит из коридора. Гистограмма оценок по пакетам похожа на колокол — это ЦПТ в действии.',
+    watch: 'На графике сходимости ось $n$ логарифмическая: коридор ДИ сужается в $\\sqrt{10}\\approx 3.16$ раза при каждом десятикратном росте числа итераций — это закон $1/\\sqrt n$. Оценка «гуляет» вокруг пунктира точного ответа и всё реже выходит из коридора. Гистограмма оценок по пакетам похожа на колокол — это ЦПТ в действии.',
     applications: 'Метод Монте-Карло — рабочая лошадка для многомерных интегралов: оценка рисков и цен деривативов, перенос излучения в физике, рендеринг (path tracing) в компьютерной графике, байесовская статистика (MCMC).',
   },
   preview(ctx, w, h, color, fg) {

@@ -65,7 +65,7 @@ export function drawContours(ctx: CanvasRenderingContext2D, g: Grid, sc: { sx: (
   ctx.globalAlpha = 1
 }
 
-/** Цветная заливка по значению функции цветовой картой (синий = минимум … красный = максимум) + тёмные изолинии.
+/** Цветная заливка по значению функции цветовой картой (шкала плотности) + тёмные изолинии.
  *  Шкала логарифмическая: t = ln(1 + f − min) / ln(1 + max − min) — так видны и дно долины, и склоны. */
 export function drawColorField(ctx: CanvasRenderingContext2D, g: Grid, sc: { sx: (x: number) => number; sy: (y: number) => number }, color: (t: number) => string, levels: number[], lineColor = 'rgba(0,0,0,0.35)') {
   const dx = (g.x1 - g.x0) / (g.nx - 1), dy = (g.y1 - g.y0) / (g.ny - 1)

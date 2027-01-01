@@ -42,7 +42,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
     let y = T
     const box: Record<string, { y0: number; h: number }> = {}
     for (const p of panes) { const ph = (ih - gap * (panes.length - 1)) * (p.w / totalW); box[p.key] = { y0: y, h: ph }; y += ph + gap }
-    ctx.font = '10px ' + font; ctx.lineWidth = 1
+    ctx.font = '13px ' + font; ctx.lineWidth = 1
     const frame = (k: string) => { const b = box[k]; ctx.strokeStyle = pal.line; ctx.strokeRect(L + 0.5, b.y0 + 0.5, iw, b.h) }
     const ylab = (k: string, v: number, sy: (v: number) => number, txt: string) => {
       const yy = Math.round(sy(v)) + 0.5; ctx.strokeStyle = pal.grid; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + iw, yy); ctx.stroke()
@@ -81,15 +81,17 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
         ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(L + iw, yy); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1
       }
       if (style === 'candle' && !s.closeOnly) {
+        const hollow = !document.documentElement.classList.contains('dark') // на белом рост «светлый»: полая свеча
         for (let i = i0; i < end; i++) {
           const up = s.c[i] >= s.o[i], x = xOf(i)
           ctx.strokeStyle = ctx.fillStyle = up ? pal.good : pal.bad
           ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, sy(s.h[i])); ctx.lineTo(Math.round(x) + 0.5, sy(s.l[i])); ctx.stroke()
           const y1 = sy(Math.max(s.o[i], s.c[i])), y2 = sy(Math.min(s.o[i], s.c[i]))
-          ctx.fillRect(x - bw / 2, y1, bw, Math.max(1, y2 - y1))
+          const hh = Math.max(1, y2 - y1)
+          if (up && hollow && bw > 3 && hh > 2) { ctx.fillStyle = pal.bg; ctx.fillRect(x - bw / 2, y1, bw, hh); ctx.strokeRect(x - bw / 2, y1, bw, hh) } else ctx.fillRect(x - bw / 2, y1, bw, hh)
         }
       } else {
-        ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.6; ctx.beginPath()
+        ctx.strokeStyle = pal.market; ctx.lineWidth = 1.6; ctx.beginPath()
         for (let i = i0; i < end; i++) i === i0 ? ctx.moveTo(xOf(i), sy(s.c[i])) : ctx.lineTo(xOf(i), sy(s.c[i]))
         ctx.stroke(); ctx.lineWidth = 1
       }
@@ -102,7 +104,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
       for (const m of markers) {
         if (m.i < i0 || m.i >= end) continue
         const x = xOf(m.i), yy = m.kind === 'golden' ? sy(s.l[m.i]) + 12 : sy(s.h[m.i]) - 12
-        ctx.fillStyle = m.kind === 'golden' ? '#f5b301' : pal.bad
+        ctx.fillStyle = m.kind === 'golden' ? pal.fg : pal.bad
         ctx.beginPath(); if (m.kind === 'golden') { ctx.moveTo(x, yy - 6); ctx.lineTo(x - 5, yy + 3); ctx.lineTo(x + 5, yy + 3) } else { ctx.moveTo(x, yy + 6); ctx.lineTo(x - 5, yy - 3); ctx.lineTo(x + 5, yy - 3) }
         ctx.fill()
       }
@@ -117,7 +119,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
       for (const lv of levels) { ctx.fillStyle = lv.kind === 'support' ? pal.good : pal.bad; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(fmtP(lv.p), L + iw + 6, sy(lv.p)) }
       // последняя цена
       const lp = s.c[end - 1], yy = sy(lp)
-      ctx.fillStyle = pal.accent; ctx.fillRect(L + iw + 1, yy - 7, R - 2, 14); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(fmtP(lp), L + iw + 5, yy)
+      ctx.fillStyle = pal.market; ctx.fillRect(L + iw + 1, yy - 9, R - 2, 18); ctx.fillStyle = pal.bg; ctx.textAlign = 'left'; ctx.fillText(fmtP(lp), L + iw + 5, yy)
       frame('price')
     }
     // --- объём
@@ -196,7 +198,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
           setHover({ i: idxAt(px), x: px, y: e.clientY - r.top })
         }} />
       {hi !== null && (
-        <div className="num pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap gap-x-3 rounded-[4px] bg-[var(--surface-solid)]/85 px-2 py-1 text-[11px] text-fg-2">
+        <div className="num pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap gap-x-3  bg-[var(--surface-solid)]/85 px-2 py-1 text-[13px] text-fg-2">
           <span className="text-fg">{fmtDay(s.t[hi], 0)}</span>
           {!s.closeOnly && <><span>O {fmtP(s.o[hi])}</span><span>H {fmtP(s.h[hi])}</span><span>L {fmtP(s.l[hi])}</span></>}
           <span>C <b className="text-fg">{fmtP(s.c[hi])}</b></span>

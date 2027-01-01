@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { useMemo } from 'react'
 import { derivative, parse } from 'mathjs'
 import { defineModel, type ViewProps } from '../types'
@@ -82,7 +83,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel title="Касательные Ньютона (клик — новый x₀)">
-          <div className="mb-2 text-xs text-fg-2"><Tex tex={`f(x) = ${c.tex},\\qquad f'(x) = ${c.dtex}`} /></div>
+          <div className="mb-2 text-[13px] text-fg-2"><Tex tex={`f(x) = ${c.tex},\\qquad f'(x) = ${c.dtex}`} /></div>
           <CanvasPlot view={{ x0: p.xmin, x1: p.xmax, y0: curve.y0, y1: curve.y1 }} height={380} deps={[curve, its, pb.idx]} xLabel="x" yLabel="f(x)" cursor="crosshair"
             onClick={(x) => setParams({ x0: +x.toFixed(3) })}
             draw={(ctx, sc, pal) => {
@@ -104,7 +105,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
                 ctx.beginPath(); ctx.moveTo(sc.sx(r.x), sc.sy(0)); ctx.lineTo(sc.sx(r.x), sc.sy(r.fx)); ctx.stroke(); ctx.setLineDash([])
                 ctx.fillStyle = pal.s[0]; ctx.beginPath(); ctx.arc(sc.sx(r.x), sc.sy(r.fx), 4, 0, 7); ctx.fill()
                 ctx.fillStyle = pal.s[1]; ctx.beginPath(); ctx.arc(sc.sx(r.next), sc.sy(0), 4, 0, 7); ctx.fill()
-                if (current) { ctx.fillStyle = pal.fg; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'center'; ctx.fillText(`x${i + 1}`, sc.sx(r.next), sc.sy(0) + 16) }
+                if (current) { ctx.fillStyle = pal.fg; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(`x${i + 1}`, sc.sx(r.next), sc.sy(0) + 16) }
               }
               ctx.globalAlpha = 1
               ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(sc.sx(p.x0), sc.sy(0), 4, 0, 7); ctx.fill()
@@ -113,8 +114,8 @@ function View({ params: p, setParams }: ViewProps<P>) {
         <div className="flex flex-col gap-4">
           <Panel title="Итерации" bodyClass="p-0" actions={<CsvButton rows={() => its.map((r) => ({ k: r.k, x: r.x, f: r.fx, df: r.dfx, x_next: r.next, step: r.err }))} />}>
             <div className="max-h-[260px] overflow-y-auto">
-              <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-surface text-left text-[11px] uppercase tracking-wide text-fg-3"><tr><th className="px-3 py-1.5 font-medium">k</th><th className="px-2 font-medium">x_k</th><th className="px-2 font-medium">f(x_k)</th><th className="px-3 text-right font-medium">|x_{'{k+1}'} − x_k|</th></tr></thead>
+              <table className="w-full text-[13px]">
+                <thead className="sticky top-0 bg-surface text-left text-[13px] uppercase tracking-wide text-fg-3"><tr><th className="px-3 py-1.5 font-medium">k</th><th className="px-2 font-medium">x_k</th><th className="px-2 font-medium">f(x_k)</th><th className="px-3 text-right font-medium">|x_{'{k+1}'} − x_k|</th></tr></thead>
                 <tbody>{its.map((r, i) => (
                   <tr key={i} className={'border-t border-line ' + (i < shown + phase ? '' : 'opacity-35')}>
                     <td className="num px-3 py-1">{r.k}</td><td className="num px-2">{fmt(r.x, 12)}</td><td className="num px-2">{fmt(r.fx, 3)}</td><td className="num px-3 text-right">{fmt(r.err, 3)}</td>

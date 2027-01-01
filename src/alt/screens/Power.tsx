@@ -35,7 +35,7 @@ function build(f: File): Data {
   return { regions, to: dates[n - 1], hourTo: Date.parse(f.hourTo) }
 }
 
-const CHIP = 'pw-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[11px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'pw-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
 
 export default function Power() {
   const st = useAltData<File, Data>(URL_, 30 * 60000, build, { validate: (j) => ((j as File)?.regions?.US?.demand?.length ? null : 'нет данных по регионам'), init: { cache: 'no-cache' } })
@@ -91,7 +91,7 @@ function RegionPanel({ r, hourTo, metric, setMetric }: { r: Region; hourTo: numb
       <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
         {([['Спрос за сутки', `${gw(r.day)} ГВт`, ruDate(r.date)], ['12 месяцев', fmtPct(r.y1, 1), 'к предыдущим 12'], ['28 дней', fmtPct(r.m1, 1), 'к прошлому году']] as const).map(([k, v, sub], i) => (
           <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className="num mt-1 text-[16px] leading-tight text-[var(--alt-fg)] sm:text-[20px]">{v}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">{sub}</div>
+            <div className="alt-cap">{k}</div><div className="num mt-1 text-[16px] leading-tight text-[var(--alt-fg)] sm:text-[20px]">{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
           </div>
         ))}
       </div>
@@ -103,14 +103,14 @@ function RegionPanel({ r, hourTo, metric, setMetric }: { r: Region; hourTo: numb
       <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
         <div className="alt-cap mb-1.5">Из чего делают электричество · 28 дней и изменение за год</div>
         {r.mix.map((m) => (
-          <button key={m.k} type="button" onClick={() => { setWeek(false); setMetric(m.k) }} className="pw-mix num flex w-full items-center gap-3 py-[3px] text-left text-[11.5px] hover:bg-[var(--alt-panel-2)]">
+          <button key={m.k} type="button" onClick={() => { setWeek(false); setMetric(m.k) }} className="pw-mix num flex w-full items-center gap-3 py-[3px] text-left text-[13px] hover:bg-[var(--alt-panel-2)]">
             <span className="w-[58px] shrink-0 text-[var(--alt-fg-2)]">{LABEL[m.k]}</span>
-            <span className="h-[8px] min-w-0 flex-1"><span className="block h-full rounded-r-[3px] bg-[var(--alt-accent)]" style={{ width: `${max ? (m.share / max) * 100 : 0}%` }} /></span>
+            <span className="h-[8px] min-w-0 flex-1"><span className="block h-full  bg-[var(--alt-accent)]" style={{ width: `${max ? (m.share / max) * 100 : 0}%` }} /></span>
             <span className="w-[42px] shrink-0 text-right text-[var(--alt-fg)]">{pct(m.share)}</span>
             <span className="w-[72px] shrink-0 whitespace-nowrap text-right text-[var(--alt-fg-3)]">{Number.isFinite(m.dpp) ? `${m.dpp > 0 ? '+' : ''}${m.dpp.toFixed(1)} п.п.` : '—'}</span>
           </button>
         ))}
-        <div className="mt-2 text-[11px] leading-relaxed text-[var(--alt-fg-3)]">Спрос сильно зависит от погоды: за месяц его чаще меняют жара и холод, чем экономика. Рост за 12 месяцев надёжнее, но и в нём есть погода. Разрыв линии — не все энергосистемы прислали данные. Батареи и гидронакопители в доли не входят. Не является инвестиционной рекомендацией.</div>
+        <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Спрос сильно зависит от погоды: за месяц его чаще меняют жара и холод, чем экономика. Рост за 12 месяцев надёжнее, но и в нём есть погода. Разрыв линии — не все энергосистемы прислали данные. Батареи и гидронакопители в доли не входят. Не является инвестиционной рекомендацией.</div>
       </div>
     </Box>
   )

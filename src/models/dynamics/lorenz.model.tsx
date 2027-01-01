@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { useMemo, useRef, useState } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { rk4, rk4Step } from '../../lib/ode'
@@ -54,7 +55,7 @@ function Lorenz3D({ a, b, idx }: { a: number[][]; b: number[][]; idx: number }) 
       return [w / 2 + x1 * scale, h / 2 - z2 * scale, y2] as const
     }
     // оси
-    ctx.lineWidth = 1; ctx.font = '11px monospace'
+    ctx.lineWidth = 1; ctx.font = '13px ' + FONT
     const axes: [number[], string][] = [[[15, 0, zc], 'x'], [[0, 15, zc], 'y'], [[0, 0, zc + 15], 'z']]
     for (const [v, lab] of axes) {
       const o = proj([0, 0, zc]), e = proj(v)
@@ -113,7 +114,7 @@ function View({ params: p }: ViewProps<P>) {
         { label: 'Равновесия C±', value: `(±${fmt(eqXY, 3)}, ±${fmt(eqXY, 3)}, ${fmt(eqZ, 3)})` },
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Panel title="Аттрактор в 3D" actions={<span className="text-[11px] text-fg-3">тяните мышью для вращения</span>}>
+        <Panel title="Аттрактор в 3D" actions={<span className="text-[13px] text-fg-3">тяните мышью для вращения</span>}>
           <div className="mb-1"><Legend items={[{ label: `траектория A: (${p.x0}, ${p.y0}, ${p.z0})`, color: 'var(--s1)' }, { label: `траектория B: x₀ + ${p.eps}`, color: 'var(--s2)' }]} /></div>
           <Lorenz3D a={sol.a} b={sol.b} idx={cur} />
         </Panel>

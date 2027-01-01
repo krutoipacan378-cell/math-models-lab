@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { useMemo } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { bestResponses, dominance, findNash, iesds, parseBimatrix, serializeBimatrix, type Bimatrix } from './nash.compute'
@@ -21,22 +22,22 @@ function MatrixEditor({ g, names1, names2, onChange, br }: { g: Bimatrix; names1
     next[M][i][j] = x
     onChange(next)
   }
-  const cell = 'num w-12 rounded border border-line bg-surface-2 px-1 py-1 text-center text-[13px] outline-none focus:border-accent'
+  const cell = 'num w-12  border border-line bg-surface-2 px-1 py-1 text-center text-[13px] outline-none focus:border-accent'
   return (
     <div className="overflow-x-auto">
       <table className="border-separate border-spacing-1.5">
         <thead>
-          <tr><th /><th colSpan={g.A[0].length} className="pb-1 text-[11px] font-normal text-fg-3">Игрок 2 (столбцы) — выигрыш справа</th></tr>
-          <tr><th className="text-[11px] font-normal text-fg-3">Игрок 1 ↓</th>{g.A[0].map((_, j) => <th key={j} className="text-[12px] font-medium" style={{ color: 'var(--s2)' }}>{names2[j] ?? `C${j + 1}`}</th>)}</tr>
+          <tr><th /><th colSpan={g.A[0].length} className="pb-1 text-[13px] font-normal text-fg-3">Игрок 2 (столбцы) — выигрыш справа</th></tr>
+          <tr><th className="text-[13px] font-normal text-fg-3">Игрок 1 ↓</th>{g.A[0].map((_, j) => <th key={j} className="text-[13px] font-medium" style={{ color: 'var(--s2)' }}>{names2[j] ?? `C${j + 1}`}</th>)}</tr>
         </thead>
         <tbody>
           {g.A.map((row, i) => (
             <tr key={i}>
-              <th className="pr-2 text-right text-[12px] font-medium" style={{ color: 'var(--s1)' }}>{names1[i] ?? `R${i + 1}`}</th>
+              <th className="pr-2 text-right text-[13px] font-medium" style={{ color: 'var(--s1)' }}>{names1[i] ?? `R${i + 1}`}</th>
               {row.map((a, j) => {
                 const nash = br.br1[j].includes(i) && br.br2[i].includes(j)
                 return (
-                  <td key={j} className={'rounded-md border p-1.5 ' + (nash ? 'border-accent bg-[var(--accent-soft)]' : 'border-line')}>
+                  <td key={j} className={' border p-1.5 ' + (nash ? 'border-accent bg-[var(--accent-soft)]' : 'border-line')}>
                     <div className="flex items-center gap-1">
                       <input key={'a' + a} defaultValue={a} className={cell + (br.br1[j].includes(i) ? ' underline decoration-2 underline-offset-4' : '')} style={{ color: 'var(--s1)' }} onBlur={(e) => set('A', i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
                       <span className="text-fg-3">,</span>
@@ -49,7 +50,7 @@ function MatrixEditor({ g, names1, names2, onChange, br }: { g: Bimatrix; names1
           ))}
         </tbody>
       </table>
-      <div className="mt-1 text-[11px] text-fg-3">Подчёркнуто — лучший ответ игрока; рамкой выделены чистые равновесия Нэша.</div>
+      <div className="mt-1 text-[13px] text-fg-3">Подчёркнуто — лучший ответ игрока; рамкой выделены чистые равновесия Нэша.</div>
     </div>
   )
 }
@@ -148,9 +149,9 @@ function View({ params, setParam }: ViewProps<P>) {
         <Panel title="Пошаговый расчёт"><Steps steps={steps} /></Panel>
         {m === 2 && n === 2 && (
           <Panel title="Кривые лучших ответов">
-            <div className="mb-1 flex gap-4 text-[11px] text-fg-2"><span style={{ color: 'var(--s1)' }}>━ BR игрока 1: p*(q)</span><span style={{ color: 'var(--s2)' }}>╍ BR игрока 2: q*(p)</span><span>● равновесия</span></div>
+            <div className="mb-1 flex gap-4 text-[13px] text-fg-2"><span style={{ color: 'var(--s1)' }}>━ BR игрока 1: p*(q)</span><span style={{ color: 'var(--s2)' }}>╍ BR игрока 2: q*(p)</span><span>● равновесия</span></div>
             <BRDiagram g={g} eqs={eqs} />
-            <div className="mt-1 text-[11px] text-fg-3">Равновесия — точки пересечения кривых лучших ответов.</div>
+            <div className="mt-1 text-[13px] text-fg-3">Равновесия — точки пересечения кривых лучших ответов.</div>
           </Panel>
         )}
       </div>
@@ -186,12 +187,12 @@ export const model = defineModel<P>({
       { tex: '(Aq)_i = v\;\; \\forall i \\in \\operatorname{supp} p,\\qquad (Aq)_i \\le v\;\; \\forall i', caption: 'Условие безразличия' },
       { tex: 'q^*_1 = \\frac{a_{22}-a_{12}}{a_{11}-a_{12}-a_{21}+a_{22}}', caption: 'Для 2×2 (внутреннее смешанное равновесие)' },
     ],
-    watch: 'В таблице подчёркнуты лучшие ответы; клетка с двумя подчёркиваниями — чистое равновесие. На диаграмме для 2×2 синяя линия — лучший ответ игрока 1 на смешанную стратегию игрока 2, оранжевая — наоборот. Их пересечения — все равновесия, включая смешанные.',
+    watch: 'В таблице подчёркнуты лучшие ответы; клетка с двумя подчёркиваниями — чистое равновесие. На диаграмме для 2×2 сплошная ломаная — лучший ответ игрока 1 на смешанную стратегию игрока 2, пунктирная — наоборот. Их пересечения — все равновесия, включая смешанные.',
     applications: 'Ценовые войны и олигополии, аукционы, переговоры, кибербезопасность (атакующий vs защитник), биология (эволюционно стабильные стратегии), дизайн механизмов и рекомендательных систем.',
   },
   preview(ctx, w, h, color, fg) {
     const cw = 44, chh = 28, ox = w / 2 - cw, oy = h / 2 - chh
-    ctx.font = '11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+    ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
     const v = [['3,3', '0,5'], ['5,0', '1,1']]
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
       ctx.strokeStyle = i === 1 && j === 1 ? color : fg; ctx.lineWidth = i === 1 && j === 1 ? 2 : 1

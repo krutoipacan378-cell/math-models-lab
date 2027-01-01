@@ -20,12 +20,12 @@ export function RunControls({ sim, extra, disabled }: { sim: SimHandle; extra?: 
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2 ring-1 ring-line">
           <div className="h-full bg-accent transition-[width] duration-100" style={{ width: pct + '%' }} />
         </div>
-        <span className="num whitespace-nowrap text-[11px] text-fg-3">
+        <span className="num whitespace-nowrap text-[13px] text-fg-3">
           {sim.done.toLocaleString('ru-RU')} / {sim.total.toLocaleString('ru-RU')}
           {sim.status === 'running' && sim.rate > 0 && <> · {formatRate(sim.rate)}/с</>}
         </span>
       </div>
-      {sim.error && <span className="text-xs text-bad">{sim.error}</span>}
+      {sim.error && <span className="text-[13px] text-bad">{sim.error}</span>}
     </div>
   )
 }

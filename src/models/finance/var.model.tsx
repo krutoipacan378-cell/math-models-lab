@@ -49,24 +49,24 @@ function View({ params: p }: ViewProps<P>) {
         <Panel title="Распределение убытков портфеля">
           <Histogram bins={s?.hist ?? []} height={300} xLabel="убыток (положительный = потеря)" shade={(x0) => s && x0 >= s.VaR}
             refLines={s ? [{ v: s.VaR, label: 'VaR' }, { v: s.CVaR, label: 'CVaR', color: 'var(--bad)' }] : []} />
-          <div className="mt-1 text-[11px] text-fg-3">Оранжевым — хвост за VaR; CVaR — средний убыток в этом хвосте.</div>
+          <div className="mt-1 text-[13px] text-fg-3">Другим тоном — хвост за VaR; CVaR — средний убыток в этом хвосте.</div>
         </Panel>
         <Panel title="Сходимость VaR (МК)"><ConvergenceChart history={s?.history ?? []} exact={p.dist === 'normal' ? pVaR : null} label="VaR" height={276} /></Panel>
       </div>
       <Panel title="Корреляции, Холецкий и вклад в риск">
         <div className="grid gap-4 lg:grid-cols-3">
-          <div><div className="mb-1 text-[11px] text-fg-3">Корреляционная матрица R</div><Tex display tex={`R = \\begin{pmatrix}${corr.map((r) => r.map((c) => c.toFixed(2)).join('&')).join('\\\\')}\\end{pmatrix}`} /></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">Разложение Холецкого R = LLᵀ</div>{L ? <Tex display tex={`L = \\begin{pmatrix}${L.map((r) => r.map((c) => c.toFixed(3)).join('&')).join('\\\\')}\\end{pmatrix}`} /> : '—'}</div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Корреляционная матрица R</div><Tex display tex={`R = \\begin{pmatrix}${corr.map((r) => r.map((c) => c.toFixed(2)).join('&')).join('\\\\')}\\end{pmatrix}`} /></div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Разложение Холецкого R = LLᵀ</div>{L ? <Tex display tex={`L = \\begin{pmatrix}${L.map((r) => r.map((c) => c.toFixed(3)).join('&')).join('\\\\')}\\end{pmatrix}`} /> : '—'}</div>
           <div>
-            <div className="mb-1 text-[11px] text-fg-3">Вклад активов в σ портфеля (Эйлер)</div>
+            <div className="mb-1 text-[13px] text-fg-3">Вклад активов в σ портфеля (Эйлер)</div>
             {comp.map((c, i) => (
-              <div key={i} className="mb-1 grid grid-cols-[60px_1fr_60px] items-center gap-2 text-[12px]">
+              <div key={i} className="mb-1 grid grid-cols-[60px_1fr_60px] items-center gap-2 text-[13px]">
                 <span className="text-fg-2">Актив {i + 1}</span>
-                <div className="h-2.5 rounded-r-sm" style={{ width: Math.max(0, (c / sdP) * 100) + '%', background: `var(--s${i + 1})` }} />
+                <div className="h-2.5 " style={{ width: Math.max(0, (c / sdP) * 100) + '%', background: `var(--s${i + 1})` }} />
                 <span className="num text-right">{pct(c / sdP, 1)}</span>
               </div>
             ))}
-            <div className="mt-1 text-[11px] text-fg-3">Веса после нормировки: {w.map((x) => pct(x, 0)).join(' / ')}</div>
+            <div className="mt-1 text-[13px] text-fg-3">Веса после нормировки: {w.map((x) => pct(x, 0)).join(' / ')}</div>
           </div>
         </div>
       </Panel>

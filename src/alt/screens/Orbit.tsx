@@ -141,26 +141,26 @@ export default function Orbit() {
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Группы спутников">
         {GROUPS.map((g) => (
           <button key={g.id} type="button" aria-pressed={on.includes(g.id)} onClick={() => setOn((s) => (s.includes(g.id) ? (s.length > 1 ? s.filter((x) => x !== g.id) : s) : [...s, g.id]))}
-            className={'orb-chip num touch-hit flex items-center gap-1.5 border px-2 py-1 text-[11px] ' + (on.includes(g.id) ? 'border-[var(--alt-line-2)] text-[var(--alt-fg)]' : 'border-[var(--alt-line)] text-[var(--alt-fg-3)]')}>
+            className={'orb-chip num touch-hit flex items-center gap-1.5 border px-2 py-1 text-[13px] ' + (on.includes(g.id) ? 'border-[var(--alt-line-2)] text-[var(--alt-fg)]' : 'border-[var(--alt-line)] text-[var(--alt-fg-3)]')}>
             <span style={{ color: g.color, opacity: on.includes(g.id) ? 1 : 0.4 }}>●</span>{g.label}{loads[g.id]?.status === 'ok' && <span className="text-[var(--alt-fg-3)]">{loads[g.id]!.sats.length}</span>}
           </button>
         ))}
       </div>
       {bad.map((g) => <ErrorBox key={g} source={`CelesTrak · ${G[g].label}`} error={loads[g]?.error} onRetry={() => load(g)} />)}
-      {stale.length > 0 && <div className="border border-[var(--alt-warn)]/40 px-3 py-2 text-[11.5px] text-[var(--alt-warn)]">CelesTrak сейчас не отвечает: {stale.map((g) => G[g].label).join(', ')} — из последней сохранённой копии.</div>}
+      {stale.length > 0 && <div className="border border-[var(--alt-warn)]/40 px-3 py-2 text-[13px] text-[var(--alt-warn)]">CelesTrak сейчас не отвечает: {stale.map((g) => G[g].label).join(', ')} — из последней сохранённой копии.</div>}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="alt-box min-w-0">
           <Suspense fallback={<div style={{ height: 480 }}><Loading what="карта" /></div>}>
             <AltMap points={points} lines={lines} onPick={setPick} selected={pick} height="clamp(320px, 58vh, 600px)" baseKey="alt:basemap:orbit" zoom={window.innerWidth < 640 ? 0.1 : 1} />
           </Suspense>
-          <div className="num px-2.5 py-1.5 text-[10px] text-[var(--alt-fg-3)]">Точка — место на Земле прямо под спутником, обновление раз в {big ? 6 : 2} с · линия — путь выбранного спутника на виток вперёд · клик — подробности</div>
+          <div className="num px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">Точка — место на Земле прямо под спутником, обновление раз в {big ? 6 : 2} с · линия — путь выбранного спутника на виток вперёд · клик — подробности</div>
         </div>
-        <div className="min-w-0">{sel ? <SatPanel s={sel} p={pos.get(sel.id) ?? null} now={now} /> : <Box title="Спутник"><div className="px-3 py-6 text-[12px] text-[var(--alt-fg-3)]">{busy.length ? 'Загрузка…' : 'Выберите спутник на карте или в списке.'}</div></Box>}</div>
+        <div className="min-w-0">{sel ? <SatPanel s={sel} p={pos.get(sel.id) ?? null} now={now} /> : <Box title="Спутник"><div className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">{busy.length ? 'Загрузка…' : 'Выберите спутник на карте или в списке.'}</div></Box>}</div>
       </div>
-      <Box title="Список спутников" right={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="имя или номер" aria-label="Поиск спутника" className="num w-[150px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1 text-[11px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />}>
+      <Box title="Список спутников" right={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="имя или номер" aria-label="Поиск спутника" className="num w-[150px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1 text-[13px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />}>
         {!sats.length && busy.length ? <Loading what="CelesTrak" /> : <DataTable rows={rows} cols={cols} rowKey={(s) => s.id} onRow={(s) => setPick(s.id)} selected={pick} maxHeight={420} />}
-        {sats.length > 300 && !q && <div className="num px-3 py-1.5 text-[10px] text-[var(--alt-fg-3)]">Показаны первые 300 из {fmtNum(sats.length, 0)} — остальные через поиск.</div>}
+        {sats.length > 300 && !q && <div className="num px-3 py-1.5 text-[13px] text-[var(--alt-fg-3)]">Показаны первые 300 из {fmtNum(sats.length, 0)} — остальные через поиск.</div>}
       </Box>
       <SourceBar sources={[{ name: 'CelesTrak · элементы орбит (GP)', href: 'https://celestrak.org/NORAD/elements/', dataTime: age == null ? null : now - age, fetchedAt: fetched.length ? Math.min(...fetched) : null,
         delayNote: 'положение вычислено моделью SGP4, это не прямое слежение; орбиты обновляются несколько раз в сутки', status: bad.length ? 'error' : stale.length ? 'stale' : busy.length ? 'loading' : 'ok' }]} />
@@ -183,12 +183,12 @@ function SatPanel({ s, p, now }: { s: Sat; p: Pos | null; now: number }) {
       <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
         <div className="alt-cap mb-1.5">Ближайший проход над местом · 24 ч, UTC</div>
         {ps.map((x) => (
-          <div key={x.place} className="orb-pass flex justify-between gap-3 py-[3px] text-[11.5px]">
+          <div key={x.place} className="orb-pass flex justify-between gap-3 py-[3px] text-[13px]">
             <span className="text-[var(--alt-fg-2)]">{x.place}</span>
             <span className="num shrink-0 text-right text-[var(--alt-fg)]">{x.start == null ? <span className="text-[var(--alt-fg-3)]">нет</span> : fixed && x.start === slot ? 'постоянно' : x.start === slot ? 'сейчас' : new Date(x.start).toISOString().slice(11, 16)}{x.start != null && <span className="text-[var(--alt-fg-3)]"> · до {x.max.toFixed(0)}°</span>}</span>
           </div>
         ))}
-        <div className="mt-2 text-[10.5px] leading-relaxed text-[var(--alt-fg-3)]">Проход — спутник выше 30° над горизонтом. Это расчёт геометрии: снимал ли он это место, по орбите не узнать.</div>
+        <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Проход — спутник выше 30° над горизонтом. Это расчёт геометрии: снимал ли он это место, по орбите не узнать.</div>
       </div>
     </Box>
   )

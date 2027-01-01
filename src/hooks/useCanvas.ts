@@ -60,7 +60,7 @@ export function niceTicks(a: number, b: number, n = 5): number[] {
 export function drawAxes(ctx: CanvasRenderingContext2D, v: View2D, w: number, h: number, colors: { grid: string; fg3: string; line: string }, opts: { xLabel?: string; yLabel?: string; pad?: { l: number; r: number; t: number; b: number } } = {}) {
   const s = makeScale(v, w, h, opts.pad)
   ctx.save()
-  ctx.font = '10px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono')
+  ctx.font = '13px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono')
   ctx.lineWidth = 1
   ctx.strokeStyle = colors.grid
   ctx.fillStyle = colors.fg3

@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
@@ -11,7 +12,7 @@ type P = { doors: number; opened: number; iterations: number; seed: number }
 export const exactMonty = (n: number, k: number) => ({ stay: 1 / n, sw: (n - 1) / (n * (n - k - 1)) })
 
 function Doors({ last, doors }: { last: any; doors: number }) {
-  if (!last) return <div className="py-6 text-center text-xs text-fg-3">Здесь появится последняя сыгранная партия</div>
+  if (!last) return <div className="py-6 text-center text-[13px] text-fg-3">Здесь появится последняя сыгранная партия</div>
   return (
     <div className="flex flex-wrap justify-center gap-2 py-2">
       {Array.from({ length: doors }, (_, d) => {
@@ -20,10 +21,10 @@ function Doors({ last, doors }: { last: any; doors: number }) {
         const border = d === last.pick ? 'var(--s1)' : d === last.switchTo ? 'var(--s2)' : 'var(--line)'
         return (
           <div key={d} className="flex w-12 flex-col items-center">
-            <div className="flex h-16 w-12 items-center justify-center rounded-t-md border-2 text-xl" style={{ borderColor: border, background: open ? 'var(--surface-2)' : 'var(--surface)' }}>
-              {open ? '🐐' : isCar ? '🚗' : <span className="num text-xs text-fg-3">{d + 1}</span>}
+            <div className="flex h-16 w-12 items-center justify-center  border-2 text-xl" style={{ borderColor: border, borderStyle: d === last.switchTo && d !== last.pick ? 'dashed' : 'solid', background: open ? 'var(--surface-2)' : 'var(--surface)' }}>
+              {open ? '🐐' : isCar ? '🚗' : <span className="num text-[13px] text-fg-3">{d + 1}</span>}
             </div>
-            <div className="mt-0.5 text-[9.5px] text-fg-3">{d === last.pick ? 'выбор' : d === last.switchTo ? 'смена' : open ? 'открыта' : ''}</div>
+            <div className="mt-0.5 text-[13px] text-fg-3">{d === last.pick ? 'выбор' : d === last.switchTo ? 'смена' : open ? 'открыта' : ''}</div>
           </div>
         )
       })}
@@ -51,7 +52,7 @@ function View({ params: p }: ViewProps<P>) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel title="Последняя партия">
           <Doors last={s?.last} doors={p.doors} />
-          <div className="mt-2 text-[11px] text-fg-3">Синяя рамка — первоначальный выбор, оранжевая — дверь при смене. Ведущий знает, где машина, и открывает {opened} {opened === 1 ? 'пустую дверь' : 'пустые двери'}.</div>
+          <div className="mt-2 text-[13px] text-fg-3">Сплошная рамка — первоначальный выбор, пунктирная — дверь при смене. Ведущий знает, где машина, и открывает {opened} {opened === 1 ? 'пустую дверь' : 'пустые двери'}.</div>
         </Panel>
         <Panel title="Сходимость частоты выигрыша">
           <LineChartBox data={data} x="n" logX height={260} xLabel="число игр (лог.)" yDomain={[0, 1]}
@@ -96,7 +97,7 @@ export const model = defineModel<P>({
   preview(ctx, w, h, color, fg) {
     const dw = 34, gap = 14, x0 = w / 2 - (3 * dw + 2 * gap) / 2
     for (let i = 0; i < 3; i++) { ctx.strokeStyle = i === 0 ? color : fg; ctx.lineWidth = 2; ctx.strokeRect(x0 + i * (dw + gap), h / 2 - 28, dw, 52) }
-    ctx.fillStyle = color; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('2/3', x0 + 2 * (dw + gap) + dw / 2, h / 2 + 3)
+    ctx.fillStyle = color; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('2/3', x0 + 2 * (dw + gap) + dw / 2, h / 2 + 3)
     ctx.fillStyle = fg; ctx.fillText('1/3', x0 + dw / 2, h / 2 + 3); ctx.fillText('🐐', x0 + dw + gap + dw / 2, h / 2 + 3)
   },
 })

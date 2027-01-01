@@ -10,8 +10,8 @@ export function Tex({ tex, display = false, className = '' }: { tex: string; dis
 /** Блок с формулой (KaTeX, display mode) и необязательной подписью. */
 export function FormulaBlock({ tex, caption }: { tex: string; caption?: string }) {
   return (
-    <div className="rounded-md border border-line bg-surface-2 px-3 py-1.5">
-      {caption && <div className="text-[11px] text-fg-3">{caption}</div>}
+    <div className=" border border-line bg-surface-2 px-3 py-1.5">
+      {caption && <div className="text-[13px] text-fg-3">{caption}</div>}
       <Tex tex={tex} display />
     </div>
   )
@@ -33,7 +33,7 @@ export function RichText({ text, className = '' }: { text: string; className?: s
 export function ExplanationBlock({ ex }: { ex: Ex }) {
   const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => (
     <div>
-      <h4 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-accent">{title}</h4>
+      <h4 className="mb-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">{title}</h4>
       <div className="text-[13.5px] leading-relaxed text-fg-2">{children}</div>
     </div>
   )
@@ -61,7 +61,7 @@ export function Steps({ steps }: { steps: Step[] }) {
     <ol className="space-y-2.5">
       {steps.map((s, i) => (
         <li key={i} className="flex gap-3">
-          <span className="num mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded border border-line text-[10px] text-fg-3">{i + 1}</span>
+          <span className="num mt-0.5 flex h-5 w-5 flex-none items-center justify-center  border border-line text-[13px] text-fg-3">{i + 1}</span>
           <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-2">
             <div className="font-medium text-fg">{s.title}</div>
             {s.text && <div><RichText text={s.text} /></div>}

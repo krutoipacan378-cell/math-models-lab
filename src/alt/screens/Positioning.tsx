@@ -52,7 +52,7 @@ function build(rows: Row[]): Market[] {
       net: spec[L], netOi: spec[L] / oi[L], chg, chgOi: chg / oi[L], idx: hi > lo ? ((spec[L] - lo) / (hi - lo)) * 100 : NaN, lo, hi }]
   })
 }
-const CHIP = 'pos-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[11px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'pos-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtNum(Math.abs(v), 0)
 const ruDate = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
 
@@ -128,7 +128,7 @@ function MarketPanel({ m }: { m: Market }) {
       <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
         {([['Нетто спекулянтов', signed(m.net), toneCls(m.net), `${fmtPct(m.netOi, 1)} от ОИ`], ['За неделю', signed(m.chg), toneCls(m.chg), `${fmtPct(m.chgOi, 1)} от ОИ`], ['Индекс 3 года', Number.isFinite(m.idx) ? m.idx.toFixed(0) : '—', 'text-[var(--alt-fg)]', 'из 100']] as const).map(([k, v, cls, sub], i) => (
           <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className={'num mt-1 text-[18px] leading-none sm:text-[22px] ' + cls}>{v}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">{sub}</div>
+            <div className="alt-cap">{k}</div><div className={'num mt-1 text-[18px] leading-none sm:text-[22px] ' + cls}>{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
           </div>
         ))}
       </div>
@@ -142,7 +142,7 @@ function MarketPanel({ m }: { m: Market }) {
           ['Диапазон 3 года', `${signed(m.lo)} … ${signed(m.hi)}`],
         ]} />
       </div>
-      <div className="px-3 py-2.5 text-[11px] leading-relaxed text-[var(--alt-fg-3)]">
+      <div className="px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
         Индекс показывает, где позиция спекулянтов внутри своего диапазона за 3 года: 100 — максимум, 0 — минимум. Это не прогноз цены: крайние значения могут держаться месяцами.
         {m.group === 'Облигации' && ' Большие шорты по Treasuries часто связаны с арбитражем «облигация против фьючерса», а не со ставкой на падение.'} Не является инвестиционной рекомендацией.
       </div>
@@ -168,18 +168,18 @@ function NetChart({ m }: { m: Market }) {
   return (
     <div ref={wrap} className="relative">
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${m.name}: нетто-позиции спекулянтов и хеджеров`}>
-        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke={Math.abs(t) < step / 1e6 ? 'var(--alt-fg-3)' : 'var(--alt-line)'} /><text x={pl - 5} y={y(t) + 3} fontSize={9} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(t)}</text></g>)}
-        {years.map(({ d, i }) => <g key={d}><line x1={x(i)} x2={x(i)} y1={pt} y2={H - pb} stroke="var(--alt-line)" /><text x={x(i)} y={H - 6} fontSize={9} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(0, 4)}</text></g>)}
+        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke={Math.abs(t) < step / 1e6 ? 'var(--alt-fg-3)' : 'var(--alt-line)'} /><text x={pl - 5} y={y(t) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(t)}</text></g>)}
+        {years.map(({ d, i }) => <g key={d}><line x1={x(i)} x2={x(i)} y1={pt} y2={H - pb} stroke="var(--alt-line)" /><text x={x(i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(0, 4)}</text></g>)}
         <path d={path(m.comm)} fill="none" stroke="#f97316" strokeWidth={1.6} /><path d={path(m.spec)} fill="none" stroke="#38bdf8" strokeWidth={2} />
         {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(m.comm[hover])} r={3.5} fill="#f97316" /><circle cx={x(hover)} cy={y(m.spec[hover])} r={3.5} fill="#38bdf8" /></>}
       </svg>
       {hover != null && (
-        <div className="alt-pos-tip num pointer-events-none absolute top-2 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[10.5px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
+        <div className="alt-pos-tip num pointer-events-none absolute top-2 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
           <div className="text-[var(--alt-fg-3)]">{ruDate(m.dates[hover])}</div>
           <div><span style={{ color: '#38bdf8' }}>■</span> спекулянты {signed(m.spec[hover])}</div><div><span style={{ color: '#f97316' }}>■</span> хеджеры {signed(m.comm[hover])}</div>
         </div>
       )}
-      <div className="num flex gap-4 px-3 pb-2 text-[10.5px] text-[var(--alt-fg-2)]"><span><span style={{ color: '#38bdf8' }}>━</span> крупные спекулянты</span><span><span style={{ color: '#f97316' }}>━</span> хеджеры</span></div>
+      <div className="num flex gap-4 px-3 pb-2 text-[13px] text-[var(--alt-fg-2)]"><span><span style={{ color: '#38bdf8' }}>━</span> крупные спекулянты</span><span><span style={{ color: '#f97316' }}>━</span> хеджеры</span></div>
     </div>
   )
 }

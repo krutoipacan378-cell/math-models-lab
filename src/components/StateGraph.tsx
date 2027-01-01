@@ -29,7 +29,7 @@ export function StateGraph({ n, edges, labels, nodeValues, active, selected, onN
           return (
             <g key={k}>
               <circle cx={lx} cy={ly} r={13} fill="none" stroke={hot ? 'var(--accent)' : 'var(--fg-3)'} strokeWidth={sw} opacity={0.8} />
-              {showWeights && <text x={lx + Math.cos(ang) * 22} y={ly + Math.sin(ang) * 22 + 4} textAnchor="middle" className="num" fontSize="11" fill="var(--fg-2)">{fmt(e.w, 2)}</text>}
+              {showWeights && <text x={lx + Math.cos(ang) * 22} y={ly + Math.sin(ang) * 22 + 4} textAnchor="middle" className="num" fontSize="13" fill="var(--fg-2)">{fmt(e.w, 2)}</text>}
             </g>
           )
         }
@@ -41,7 +41,7 @@ export function StateGraph({ n, edges, labels, nodeValues, active, selected, onN
         return (
           <g key={k}>
             <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={hot ? 'var(--accent)' : 'var(--fg-3)'} strokeWidth={sw} markerEnd={hot ? 'url(#arrA)' : 'url(#arr)'} opacity={0.85} />
-            {showWeights && <text x={mx} y={my} textAnchor="middle" className="num" fontSize="10.5" fill="var(--fg-2)" stroke="var(--surface)" strokeWidth="3" paintOrder="stroke">{fmt(e.w, 2)}</text>}
+            {showWeights && <text x={mx} y={my} textAnchor="middle" className="num" fontSize="13" fill="var(--fg-2)" stroke="var(--surface)" strokeWidth="3" paintOrder="stroke">{fmt(e.w, 2)}</text>}
           </g>
         )
       })}
@@ -49,7 +49,7 @@ export function StateGraph({ n, edges, labels, nodeValues, active, selected, onN
         <g key={i} onClick={() => onNodeClick?.(i)} style={{ cursor: onNodeClick ? 'pointer' : 'default' }}>
           <circle cx={x} cy={y} r={rad(i)} fill={active === i ? 'var(--accent)' : 'var(--surface-2)'} stroke={selected === i ? 'var(--s2)' : `var(--s${(i % 8) + 1})`} strokeWidth={selected === i ? 4 : 2.5} />
           <text x={x} y={y + 4} textAnchor="middle" fontSize="13" fontWeight="600" fill={active === i ? 'var(--accent-fg)' : 'var(--fg)'}>{labels?.[i] ?? i + 1}</text>
-          {nodeValues && <text x={x} y={y + rad(i) + 14} textAnchor="middle" className="num" fontSize="10.5" fill="var(--fg-2)">{fmt(nodeValues[i], 3)}</text>}
+          {nodeValues && <text x={x} y={y + rad(i) + 14} textAnchor="middle" className="num" fontSize="13" fill="var(--fg-2)">{fmt(nodeValues[i], 3)}</text>}
         </g>
       ))}
     </svg>

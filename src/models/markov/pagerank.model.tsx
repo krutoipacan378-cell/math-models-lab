@@ -73,19 +73,19 @@ function View({ params: p, setParams }: ViewProps<P>) {
           <Button onClick={() => n > 2 && setParams({ graph: serialize(n - 1, edges.filter(([a, b]) => a < n - 1 && b < n - 1)) })} disabled={n <= 2}>− узел</Button>
         </>}>
           <StateGraph n={n} edges={edges.map(([a, b]) => ({ from: a, to: b, w: 1 / res.out[a] }))} labels={L.split('')} nodeValues={res.r} selected={sel} onNodeClick={click} height={340} showWeights={false} />
-          <div className="text-[11px] text-fg-3">{sel === null ? 'Клик по узлу, затем по другому — добавить или удалить ссылку.' : `Выбран ${L[sel]}: кликните узел-цель (или ${L[sel]} ещё раз для отмены).`}</div>
+          <div className="text-[13px] text-fg-3">{sel === null ? 'Клик по узлу, затем по другому — добавить или удалить ссылку.' : `Выбран ${L[sel]}: кликните узел-цель (или ${L[sel]} ещё раз для отмены).`}</div>
         </Panel>
         <Panel title="PageRank" actions={<CsvButton rows={() => res.r.map((x, i) => ({ page: L[i], pagerank: x, exact: res.exact?.[i], out_links: res.out[i] }))} />}>
           <div className="space-y-1.5">
             {order.map(([x, i]) => (
-              <div key={i} className="grid grid-cols-[24px_1fr_64px] items-center gap-2 text-[12px]">
+              <div key={i} className="grid grid-cols-[24px_1fr_64px] items-center gap-2 text-[13px]">
                 <span className="font-semibold" style={{ color: `var(--s${(i % 8) + 1})` }}>{L[i]}</span>
-                <div className="h-3 rounded-r-sm" style={{ width: (x / order[0][0]) * 100 + '%', background: `var(--s${(i % 8) + 1})` }} />
+                <div className="h-3 " style={{ width: (x / order[0][0]) * 100 + '%', background: `var(--s${(i % 8) + 1})` }} />
                 <span className="num text-right">{fmt(x, 4)}</span>
               </div>
             ))}
           </div>
-          <div className="mt-3"><div className="mb-1 text-[11px] text-fg-3">Сходимость степенного метода</div>
+          <div className="mt-3"><div className="mb-1 text-[13px] text-fg-3">Сходимость степенного метода</div>
             <LineChartBox data={histRows} x="k" height={180} xLabel="итерация" legend={false} series={Array.from({ length: n }, (_, i) => ({ key: 'r' + i, name: L[i], width: 1.5 }))} /></div>
         </Panel>
       </div>

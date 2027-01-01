@@ -142,9 +142,9 @@ export default function Analyze({ sub }: { sub: string }) {
             <input className={inputCls + ' !py-2.5 !text-[13px]'} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) pick(found[0]); if (e.key === 'Escape') setQ('') }}
               placeholder={`Найти монету или акцию${all.length > BASE_TARGETS.length ? ` (${all.length})` : ''}: DOGE, PEPE, INTC…`} aria-label="Поиск актива" />
             {q.trim() && (
-              <div className="an-found absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-md border border-line bg-[var(--surface-solid)] py-1 shadow-xl">
-                {found.map((t) => <button key={t.id} type="button" onClick={() => pick(t)} className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-[13px] hover:bg-surface-2"><span className="num w-20 flex-none truncate text-fg">{t.ticker}</span><span className="truncate text-fg-2">{t.name === t.ticker ? '' : t.name}</span><span className="ml-auto flex-none text-[11px] text-fg-3">{t.crypto ? 'монета' : 'рынок'}</span></button>)}
-                {!found.length && <div className="px-3 py-2 text-[12px] text-fg-3">{listErr ? 'Полный список Binance не загрузился, доступны только активы ниже.' : 'Ничего не нашлось. Попробуй тикер.'}</div>}
+              <div className="an-found absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto  border border-line bg-[var(--surface-solid)] py-1 ">
+                {found.map((t) => <button key={t.id} type="button" onClick={() => pick(t)} className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-[13px] hover:bg-surface-2"><span className="num w-20 flex-none truncate text-fg">{t.ticker}</span><span className="truncate text-fg-2">{t.name === t.ticker ? '' : t.name}</span><span className="ml-auto flex-none text-[13px] text-fg-3">{t.crypto ? 'монета' : 'рынок'}</span></button>)}
+                {!found.length && <div className="px-3 py-2 text-[13px] text-fg-3">{listErr ? 'Полный список Binance не загрузился, доступны только активы ниже.' : 'Ничего не нашлось. Попробуй тикер.'}</div>}
               </div>
             )}
           </div>
@@ -161,15 +161,15 @@ export default function Analyze({ sub }: { sub: string }) {
       {steps && <Panel title={`Ход анализа · ${target?.name ?? ''}`} actions={busy && steps[2].s === 'run' ? <Button onClick={() => { skipAI.current = true }}>Не ждать ИИ</Button> : undefined}>
         <ol className="an-steps grid gap-2 sm:grid-cols-5">
           {STEPS.map((n, i) => { const s = steps[i]; return (
-            <li key={n} className="flex gap-2 text-[12px] sm:block">
+            <li key={n} className="flex gap-2 text-[13px] sm:block">
               <span className={'num mr-1.5 inline-block w-4 flex-none text-center ' + (s.s === 'ok' ? 'text-good' : s.s === 'err' ? 'text-bad' : s.s === 'run' ? 'animate-pulse text-accent' : 'text-fg-3')}>{s.s === 'ok' ? '✓' : s.s === 'err' ? '✕' : s.s === 'warn' ? '!' : s.s === 'run' ? '●' : '○'}</span>
               <span className={s.s === 'wait' ? 'text-fg-3' : 'text-fg'}>{n}</span>
-              <div className={'ml-auto text-right text-[11px] sm:mt-0.5 sm:text-left ' + (s.s === 'err' ? 'text-bad' : 'text-fg-3')}>{s.note}</div>
+              <div className={'ml-auto text-right text-[13px] sm:mt-0.5 sm:text-left ' + (s.s === 'err' ? 'text-bad' : 'text-fg-3')}>{s.note}</div>
             </li>) })}
         </ol>
       </Panel>}
 
-      {res && !busy && <button type="button" onClick={start} className="an-re cursor-pointer rounded-[4px] bg-accent px-3 py-1.5 text-xs font-medium text-accent-fg hover:brightness-110">Актуализировать данные</button>}
+      {res && !busy && <button type="button" onClick={start} className="an-re btn">Актуализировать данные</button>}
       {res && <Verdict r={res} />}
     </div>
   )
@@ -192,7 +192,7 @@ function Verdict({ r }: { r: Result }) {
   const overlays = useMemo(() => [{ name: 'EMA50', data: r.e50, color: 'var(--s1)' }, { name: 'EMA200', data: r.e200, color: 'var(--s3)' }], [r])
   return (
     <div className="an-result space-y-4">
-      <Panel title={`${r.name} · ${r.rule === 'new' ? (r.t.crypto ? 'сделка до 5 дней' : 'сделка до 3 месяцев') : r.tf === '4h' ? 'на дни' : 'на недели'}`} actions={<span className="num text-[11px] text-fg-3">посчитано {hm(r.at)}</span>}>
+      <Panel title={`${r.name} · ${r.rule === 'new' ? (r.t.crypto ? 'сделка до 5 дней' : 'сделка до 3 месяцев') : r.tf === '4h' ? 'на дни' : 'на недели'}`} actions={<span className="num text-[13px] text-fg-3">посчитано {hm(r.at)}</span>}>
         <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
           <span className={'an-word text-[34px] font-semibold leading-none tracking-tight ' + col}>{word}</span>
           {r.rule === 'new' ? <span className="text-[13px] text-fg-2">{p ? 'все условия правила выполнены' : 'условия входа не выполнены'}</span> : <span className="text-[13px] text-fg-2">оценка <b className="num text-fg">{sg(r.score, 0)}</b> из 100{p ? `, сигнал ${power}` : `, для сделки нужно от ±${THRESHOLD}`}</span>}
@@ -206,7 +206,7 @@ function Verdict({ r }: { r: Result }) {
               { label: 'Стоп · SL', value: px(p.sl), hint: pct(p.sl / p.entry - 1) + ' от входа', tone: 'bad' },
               { label: 'Прибыль к риску', value: `${p.rr} : 1`, hint: `срок до ${p.hold} ${bars}` },
             ]} />
-            {p.kind === 'limit' && <p className="mt-2 text-[12px] text-fg-3">Цена ушла далеко от средней, поэтому вход лимитный, на откате. Если за {LIMIT_BARS} {bars} цена туда не вернётся, сценарий отменяется.</p>}
+            {p.kind === 'limit' && <p className="mt-2 text-[13px] text-fg-3">Цена ушла далеко от средней, поэтому вход лимитный, на откате. Если за {LIMIT_BARS} {bars} цена туда не вернётся, сценарий отменяется.</p>}
           </div>
         ) : r.rule === 'new' ? (
           r.brk && <div className="mt-4 text-[13px] text-fg-2">Тренд вверх уже есть. Сделка появится, если 4-часовая свеча закроется выше <b className="num text-fg">{px(r.brk.entry)}</b>. Тогда примерно: TP <span className="num text-good">{px(r.brk.tp)}</span>, SL <span className="num text-bad">{px(r.brk.sl)}</span>.</div>
@@ -214,15 +214,15 @@ function Verdict({ r }: { r: Result }) {
           <div className="mt-4 space-y-3">
             <p className="text-[13px] text-fg-2">Сигналы противоречат друг другу, ясного направления нет. Уровни, после пробоя которых картина изменится:</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {[r.up, r.down].map((x) => <div key={x.side} className="num rounded-md border border-line p-3 text-[12.5px] text-fg-2"><div className={'mb-1 font-semibold ' + (x.side > 0 ? 'text-good' : 'text-bad')}>{x.side > 0 ? `Выше ${px(x.entry)} — лонг` : `Ниже ${px(x.entry)} — шорт`}</div>TP {px(x.tp)} · SL {px(x.sl)}</div>)}
+              {[r.up, r.down].map((x) => <div key={x.side} className="num  border border-line p-3 text-[13px] text-fg-2"><div className={'mb-1 font-semibold ' + (x.side > 0 ? 'text-good' : 'text-bad')}>{x.side > 0 ? `Выше ${px(x.entry)} — лонг` : `Ниже ${px(x.entry)} — шорт`}</div>TP {px(x.tp)} · SL {px(x.sl)}</div>)}
             </div>
-            <p className="text-[12px] text-fg-3">Эти уровни — границы последних 20 свечей. На истории они не проверены.</p>
+            <p className="text-[13px] text-fg-3">Эти уровни — границы последних 20 свечей. На истории они не проверены.</p>
           </div>
         )}
         {r.rule === 'new' && <ul className="an-conds mt-3 space-y-1 text-[13px]">{r.conds.map((c) => <li key={c.text} className="flex gap-2"><span className={'num w-4 flex-none ' + (c.ok ? 'text-good' : 'text-bad')}>{c.ok ? '✓' : '✕'}</span><span className="text-fg-2">{c.text}</span></li>)}</ul>}
         <div className="mt-3 space-y-2">
           {p && r.rule === 'new' && r.newsBg < -0.3 && <Note tone="warn">Новостной фон сейчас плохой. На сигнал он не влияет, но риск выше обычного.</Note>}
-          {p && r.t.reg && BOOK.has(r.t.id) && p.side > 0 && <a href="#/m/aladdin" onClick={() => save('whatif', { id: r.t.id, side: 'buy' })} className="an-pf inline-block rounded-[4px] border border-line bg-surface-2 px-3 py-1.5 text-[12px] text-fg hover:border-accent">Проверить эту сделку в моём портфеле</a>}
+          {p && r.t.reg && BOOK.has(r.t.id) && p.side > 0 && <a href="#/m/aladdin" onClick={() => save('whatif', { id: r.t.id, side: 'buy' })} className="an-pf inline-block  border border-line bg-surface-2 px-3 py-1.5 text-[13px] text-fg hover:border-accent">Проверить эту сделку в моём портфеле</a>}
           {hit && <Note tone="error">{hit}. Нажми «Анализ» ещё раз, эти уровни больше не действуют.</Note>}
           {r.earnings && <Note tone="warn">Скоро отчёт компании: {r.earnings.split('-').reverse().join('.')}. Цена может перепрыгнуть стоп.</Note>}
           {/^1(0+|M)[A-Z]/.test(r.t.ticker) && <Note>Контракт {r.t.ticker} — это сразу {r.t.ticker.match(/^1(0+|M)/)![0]} монет, цена указана за всю пачку.</Note>}
@@ -238,32 +238,32 @@ function Verdict({ r }: { r: Result }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title={r.rule === 'new' ? `Общая картина · ${sg(r.score, 0)} из 100` : 'Из чего сложилась оценка'}>
-          {r.rule === 'new' && <p className="mb-3 text-[12px] text-fg-3">Для справки. Решение о сделке принимают условия выше: новости и funding на истории проверить нельзя, поэтому на сигнал они не влияют.</p>}
+          {r.rule === 'new' && <p className="mb-3 text-[13px] text-fg-3">Для справки. Решение о сделке принимают условия выше: новости и funding на истории проверить нельзя, поэтому на сигнал они не влияют.</p>}
           <ul className="an-parts space-y-3">
             {r.parts.map((x) => (
               <li key={x.key}>
                 <div className="flex justify-between text-[13px]"><span>{x.name}</span><span className={'num ' + (x.pts > 0.5 ? 'text-good' : x.pts < -0.5 ? 'text-bad' : 'text-fg-3')}>{sg(x.pts, 0)} <span className="text-fg-3">из ±{x.max}</span></span></div>
-                <div className="relative mt-1 h-1.5 rounded bg-surface-2"><span className="absolute inset-y-0 left-1/2 w-px bg-fg-3" /><span className={'absolute inset-y-0 rounded ' + (x.pts >= 0 ? 'bg-good' : 'bg-bad')} style={{ left: x.pts >= 0 ? '50%' : `${50 - (Math.abs(x.pts) / x.max) * 50}%`, width: `${(Math.abs(x.pts) / x.max) * 50}%` }} /></div>
-                <div className="mt-1 text-[11.5px] text-fg-3">{x.why}</div>
+                <div className="relative mt-1 h-1.5  bg-surface-2"><span className="absolute inset-y-0 left-1/2 w-px bg-fg-3" /><span className={'absolute inset-y-0  ' + (x.pts >= 0 ? 'bg-good' : 'bg-bad')} style={{ left: x.pts >= 0 ? '50%' : `${50 - (Math.abs(x.pts) / x.max) * 50}%`, width: `${(Math.abs(x.pts) / x.max) * 50}%` }} /></div>
+                <div className="mt-1 text-[13px] text-fg-3">{x.why}</div>
               </li>
             ))}
           </ul>
         </Panel>
-        <Panel title={`Новости · ${r.news.length}`} actions={<a className="text-[11px] text-accent hover:underline" target="_blank" rel="noopener noreferrer" href={`https://news.google.com/search?q=${encodeURIComponent(r.query + ' when:4d')}&hl=en-US&gl=US&ceid=US:en`}>открыть в Google</a>}>
+        <Panel title={`Новости · ${r.news.length}`} actions={<a className="text-[13px] text-accent hover:underline" target="_blank" rel="noopener noreferrer" href={`https://news.google.com/search?q=${encodeURIComponent(r.query + ' when:4d')}&hl=en-US&gl=US&ceid=US:en`}>открыть в Google</a>}>
           {!r.googleOk && <div className="mb-2"><Note tone="warn">Источник недоступен: поиск Google не ответил.{r.news.length ? ' Ниже новости Yahoo Finance.' : ''}</Note></div>}
-          {!r.news.length && r.googleOk && <p className="text-[12.5px] text-fg-3">За 4 дня новостей с упоминанием актива в заголовке нет.</p>}
+          {!r.news.length && r.googleOk && <p className="text-[13px] text-fg-3">За 4 дня новостей с упоминанием актива в заголовке нет.</p>}
           <ul className="an-news max-h-[380px] space-y-2.5 overflow-y-auto pr-1">
             {r.news.map((n) => (
-              <li key={n.id} className="flex gap-2.5 text-[12.5px]">
+              <li key={n.id} className="flex gap-2.5 text-[13px]">
                 <span className={'num w-4 flex-none text-center ' + (n.sc.dir > 0 ? 'text-good' : n.sc.dir < 0 ? 'text-bad' : 'text-fg-3')} title={n.sc.why}>{n.sc.dir > 0 ? '▲' : n.sc.dir < 0 ? '▼' : '•'}</span>
-                <span className="min-w-0"><a href={n.url} target="_blank" rel="noopener noreferrer" className="break-words text-fg hover:text-accent" title={n.title}>{ai.results[n.id]?.ru || n.title}</a>{ai.results[n.id]?.ru && <span className="block break-words text-[11px] text-fg-3">{n.title}</span>}<span className="block text-[11px] text-fg-3">{n.source} · {timeAgo(n.time)} назад</span></span>
+                <span className="min-w-0"><a href={n.url} target="_blank" rel="noopener noreferrer" className="break-words text-fg hover:text-accent" title={n.title}>{ai.results[n.id]?.ru || n.title}</a>{ai.results[n.id]?.ru && <span className="block break-words text-[13px] text-fg-3">{n.title}</span>}<span className="block text-[13px] text-fg-3">{n.source} · {timeAgo(n.time)} назад</span></span>
               </li>
             ))}
           </ul>
         </Panel>
       </div>
 
-      <footer className="num space-y-1 border-t border-line pt-3 text-[11px] text-fg-3">
+      <footer className="num space-y-1 border-t border-line pt-3 text-[13px] text-fg-3">
         <div>Цена и свечи: {r.prices.source} · {hm(r.prices.time)}{r.prices.live ? ' · обновляется каждые 10 секунд' : ''}{!r.t.crypto && r.prices.live ? ' · это цена контракта на бирже Binance, она может немного отличаться от цены самого актива' : ''}</div>
         <div>Новости: {r.googleOk ? 'Google Новости (через Jina Reader или rss2json)' : r.news.length ? 'Yahoo Finance (файл сайта)' : 'источник недоступен'}, запрос «{r.query}» · получено {hm(r.at)}</div>
         <div>Это расчёт по правилу, а не индивидуальный совет. Не является инвестиционной рекомендацией.</div>
@@ -294,7 +294,7 @@ function History2({ bt, crypto }: { bt: Backtest; crypto: boolean }) {
       <Note tone={bad && a.n >= 30 ? 'error' : a.n < 30 ? 'warn' : 'info'}>
         {a.n ? <><b>На этом активе: {(a.win * 100).toFixed(0)}% сделок в плюс, средний итог {sg(a.avg, 2)} от суммы риска.</b> Сделок: {a.n}, период: {since} — сейчас.{a.n < 30 ? ' Их мало, вывод ненадёжный.' : ''}{bad && a.n >= 30 ? ' Здесь правило теряло деньги.' : ''}</> : 'На истории этого актива сделок по правилу не было.'}
       </Note>
-      <details className="rounded-md border border-line px-3 py-2 text-[12px] text-fg-2">
+      <details className=" border border-line px-3 py-2 text-[13px] text-fg-2">
         <summary className="cursor-pointer text-fg">Насколько правилу можно верить</summary>
         {crypto ? <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>20 монет, 2020–2026: 3116 сделок, 53% в плюс, в среднем +0,10 от суммы риска.</li>

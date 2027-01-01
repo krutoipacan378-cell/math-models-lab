@@ -36,13 +36,13 @@ function View({ params: p }: ViewProps<P>) {
       </div>
       <Panel title="Цена опциона и греки как функции цены актива S" actions={<CsvButton rows={() => grid} />}>
         <div className="grid gap-4 lg:grid-cols-2">
-          <div><div className="mb-1 text-[11px] text-fg-3">Цена (сегодня) и выплата при исполнении</div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Цена (сегодня) и выплата при исполнении</div>
             <LineChartBox data={grid} x="S" height={200} series={[{ key: 'price', name: 'цена БШ' }, { key: 'payoff', name: 'выплата', dash: true, color: 'var(--fg-3)' }]} refX={[{ v: p.S, label: 'S', color: 'var(--accent)' }, { v: p.K, label: 'K' }]} /></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">Δ — чувствительность к цене</div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Δ — чувствительность к цене</div>
             <LineChartBox data={grid} x="S" height={200} series={[{ key: 'delta', name: 'дельта', color: 'var(--s3)' }]} refX={[{ v: p.S, color: 'var(--accent)' }]} /></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">Γ — кривизна (максимум у страйка)</div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Γ — кривизна (максимум у страйка)</div>
             <LineChartBox data={grid} x="S" height={200} series={[{ key: 'gamma', name: 'гамма', color: 'var(--s7)' }]} refX={[{ v: p.S, color: 'var(--accent)' }]} /></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">ν — чувствительность к волатильности</div>
+          <div><div className="mb-1 text-[13px] text-fg-3">ν — чувствительность к волатильности</div>
             <LineChartBox data={grid} x="S" height={200} series={[{ key: 'vega', name: 'вега', color: 'var(--s5)' }]} refX={[{ v: p.S, color: 'var(--accent)' }]} /></div>
         </div>
       </Panel>

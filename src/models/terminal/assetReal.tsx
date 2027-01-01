@@ -28,7 +28,7 @@ const big = (v?: number) => (v === undefined || v === null || !Number.isFinite(v
 const sgn = (v: number, d = 1) => (!Number.isFinite(v) ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(d) + '%')
 const toneOf = (v: number) => (!Number.isFinite(v) ? '' : v >= 0 ? 'text-good' : 'text-bad')
 const NoData = ({ children = 'нет данных' }: { children?: ReactNode }) => <span className="text-fg-3">{children}</span>
-const Src = ({ children }: { children: ReactNode }) => <div className="num mt-2 text-[10.5px] text-fg-3">Источник: {children}</div>
+const Src = ({ children }: { children: ReactNode }) => <div className="num mt-2 text-[13px] text-fg-3">Источник: {children}</div>
 
 export function RealAnalysis({ a, p, kw }: { a: RegistryAsset; p: RealParams; kw: RegExp }) {
   const S = useSeries(a.id)
@@ -38,7 +38,7 @@ export function RealAnalysis({ a, p, kw }: { a: RegistryAsset; p: RealParams; kw
   if (!S.data) return (
     <Panel title="Нет данных">
       <div className="py-4 text-[14px]"><b>{a.name}</b>: нет данных. {a.note ?? 'Котировки по этому активу не загружены.'}</div>
-      <div className="text-[12px] text-fg-3">Синтетическая модель доступна в режиме «Демо» (переключатель «Режим данных» в параметрах).</div>
+      <div className="text-[13px] text-fg-3">Синтетическая модель доступна в режиме «Демо» (переключатель «Режим данных» в параметрах).</div>
     </Panel>
   )
   return <Loaded a={a} s={S.data} b={B.data} bench={benchA} p={p} kw={kw} />
@@ -80,7 +80,7 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
   return (
     <>
       {/* шапка */}
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 rounded-[6px] border border-line bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2  border border-line bg-surface px-5 py-4">
         <div>
           <div className="eyebrow text-fg-3">{a.ticker} · {a.cls}{f?.sector ? ` · ${f.sector}` : ''}</div>
           <div className="font-display text-[34px] leading-none">{a.name}</div>
@@ -88,27 +88,27 @@ function Loaded({ a, s, b, bench, p, kw }: { a: RegistryAsset; s: Series; b: Ser
         <div className="num text-[28px] leading-none">{fmtP(px)}<MetricInfo k="price" /></div>
         <div className={'num text-[14px] ' + toneOf(px / prev - 1)}>{px >= prev ? '▲' : '▼'} {sgn(px / prev - 1, 2)} {s.live && s.last === new Date().toISOString().slice(0, 10) ? 'сегодня (свеча UTC ещё не закрыта)' : 'за день'}</div>
         <div className="ml-auto text-right">
-          <div className="num text-[11px] text-good">● {srcLine(s)}</div>
-          <div className="num text-[10.5px] text-fg-3">{s.adjusted ? 'цены скорректированы на сплиты и дивиденды · ' : ''}{s.closeOnly ? 'только цены закрытия · ' : ''}{n} торговых дней с {fmtDate(s.t[0])}</div>
+          <div className="num text-[13px] text-good">● {srcLine(s)}</div>
+          <div className="num text-[13px] text-fg-3">{s.adjusted ? 'цены скорректированы на сплиты и дивиденды · ' : ''}{s.closeOnly ? 'только цены закрытия · ' : ''}{n} торговых дней с {fmtDate(s.t[0])}</div>
         </div>
       </div>
       {Number.isFinite(daysToEarn) && daysToEarn >= 0 && daysToEarn < 14 && (
-        <div className="rounded-[6px] border-2 border-[var(--s4)] bg-[var(--s4)]/10 px-5 py-3 text-[15px] font-semibold">
+        <div className=" border-2 border-[var(--s4)] bg-[var(--s4)]/10 px-5 py-3 text-[15px] font-semibold">
           ⚠ Отчёт через {daysToEarn} {plural(daysToEarn, 'день', 'дня', 'дней')} ({fmtDate(f!.earningsDate!)}): в дни отчётности цена часто двигается на 5–15%, сигналы ниже менее надёжны.<MetricInfo k="earnings" />
         </div>
       )}
       <SummaryCard sc={scores} />
       <ConclusionM x={conc} />
       {/* доходности по периодам */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[6px] border border-line bg-line sm:grid-cols-5 xl:grid-cols-9">
+      <div className="grid grid-cols-2 gap-px overflow-hidden  border border-line bg-line sm:grid-cols-5 xl:grid-cols-9">
         {PERIODS.map((k) => (
           <div key={k} className="bg-[var(--surface-solid)] px-3 py-2">
-            <div className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-fg-3">{k}{k === '1D' && <MetricInfo k="ret" />}</div>
+            <div className="text-[13px] font-medium uppercase tracking-[0.16em] text-fg-3">{k}{k === '1D' && <MetricInfo k="ret" />}</div>
             <div className={'num text-[16px] ' + toneOf(ind.ret[k])}>{Number.isFinite(ind.ret[k]) ? sgn(ind.ret[k]) : <NoData>—</NoData>}</div>
           </div>
         ))}
-        <div className="bg-[var(--surface-solid)] px-3 py-2"><div className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-fg-3">от max 52н<MetricInfo k="hi52" /></div><div className="num text-[16px] text-bad">{sgn(ind.r52.fromHi)}</div><div className="num text-[10px] text-fg-3">{fmtP(ind.r52.hi)}</div></div>
-        <div className="bg-[var(--surface-solid)] px-3 py-2"><div className="text-[9.5px] font-medium uppercase tracking-[0.16em] text-fg-3">от min 52н<MetricInfo k="lo52" /></div><div className="num text-[16px] text-good">{sgn(ind.r52.fromLo)}</div><div className="num text-[10px] text-fg-3">{fmtP(ind.r52.lo)}</div></div>
+        <div className="bg-[var(--surface-solid)] px-3 py-2"><div className="text-[13px] font-medium uppercase tracking-[0.16em] text-fg-3">от max 52н<MetricInfo k="hi52" /></div><div className="num text-[16px] text-bad">{sgn(ind.r52.fromHi)}</div><div className="num text-[13px] text-fg-3">{fmtP(ind.r52.hi)}</div></div>
+        <div className="bg-[var(--surface-solid)] px-3 py-2"><div className="text-[13px] font-medium uppercase tracking-[0.16em] text-fg-3">от min 52н<MetricInfo k="lo52" /></div><div className="num text-[16px] text-good">{sgn(ind.r52.fromLo)}</div><div className="num text-[13px] text-fg-3">{fmtP(ind.r52.lo)}</div></div>
       </div>
       <TechChartM s={s} ind={ind} />
       <TechCardM s={s} ind={ind} />
@@ -129,25 +129,25 @@ const plural = (n: number, a: string, b: string, c: string) => (n % 10 === 1 && 
 function SummaryCard({ sc }: { sc: ReturnType<typeof computeScores> }) {
   const col = (v: number | null) => (v === null ? 'var(--fg-3)' : v >= 0.8 ? 'var(--good)' : v <= -0.8 ? 'var(--bad)' : 'var(--fg-2)')
   return (
-    <div className="rounded-[6px] border border-line bg-surface p-4" data-testid="summary-card">
+    <div className=" border border-line bg-surface p-4" data-testid="summary-card">
       <div className="flex flex-wrap items-start gap-5">
         <div className="min-w-[130px]">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-fg-3">Итоговая оценка<MetricInfo k="scTotal" /></div>
+          <div className="text-[13px] font-semibold uppercase tracking-[0.14em] text-fg-3">Итоговая оценка<MetricInfo k="scTotal" /></div>
           <div className="num text-[44px] leading-none" style={{ color: !Number.isFinite(sc.total) ? 'var(--fg-3)' : sc.total >= 65 ? 'var(--good)' : sc.total <= 35 ? 'var(--bad)' : 'var(--fg)' }}>{Number.isFinite(sc.total) ? sc.total : '—'}<span className="text-[16px] text-fg-3"> / 100</span></div>
         </div>
         <div className="min-w-[260px] flex-1 text-[13px] leading-relaxed text-fg-2">{sc.text}</div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
         {sc.blocks.map((b) => (
-          <div key={b.key} className="rounded-[5px] border border-line bg-surface-2 px-3 py-2">
-            <div className="flex items-center justify-between"><span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-fg-3">{b.title}<MetricInfo k={b.info} /></span>
+          <div key={b.key} className=" border border-line bg-surface-2 px-3 py-2">
+            <div className="flex items-center justify-between"><span className="text-[13px] font-semibold uppercase tracking-[0.08em] text-fg-3">{b.title}<MetricInfo k={b.info} /></span>
               <span className="num text-[15px] font-semibold" style={{ color: col(b.score) }}>{b.score === null ? 'н/д' : (b.score > 0 ? '+' : '') + b.score.toFixed(1)}</span></div>
             <div className="relative my-1.5 h-1 rounded-full bg-line">{b.score !== null && <div className="absolute top-0 h-1 rounded-full" style={{ background: col(b.score), left: b.score >= 0 ? '50%' : `${50 + b.score * 25}%`, width: `${Math.abs(b.score) * 25}%` }} />}<div className="absolute -top-0.5 left-1/2 h-2 w-px bg-fg-3" /></div>
-            <div className="text-[11.5px] leading-snug text-fg-2">{b.why}</div>
+            <div className="text-[13px] leading-snug text-fg-2">{b.why}</div>
           </div>
         ))}
       </div>
-      <div className="mt-2 text-[10.5px] text-fg-3">Не является инвестиционной рекомендацией. Оценка — сводка фактов из данных по прозрачным правилам (см. ⓘ), а не совет покупать или продавать.</div>
+      <div className="mt-2 text-[13px] text-fg-3">Не является инвестиционной рекомендацией. Оценка — сводка фактов из данных по прозрачным правилам (см. ⓘ), а не совет покупать или продавать.</div>
     </div>
   )
 }
@@ -168,20 +168,20 @@ function TechChart({ s, ind }: { s: Series; ind: Ind }) {
   ]
   const lv = on.levels ? [...ind.lv.support.map((x) => ({ p: x.p, kind: 'support' as const, touches: x.touches })), ...ind.lv.resistance.map((x) => ({ p: x.p, kind: 'resistance' as const, touches: x.touches }))] : []
   const tg = (k: keyof typeof on, label: ReactNode) => (
-    <button type="button" onClick={() => setOn({ ...on, [k]: !on[k] })} className={'cursor-pointer rounded-[4px] border px-2 py-0.5 text-[11px] ' + (on[k] ? 'border-accent text-fg' : 'border-line text-fg-3 hover:border-fg-3')}>{label}</button>
+    <button type="button" onClick={() => setOn({ ...on, [k]: !on[k] })} className={'cursor-pointer  border px-2 py-0.5 text-[13px] ' + (on[k] ? 'border-accent text-fg' : 'border-line text-fg-3 hover:border-fg-3')}>{label}</button>
   )
   return (
     <Panel title={<span>График · свечи и объём<MetricInfo k="volume" /></span>} actions={<CsvButton rows={() => s.t.map((t, i) => ({ date: t, open: s.o[i], high: s.h[i], low: s.l[i], close: s.c[i], volume: s.v[i] }))} />}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Segmented value={range} onChange={setRange} options={RANGES} />
         <Segmented value={style} onChange={setStyle} options={[{ value: 'candle', label: 'Свечи' }, { value: 'line', label: 'Линия' }]} />
-        <button type="button" onClick={() => setLog(!log)} className={'cursor-pointer rounded-[4px] border px-2 py-0.5 text-[11px] ' + (log ? 'border-accent text-fg' : 'border-line text-fg-3')}>лог. шкала</button>
+        <button type="button" onClick={() => setLog(!log)} className={'cursor-pointer  border px-2 py-0.5 text-[13px] ' + (log ? 'border-accent text-fg' : 'border-line text-fg-3')}>лог. шкала</button>
         <span className="mx-1 h-4 w-px bg-line" />
         {tg('sma20', 'SMA20')}{tg('sma50', 'SMA50')}{tg('sma200', 'SMA200')}<MetricInfo k="sma" />{tg('ema20', 'EMA20')}<MetricInfo k="ema" />{tg('boll', 'Боллинджер')}<MetricInfo k="boll" />{tg('levels', 'Уровни')}<MetricInfo k="levels" />
       </div>
       <CandleChart s={s} overlays={overlays} band={on.boll ? { up: ind.boll.up, lo: ind.boll.lo } : null} levels={lv} range={r} logY={log} style={style}
         markers={ind.cross.map((c) => ({ i: c.i, kind: c.type, label: c.type === 'golden' ? 'золотой крест' : 'крест смерти' }))} rsi={ind.rsi} macd={ind.macd} height={560} />
-      <div className="mt-1 flex flex-wrap gap-x-4 text-[11px] text-fg-3"><span>колесо — масштаб · перетаскивание — история</span><span><span style={{ color: '#f5b301' }}>▲</span> золотой крест / <span className="text-bad">▼</span> крест смерти (SMA50 × SMA200)<MetricInfo k="cross" /></span><span>RSI<MetricInfo k="rsi" /></span><span>MACD<MetricInfo k="macd" /></span></div>
+      <div className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-fg-3"><span>колесо — масштаб · перетаскивание — история</span><span><span style={{ color: 'var(--fg)' }}>▲</span> золотой крест / <span className="text-bad">▼</span> крест смерти (SMA50 × SMA200)<MetricInfo k="cross" /></span><span>RSI<MetricInfo k="rsi" /></span><span>MACD<MetricInfo k="macd" /></span></div>
       <Src>{srcLine(s)}</Src>
     </Panel>
   )
@@ -204,13 +204,13 @@ function TechCard({ s, ind }: { s: Series; ind: Ind }) {
         { label: <ML k="cross">Последний крест</ML>, value: last ? (last.type === 'golden' ? '▲ золотой' : '▼ смерти') : 'не было', tone: last ? (last.type === 'golden' ? 'good' : 'bad') : undefined, hint: last ? fmtDate(s.t[last.i]) : 'за всю историю данных' },
       ]} />
       <Panel title={<span>Поддержка и сопротивление (1 год)<MetricInfo k="levels" /></span>}>
-        <div className="grid grid-cols-2 gap-3 text-[12.5px]">
-          <div><div className="mb-1 text-[10.5px] uppercase tracking-[0.1em] text-bad">Сопротивление ↑</div>
+        <div className="grid grid-cols-2 gap-3 text-[13px]">
+          <div><div className="mb-1 text-[13px] uppercase tracking-[0.1em] text-bad">Сопротивление ↑</div>
             {ind.lv.resistance.length ? ind.lv.resistance.slice().reverse().map((x, i) => <div key={i} className="num flex justify-between"><span>{fmtP(x.p)}</span><span className="text-fg-3">{sgn(x.p / px - 1)} · {x.touches}×</span></div>) : <NoData>выше — исторические максимумы</NoData>}</div>
-          <div><div className="mb-1 text-[10.5px] uppercase tracking-[0.1em] text-good">Поддержка ↓</div>
+          <div><div className="mb-1 text-[13px] uppercase tracking-[0.1em] text-good">Поддержка ↓</div>
             {ind.lv.support.length ? ind.lv.support.map((x, i) => <div key={i} className="num flex justify-between"><span>{fmtP(x.p)}</span><span className="text-fg-3">{sgn(x.p / px - 1)} · {x.touches}×</span></div>) : <NoData />}</div>
         </div>
-        <div className="mt-2 text-[10.5px] text-fg-3">Локальные экстремумы ±8 дней, близкие уровни (до 2,5%) объединены; «×» — число касаний.</div>
+        <div className="mt-2 text-[13px] text-fg-3">Локальные экстремумы ±8 дней, близкие уровни (до 2,5%) объединены; «×» — число касаний.</div>
       </Panel>
     </div>
   )
@@ -243,12 +243,12 @@ function RelStrength({ a, bench, rs, b }: { a: RegistryAsset; bench: RegistryAss
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <LineChartBox data={data} x="t" height={220} xFmt={(v) => fmtDate(rs.line[Math.round(v)]?.date ?? '')} refY={[{ v: 100, label: '' }]}
           series={[{ key: 'a', name: a.ticker + ' (=100 год назад)', color: 'var(--accent)', width: 2 }, { key: 'b', name: bench.ticker, color: 'var(--fg-3)', width: 1.5 }, { key: 'rs', name: 'отношение ×100', color: 'var(--s3)', width: 1.5, dash: true }]} />
-        <div className="space-y-1.5 text-[12.5px]">
-          <div className="grid grid-cols-4 text-[10px] uppercase tracking-[0.1em] text-fg-3"><span>Период</span><span className="text-right">{a.ticker}</span><span className="text-right">{bench.ticker}</span><span className="text-right">Разница</span></div>
+        <div className="space-y-1.5 text-[13px]">
+          <div className="grid grid-cols-4 text-[13px] uppercase tracking-[0.1em] text-fg-3"><span>Период</span><span className="text-right">{a.ticker}</span><span className="text-right">{bench.ticker}</span><span className="text-right">Разница</span></div>
           {(['1M', '3M', '1Y'] as const).map((k) => (
             <div key={k} className="num grid grid-cols-4 border-t border-line pt-1.5"><span className="text-fg-2">{k}</span><span className={'text-right ' + toneOf(rs.own[k])}>{sgn(rs.own[k])}</span><span className={'text-right ' + toneOf(rs.ben[k])}>{sgn(rs.ben[k])}</span><span className={'text-right font-semibold ' + toneOf(rs.periods[k])}>{sgn(rs.periods[k])}</span></div>
           ))}
-          <div className="pt-2 text-[11.5px] text-fg-3">{rs.periods['3M'] >= 0 ? `За 3 месяца ${a.ticker} сильнее ${bench.ticker}.` : `За 3 месяца ${a.ticker} слабее ${bench.ticker}.`} Только общие торговые дни.</div>
+          <div className="pt-2 text-[13px] text-fg-3">{rs.periods['3M'] >= 0 ? `За 3 месяца ${a.ticker} сильнее ${bench.ticker}.` : `За 3 месяца ${a.ticker} слабее ${bench.ticker}.`} Только общие торговые дни.</div>
         </div>
       </div>
       <Src>{srcLine(b)}</Src>
@@ -282,8 +282,8 @@ function Fundamentals({ f, loading, sector, px, ticker }: { f?: Fundamentals; lo
   return (
     <Panel title={<span>Фундаментальные показатели · мультипликаторы vs медиана сектора<MetricInfo k="sector" /></span>}>
       <div className="grid gap-5 xl:grid-cols-2">
-        <table className="w-full text-[12.5px]">
-          <thead><tr className="text-[10px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Мультипликатор</th><th className="text-right font-medium">{ticker}</th><th className="text-right font-medium">Медиана</th><th className="text-right font-medium">Разница</th></tr></thead>
+        <table className="w-full text-[13px]">
+          <thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Мультипликатор</th><th className="text-right font-medium">{ticker}</th><th className="text-right font-medium">Медиана</th><th className="text-right font-medium">Разница</th></tr></thead>
           <tbody>
             {VAL_KEYS.map((k) => {
               const x = f[k.key] as number | undefined, m = sector?.med[k.key] ?? NaN, ok = x !== undefined && x !== null && Number.isFinite(x) && x > 0
@@ -297,15 +297,15 @@ function Fundamentals({ f, loading, sector, px, ticker }: { f?: Fundamentals; lo
             })}
           </tbody>
         </table>
-        <div className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-[12.5px] sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-[13px] sm:grid-cols-3">
           {([
             ['Рост выручки г/г', 'revg', pc(f.revenueGrowth)], ['Чистая маржа', 'margin', pc(f.profitMargins)], ['Операц. маржа', 'margin', pc(f.operatingMargins)],
             ['FCF (12 мес.)', 'fcf', f.freeCashflow ? big(f.freeCashflow) : <NoData>нет данных</NoData>], ['Доходность FCF', 'fcf', Number.isFinite(fcfY) ? (fcfY * 100).toFixed(1) + '%' : <NoData>—</NoData>], ['Долг / капитал', 'de', f.debtToEquity !== undefined && f.debtToEquity !== null ? v(f.debtToEquity, 0) + '%' : <NoData>нет данных</NoData>],
             ['Дивиденды', 'div', f.dividendYieldPct ? f.dividendYieldPct.toFixed(2) + '%' : '0% / не платит'], ['ROE', 'roe', pc(f.returnOnEquity)], ['Капитализация', 'mcap', big(f.marketCap)],
           ] as [string, string, ReactNode][]).map(([l, k, val]) => (
-            <div key={l} className="border-t border-line pt-1.5"><div className="text-[10px] uppercase tracking-[0.08em] text-fg-3">{l}<MetricInfo k={k} /></div><div className="num text-[14px]">{val}</div></div>
+            <div key={l} className="border-t border-line pt-1.5"><div className="text-[13px] uppercase tracking-[0.08em] text-fg-3">{l}<MetricInfo k={k} /></div><div className="num text-[14px]">{val}</div></div>
           ))}
-          <div className="col-span-full border-t border-line pt-1.5"><div className="text-[10px] uppercase tracking-[0.08em] text-fg-3">Следующий отчёт<MetricInfo k="earnings" /></div>
+          <div className="col-span-full border-t border-line pt-1.5"><div className="text-[13px] uppercase tracking-[0.08em] text-fg-3">Следующий отчёт<MetricInfo k="earnings" /></div>
             <div className="num text-[14px]">{f.earningsDate ? fmtDate(f.earningsDate) : <NoData>нет данных</NoData>}</div></div>
         </div>
       </div>
@@ -328,30 +328,30 @@ function Analysts({ f, px }: { f?: Fundamentals; px: number }) {
         <div className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-4">
             <div className="num text-[22px] font-semibold">{REC_RU[f.recommendationKey ?? 'none'] ?? f.recommendationKey ?? '—'}</div>
-            <div className="num text-[12px] text-fg-3">средняя {f.recommendationMean?.toFixed(2) ?? '—'} (1 = Strong Buy … 5 = Sell) · {f.numberOfAnalystOpinions ?? '—'} аналитиков<MetricInfo k="nanalysts" /></div>
+            <div className="num text-[13px] text-fg-3">средняя {f.recommendationMean?.toFixed(2) ?? '—'} (1 = Strong Buy … 5 = Sell) · {f.numberOfAnalystOpinions ?? '—'} аналитиков<MetricInfo k="nanalysts" /></div>
           </div>
           {rc && tot > 0 ? (
             <div>
               <div className="flex h-3 overflow-hidden rounded-full">{REC.map(([k, , c]) => rc[k] ? <div key={k} style={{ width: (rc[k] / tot) * 100 + '%', background: c }} title={`${k}: ${rc[k]}`} /> : null)}</div>
-              <div className="num mt-1 flex flex-wrap gap-x-3 text-[11px] text-fg-2">{REC.map(([k, l, c]) => <span key={k}><span style={{ color: c }}>■</span> {l} {rc[k] ?? 0}</span>)}</div>
+              <div className="num mt-1 flex flex-wrap gap-x-3 text-[13px] text-fg-2">{REC.map(([k, l, c]) => <span key={k}><span style={{ color: c }}>■</span> {l} {rc[k] ?? 0}</span>)}</div>
             </div>
           ) : <NoData>распределение голосов: нет данных</NoData>}
           <div>
-            <div className="text-[10px] uppercase tracking-[0.08em] text-fg-3">Целевая цена 12 мес. (мин / средняя / макс)<MetricInfo k="target" /></div>
+            <div className="text-[13px] uppercase tracking-[0.08em] text-fg-3">Целевая цена 12 мес. (мин / средняя / макс)<MetricInfo k="target" /></div>
             {span ? (
               <div className="relative mt-5 mb-6 h-1.5 rounded-full bg-line">
                 <div className="absolute h-1.5 rounded-full bg-accent/40" style={{ left: pos(lo!) + '%', width: pos(hi!) - pos(lo!) + '%' }} />
-                {([[lo!, 'мин'], [f.targetMeanPrice!, 'средняя'], [hi!, 'макс']] as [number, string][]).map(([v, l]) => <div key={l} className="absolute -top-1 h-3.5 w-0.5 bg-fg" style={{ left: pos(v) + '%' }}><span className="num absolute top-4 whitespace-nowrap text-[10.5px] text-fg-2" style={{ transform: `translateX(${pos(v) < 15 ? -5 : pos(v) > 85 ? -95 : -50}%)` }}>{l} {fmtP(v)}</span></div>)}
-                <div className="absolute -top-5 whitespace-nowrap text-[10.5px] font-semibold text-accent" style={{ left: pos(px) + '%', transform: `translateX(${pos(px) < 15 ? -5 : pos(px) > 85 ? -95 : -50}%)` }}>▼ сейчас {fmtP(px)}</div>
+                {([[lo!, 'мин'], [f.targetMeanPrice!, 'средняя'], [hi!, 'макс']] as [number, string][]).map(([v, l]) => <div key={l} className="absolute -top-1 h-3.5 w-0.5 bg-fg" style={{ left: pos(v) + '%' }}><span className="num absolute top-4 whitespace-nowrap text-[13px] text-fg-2" style={{ transform: `translateX(${pos(v) < 15 ? -5 : pos(v) > 85 ? -95 : -50}%)` }}>{l} {fmtP(v)}</span></div>)}
+                <div className="absolute -top-5 whitespace-nowrap text-[13px] font-semibold text-accent" style={{ left: pos(px) + '%', transform: `translateX(${pos(px) < 15 ? -5 : pos(px) > 85 ? -95 : -50}%)` }}>▼ сейчас {fmtP(px)}</div>
               </div>
             ) : <div><NoData>нет данных</NoData></div>}
             <div className="num text-[13px]">Потенциал до средней цели<MetricInfo k="upside" />: <b className={toneOf(up)}>{sgn(up)}</b></div>
           </div>
         </div>
         <div>
-          <div className="mb-1 text-[10px] uppercase tracking-[0.08em] text-fg-3">Последние изменения рейтингов<MetricInfo k="actions" /></div>
+          <div className="mb-1 text-[13px] uppercase tracking-[0.08em] text-fg-3">Последние изменения рейтингов<MetricInfo k="actions" /></div>
           {f.actions?.length ? (
-            <table className="w-full text-[12px]"><tbody>
+            <table className="w-full text-[13px]"><tbody>
               {f.actions.slice(0, 10).map((x, i) => (
                 <tr key={i} className="border-t border-line"><td className="num py-1 pr-2 text-fg-3">{fmtDate(x.date)}</td><td className="pr-2 font-medium">{x.firm}</td>
                   <td className={'pr-2 ' + (x.action === 'up' ? 'text-good' : x.action === 'down' ? 'text-bad' : 'text-fg-2')}>{ACT[x.action] ?? x.action}</td>
@@ -383,10 +383,10 @@ function CryptoPanel({ c, loading, s }: { c: CryptoExtras | null; loading: boole
         { label: <ML k="cvol24">Объём 24 ч</ML>, value: c?.market ? big(c.market.vol24) : 'нет данных', hint: c?.market ? `${(c.market.vol24 / c.market.mcap * 100).toFixed(1)}% капитализации` : `Binance спот, среднее 30 дн.: ${big(vol30)}` },
       ]} />
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
-        {c?.fng && <div><div className="mb-1 text-[11px] text-fg-3">Индекс страха и жадности · год</div>
+        {c?.fng && <div><div className="mb-1 text-[13px] text-fg-3">Индекс страха и жадности · год</div>
           <LineChartBox data={c.fng.hist.map((x, i) => ({ i, v: x.v, d: x.t }))} x="i" height={180} yDomain={[0, 100]} xFmt={(v) => fmtDate(c.fng!.hist[Math.round(v)]?.t ?? '')} legend={false}
             series={[{ key: 'v', name: 'индекс', color: 'var(--s4)', width: 1.5 }]} refY={[{ v: 25, label: 'страх' }, { v: 75, label: 'жадность' }]} /></div>}
-        {c?.oi && c.oi.hist.length > 1 && <div><div className="mb-1 text-[11px] text-fg-3">Открытый интерес · 30 дней, $ млрд</div>
+        {c?.oi && c.oi.hist.length > 1 && <div><div className="mb-1 text-[13px] text-fg-3">Открытый интерес · 30 дней, $ млрд</div>
           <LineChartBox data={c.oi.hist.map((x, i) => ({ i, v: x.usd / 1e9 }))} x="i" height={180} xFmt={(v) => fmtDate(c.oi!.hist[Math.round(v)]?.t ?? '')} legend={false}
             series={[{ key: 'v', name: 'OI', color: 'var(--s1)', width: 1.5, area: true }]} /></div>}
       </div>
@@ -468,7 +468,7 @@ function RiskBlock({ s, own, M, bench, p, ppy }: { s: Series; own: { r: number[]
             <LineChartBox data={fc.fan} x="t" height={200} xLabel="дней вперёд"
               series={[{ key: 'p95', name: '95%', color: 'var(--s1)', dash: true }, { key: 'p75', name: '75%', color: 'var(--s1)' }, { key: 'p50', name: 'медиана', color: 'var(--accent)', width: 2.5 }, { key: 'p25', name: '25%', color: 'var(--s1)' }, { key: 'p05', name: '5%', color: 'var(--s1)', dash: true }]} refY={[{ v: S0, label: 'сейчас' }]} />
           </Panel>
-          <div className="text-[11px] text-fg-3">Прогноз — 4000 траекторий из реальных дневных доходностей за выбранный период ({R.length} дней). Это статистика прошлого, а не предсказание.</div>
+          <div className="text-[13px] text-fg-3">Прогноз — 4000 траекторий из реальных дневных доходностей за выбранный период ({R.length} дней). Это статистика прошлого, а не предсказание.</div>
         </div>
       </div>
       <Panel title="Распределение реальных дневных доходностей vs нормальное">

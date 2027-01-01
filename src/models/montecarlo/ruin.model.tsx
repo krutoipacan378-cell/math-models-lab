@@ -43,7 +43,7 @@ function View({ params: p }: ViewProps<P>) {
               })
               ctx.globalAlpha = 1
             }} />
-          <div className="mt-1 flex gap-4 text-[11px] text-fg-2"><span style={{ color: 'var(--s1)' }}>━ дошёл до цели</span><span style={{ color: 'var(--s2)' }}>━ разорился</span></div>
+          <div className="mt-1 flex gap-4 text-[13px] text-fg-2"><span style={{ color: 'var(--s1)' }}>━ дошёл до цели</span><span style={{ color: 'var(--s2)' }}>━ разорился</span></div>
         </Panel>
         <Panel title="Сходимость вероятности разорения"><ConvergenceChart history={s?.history ?? []} exact={ex.ruin} label="P(разорение)" /></Panel>
       </div>

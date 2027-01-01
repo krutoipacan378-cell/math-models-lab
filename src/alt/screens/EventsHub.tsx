@@ -17,7 +17,7 @@ export default function EventsHub() {
           <button type="button" aria-pressed={view === 'news'} onClick={() => pickView('news')}>Рыночные новости</button>
           <button type="button" aria-pressed={view === 'natural'} onClick={() => pickView('natural')}>Природные события</button>
         </div>
-        <span className="text-[11px] text-[var(--alt-fg-3)]">{view === 'news' ? 'захваты судов, санкции, удары, решения ЦБ, пошлины — из лент WSJ, CNBC, NYT и GDELT' : 'землетрясения USGS, пожары/штормы/вулканы NASA EONET'}</span>
+        <span className="text-[13px] text-[var(--alt-fg-3)]">{view === 'news' ? 'захваты судов, санкции, удары, решения ЦБ, пошлины — из лент WSJ, CNBC, NYT и GDELT' : 'землетрясения USGS, пожары/штормы/вулканы NASA EONET'}</span>
       </div>
       <Suspense fallback={<Loading what="Events" />}>{view === 'news' ? <News /> : <Natural />}</Suspense>
     </div>

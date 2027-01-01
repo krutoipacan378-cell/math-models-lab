@@ -22,23 +22,18 @@ export function ModelPage({ model }: { model: ModelDef<any> }) {
   const setParams = useCallback((patch: Partial<Params>) => setParamsState((p) => ({ ...p, ...(patch as Params) })), [])
   const cat = categoryById[model.category]
   const View = model.View
+  const home = cat.id === 'terminal' ? '#/terminal' : '#/models'
 
   return (
-    <div className="mx-auto max-w-[1560px] px-3 py-6 md:px-7">
+    <div className="page-dense">
       <div className="mb-5">
-        <div className="eyebrow mb-2 flex flex-wrap items-center gap-2 text-fg-3">
-          <a href="#/" className="hover:text-fg">MML</a><span>/</span>
-          <span className="inline-flex items-center gap-1.5" style={{ color: cat.color }}>{cat.short}</span><span>/</span>
-          <span className="text-fg-2">{model.id}</span>
-          <span className="ml-2 rounded-[3px] border border-line px-1.5 py-px tracking-[0.14em]">{TYPE_LABEL[model.type]}</span>
-        </div>
-        <h1 className="font-display text-[34px] leading-[1.05] text-fg md:text-[42px]">{model.name}</h1>
-        <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-fg-2">{model.summary}</p>
+        <p className="caps"><a href={home} className="hover:text-fg">{cat.id === 'terminal' ? 'Терминал' : 'Модели'}</a>{cat.id !== 'terminal' && <span className="text-fg-3">, {cat.name}</span>}</p>
+        <h1 className="mt-3 text-[34px] leading-[1.08] text-fg md:text-[48px]">{model.name}</h1>
+        <p className={'mt-2 leading-relaxed text-fg-2 ' + (cat.id === 'terminal' ? 'max-w-[130ch] text-[15px]' : 'max-w-[85ch] text-[17px]')}>{model.summary} <em className="text-fg-3">Тип: {TYPE_LABEL[model.type]}.</em></p>
         {REAL.has(model.id) && params.mode !== 'demo' && params.mode !== 'model' && <div className="mt-3"><RefreshButton onRun={() => { const a = model.id === 'asset-analysis' ? assetById(String(params.profile)) : undefined; void refreshNews(a?.id, a?.q) }} /></div>}
-        <div className="gold-rule mt-4" />
       </div>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="lg:sticky lg:top-[100px] lg:max-h-[calc(100vh-116px)] lg:self-start lg:overflow-y-auto">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+        <div className="lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-104px)] lg:self-start lg:overflow-y-auto">
           <Panel title="Параметры">
             <ParamPanel schema={model.paramsSchema} params={params} onChange={setParam}
               onReset={() => setParamsState({ ...defaults })} presets={model.presets}

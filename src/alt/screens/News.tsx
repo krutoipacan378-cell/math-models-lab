@@ -268,7 +268,7 @@ export default function News() {
         <div className="space-y-2.5 p-2 sm:p-3">
           <div className="flex flex-wrap items-center gap-2">
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder="фильтр по заголовкам: tanker, Russia, Fed…" spellCheck={false}
-              className="num min-w-0 flex-1 basis-[220px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[12px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />
+              className="num min-w-0 flex-1 basis-[220px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />
             <div className="alt-seg" role="group" aria-label="Важность">
               <button type="button" aria-pressed={level === 'all'} onClick={() => setLevel('all')}>Все</button>
               <button type="button" aria-pressed={level === 'medium'} onClick={() => setLevel('medium')}>Средняя+</button>
@@ -282,13 +282,13 @@ export default function News() {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Темы">
             {rules.topics.filter((t) => topicCounts.get(t.id)).map((t) => (
               <button key={t.id} type="button" aria-pressed={topicSel.has(t.id)} onClick={() => toggleTopic(t.id)}
-                className={'num flex items-center gap-1.5 border px-2 py-1 text-[10.5px] tracking-[0.04em] uppercase ' + (topicSel.has(t.id) ? 'border-[var(--alt-accent)] text-[var(--alt-fg)]' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
+                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] tracking-[0.04em] uppercase ' + (topicSel.has(t.id) ? 'border-[var(--alt-accent)] text-[var(--alt-fg)]' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
                 <span style={{ background: t.color }} className="inline-block h-2 w-2" />{t.label}<span className="text-[var(--alt-fg-3)]">{topicCounts.get(t.id)}</span>
               </button>))}
             {(topicSel.size > 0 || region) && <button type="button" className="alt-btn" onClick={() => { setTopicSel(new Set()); setRegion(null) }}>Сбросить{region ? ` · ${region}` : ''}</button>}
           </div>
           {ai.stage !== 'ready' && lang === 'ru' && (
-            <div className="num text-[10.5px] text-[var(--alt-fg-3)]">
+            <div className="num text-[13px] text-[var(--alt-fg-3)]">
               {!ai.enabled ? <>Заголовки на английском. <button type="button" className="alt-acc underline" onClick={enableNewsAI}>Перевести на русский</button> — модель перевода ~230 МБ скачается один раз и работает в браузере.</>
                 : ai.stage === 'error' ? <>Перевод недоступен: {ai.error}</>
                 : <>Загрузка модели перевода{ai.total ? ` · ${Math.round((ai.loaded / ai.total) * 100)}%` : '…'} — пока заголовки на английском.</>}
@@ -301,20 +301,20 @@ export default function News() {
                 {filtered.length ? filtered.slice(0, 300).map((s) => (
                   <button key={s.id} type="button" role="listitem" onClick={() => setPick(s.id)} aria-current={pick === s.id ? 'true' : undefined}
                     className={'flex w-full items-start gap-2.5 border-b border-[var(--alt-line)] px-2.5 py-2 text-left hover:bg-[var(--alt-panel-2)] ' + (pick === s.id ? 'bg-[rgba(56,189,248,0.08)] shadow-[inset_2px_0_0_var(--alt-accent)]' : '')}>
-                    <span className="num w-[38px] shrink-0 pt-[1px] text-[11px] leading-tight text-[var(--alt-fg-3)]">{whenLabel(s.time, now)}</span>
+                    <span className="num w-[38px] shrink-0 pt-[1px] text-[13px] leading-tight text-[var(--alt-fg-3)]">{whenLabel(s.time, now)}</span>
                     <span className="pt-[2px]"><Bars level={s.level} /></span>
                     <span className="min-w-0 flex-1">
-                      <span className={'block text-[12.5px] leading-snug ' + (s.level === 'high' ? 'text-[var(--alt-fg)] font-medium' : s.level === 'medium' ? 'text-[var(--alt-fg)]' : 'text-[var(--alt-fg-2)]')}>{show(s)}</span>
-                      <span className="num mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-[var(--alt-fg-3)]">
+                      <span className={'block text-[13px] leading-snug ' + (s.level === 'high' ? 'text-[var(--alt-fg)] font-medium' : s.level === 'medium' ? 'text-[var(--alt-fg)]' : 'text-[var(--alt-fg-2)]')}>{show(s)}</span>
+                      <span className="num mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--alt-fg-3)]">
                         <span>{s.feeds[0]}{s.feeds.length > 1 && <span className="alt-acc"> +{s.feeds.length - 1}</span>}</span>
                         {s.topics.slice(0, 3).map((t) => <span key={t.id} style={{ color: t.color }}>■ {t.label}</span>)}
                         {s.regions[0] && <span>◎ {s.regions[0].name}</span>}
                       </span>
                     </span>
                   </button>
-                )) : <div className="px-3 py-6 text-center text-[12px] text-[var(--alt-fg-3)]">{loadingFeeds ? 'Загрузка лент…' : 'Нет новостей по выбранным фильтрам'}</div>}
+                )) : <div className="px-3 py-6 text-center text-[13px] text-[var(--alt-fg-3)]">{loadingFeeds ? 'Загрузка лент…' : 'Нет новостей по выбранным фильтрам'}</div>}
               </div>
-              <div className="num flex flex-wrap items-center gap-x-3 border-t border-[var(--alt-line)] px-2.5 py-1.5 text-[10px] text-[var(--alt-fg-3)]">
+              <div className="num flex flex-wrap items-center gap-x-3 border-t border-[var(--alt-line)] px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">
                 <span>показано {Math.min(300, filtered.length)} из {filtered.length}</span>
                 <button type="button" className="alt-acc" onClick={() => setShowOther((v) => !v)}>{showOther ? 'скрыть' : 'показать'} новости без рыночной темы ({otherCount})</button>
               </div>
@@ -324,7 +324,7 @@ export default function News() {
                 <Suspense fallback={<div style={{ height: 380 }}><Loading what="карта" /></div>}>
                   <AltMap points={points} onPick={(id) => setRegion(id.slice(2))} selected={region ? 'r:' + region : null} height="clamp(280px, 42vh, 400px)" zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.1} />
                 </Suspense>
-                <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[10px] text-[var(--alt-fg-3)]">
+                <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">
                   <span><span style={{ color: LEVEL.high.color }}>○</span> есть важные</span><span><span style={{ color: LEVEL.medium.color }}>○</span> средние</span><span><span className="alt-acc">○</span> фон</span>
                   <span>· размер = число сюжетов · место — по упоминанию страны/региона в заголовке · клик — фильтр по региону</span>
                 </div>
@@ -332,10 +332,10 @@ export default function News() {
               <form onSubmit={submitQ} className="alt-box space-y-2 p-2.5">
                 <div className="alt-cap">GDELT · поиск по мировым СМИ (добавляется в ленту)</div>
                 <div className="flex gap-2">
-                  <input value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} className="num min-w-0 flex-1 border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[11.5px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />
+                  <input value={draft} onChange={(e) => setDraft(e.target.value)} spellCheck={false} className="num min-w-0 flex-1 border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />
                   <button type="submit" className="alt-btn">Искать</button>
                 </div>
-                <div className="num text-[10px] leading-relaxed text-[var(--alt-fg-3)]">
+                <div className="num text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
                   {gRetrying ? `GDELT не ответил (лимит 1 запрос в 5 с; ответ о лимите приходит без CORS) — повтор ${gTry + 1}/12…`
                     : g.status === 'error' ? `GDELT недоступен: ${g.error}. Остальная лента работает.`
                     : g.status === 'loading' ? 'загрузка…' : `найдено ${g.data?.length ?? 0} статей за 24 ч; индекс GDELT обычно отстаёт на несколько часов`}
@@ -343,13 +343,13 @@ export default function News() {
               </form>
             </div>
           </div>
-          <div className="text-[10.5px] leading-relaxed text-[var(--alt-fg-3)]">
+          <div className="text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
             Важность и темы — правила по ключевым словам из файла alt/impact-map.json (слова-события вроде «seized», «sanctions», «blockade», темы, горячие точки, сколько изданий дали новость). Это сортировка заголовков, а не прогноз. Не является инвестиционной рекомендацией.
           </div>
         </div>
         <div className="px-2 pb-2 sm:px-3">
           <SourceBar sources={[summary, gSrc]} />
-          <details className="num mt-1 text-[10.5px] text-[var(--alt-fg-3)]"><summary className="cursor-pointer select-none py-1">Все ленты по отдельности</summary><SourceBar sources={perFeed} /></details>
+          <details className="num mt-1 text-[13px] text-[var(--alt-fg-3)]"><summary className="cursor-pointer select-none py-1">Все ленты по отдельности</summary><SourceBar sources={perFeed} /></details>
         </div>
       </Box>
 
@@ -366,7 +366,7 @@ function StoryDetails({ s, ru, lang }: { s: Story; ru?: string; lang: 'ru' | 'en
   const rows: [ReactNode, ReactNode][] = [
     ['Первое сообщение (UTC)', fmtUTC(s.time)],
     ['Важность', <span key="l" className="inline-flex items-center gap-2"><Bars level={s.level} />{LEVEL[s.level].label} · {s.score}</span>],
-    ['Почему', <span key="w" className="block text-[11px] leading-relaxed">{s.reasons.length ? s.reasons.map((r, i) => <span key={i} className="block">{r}</span>) : 'нет рыночных признаков'}</span>],
+    ['Почему', <span key="w" className="block text-[13px] leading-relaxed">{s.reasons.length ? s.reasons.map((r, i) => <span key={i} className="block">{r}</span>) : 'нет рыночных признаков'}</span>],
     ['Темы', s.topics.length ? s.topics.map((t) => t.label).join(', ') : '—'],
     ['Регион', s.regions.length ? s.regions.map((r) => r.name + (r.hot ? ' (горячая точка)' : '')).join(', ') : 'не определён'],
   ]
@@ -377,32 +377,32 @@ function StoryDetails({ s, ru, lang }: { s: Story; ru?: string; lang: 'ru' | 'en
   s.topics.forEach((t) => t.assets.forEach((a) => add(a, t.label)))
   return (
     <div>
-      {lang === 'ru' && ru && <div className="border-b border-[var(--alt-line)] px-3 py-2 text-[11.5px] text-[var(--alt-fg-3)]">Оригинал: {s.title}</div>}
-      {lang === 'en' && ru && <div className="border-b border-[var(--alt-line)] px-3 py-2 text-[11.5px] text-[var(--alt-fg-3)]">Перевод: {ru}</div>}
-      {desc && <div className="border-b border-[var(--alt-line)] px-3 py-2.5 text-[12.5px] leading-relaxed text-[var(--alt-fg-2)]">{desc}</div>}
+      {lang === 'ru' && ru && <div className="border-b border-[var(--alt-line)] px-3 py-2 text-[13px] text-[var(--alt-fg-3)]">Оригинал: {s.title}</div>}
+      {lang === 'en' && ru && <div className="border-b border-[var(--alt-line)] px-3 py-2 text-[13px] text-[var(--alt-fg-3)]">Перевод: {ru}</div>}
+      {desc && <div className="border-b border-[var(--alt-line)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-2)]">{desc}</div>}
       <KV rows={rows} />
       <div className="px-3 py-3">
         <div className="alt-cap mb-1.5">Источники ({s.items.length})</div>
         {s.items.map((x) => (
           <a key={x.id} href={x.link} target="_blank" rel="noopener noreferrer" className="block border-t border-[var(--alt-line)] py-1.5 hover:bg-[var(--alt-panel-2)]">
-            <span className="num text-[10.5px] text-[var(--alt-fg-3)]">{hhmm(x.time)} UTC · {x.feed} ↗</span>
-            <span className="alt-acc block text-[12px] leading-snug">{x.title}</span>
+            <span className="num text-[13px] text-[var(--alt-fg-3)]">{hhmm(x.time)} UTC · {x.feed} ↗</span>
+            <span className="alt-acc block text-[13px] leading-snug">{x.title}</span>
           </a>
         ))}
       </div>
       <div className="border-t border-[var(--alt-line-2)] px-3 py-3">
         <div className="alt-cap mb-2">Что может задеть на рынке</div>
         {imp.length ? (
-          <table className="alt-table" style={{ fontSize: 11.5 }}>
+          <table className="alt-table" style={{ fontSize: 13 }}>
             <thead><tr><th style={{ cursor: 'default' }}>Актив</th><th style={{ cursor: 'default' }}>Почему</th></tr></thead>
             <tbody>{imp.map((r) => (
               <tr key={r.asset} style={{ cursor: 'default' }}>
                 <td className="align-top !whitespace-normal text-[var(--alt-fg)]">{r.asset}</td>
-                <td className="align-top !whitespace-normal text-[var(--alt-fg-2)]">{r.why}<div className="num mt-0.5 text-[10px] text-[var(--alt-fg-3)]">{r.from}</div></td>
+                <td className="align-top !whitespace-normal text-[var(--alt-fg-2)]">{r.why}<div className="num mt-0.5 text-[13px] text-[var(--alt-fg-3)]">{r.from}</div></td>
               </tr>))}</tbody>
           </table>
-        ) : <div className="text-[12px] text-[var(--alt-fg-3)]">Для этой новости в справочнике нет записей.</div>}
-        <div className="mt-2 text-[10.5px] leading-relaxed text-[var(--alt-fg-3)]">Справочник исторически чувствительных активов из файла alt/impact-map.json, а не прогноз. Не является инвестиционной рекомендацией.</div>
+        ) : <div className="text-[13px] text-[var(--alt-fg-3)]">Для этой новости в справочнике нет записей.</div>}
+        <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Справочник исторически чувствительных активов из файла alt/impact-map.json, а не прогноз. Не является инвестиционной рекомендацией.</div>
       </div>
     </div>
   )

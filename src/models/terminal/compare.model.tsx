@@ -3,7 +3,7 @@ import { defineModel, type ViewProps } from '../types'
 import { assetById } from '../../lib/assets'
 import { useSeriesMany, fmtDate, type Series } from '../../lib/marketData'
 import { rsi as rsiF, periodReturns, alignedReturns, riskMetrics, periodsPerYear, shiftDate } from '../../lib/ta'
-import { cmapCss } from '../../lib/colormaps'
+import { cmapGradient, corrCell } from '../../lib/colormaps'
 import { D } from '../../details/common'
 import { assetOptions } from './backtest.model'
 import { Panel, CsvButton, Note } from '../../components/ui'
@@ -77,12 +77,12 @@ function Body({ ids, data, p }: { ids: string[]; data: Record<string, Series>; p
       <Panel title={<span>Нормированные цены (=100 на {fmtDate(from)})<MetricInfo k="cmpNorm" /></span>} actions={<CsvButton rows={() => norm} />}>
         <LineChartBox data={norm} x="n" height={340} logY={p.logY} xFmt={(v) => fmtDate(String(norm.find((r) => Number(r.n) >= v)?.date ?? ''))} refY={[{ v: 100, label: '' }]}
           series={ids.map((i, k) => ({ key: i, name: name(i), color: seriesColor(k), width: 1.8 }))} />
-        <div className="num mt-2 text-[10.5px] text-fg-3">Источники: {ids.map((i) => `${name(i)} — ${data[i].source.split(' (')[0]}, на ${fmtDate(data[i].last)}`).join(' · ')} · пропуски выходных у акций заполнены последней ценой.</div>
+        <div className="num mt-2 text-[13px] text-fg-3">Источники: {ids.map((i) => `${name(i)} — ${data[i].source.split(' (')[0]}, на ${fmtDate(data[i].last)}`).join(' · ')} · пропуски выходных у акций заполнены последней ценой.</div>
       </Panel>
       <Panel title={`Метрики · ${fmtDate(from)} — ${fmtDate(lastDate)}`}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-[12.5px]">
-            <thead><tr className="text-[10px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Метрика</th>{metrics.map((x, k) => <th key={x.id} className="px-2 text-right font-medium"><span style={{ color: seriesColor(k) }}>■</span> {name(x.id)}</th>)}</tr></thead>
+          <table className="w-full min-w-[560px] text-[13px]">
+            <thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Метрика</th>{metrics.map((x, k) => <th key={x.id} className="px-2 text-right font-medium"><span style={{ color: seriesColor(k) }}>■</span> {name(x.id)}</th>)}</tr></thead>
             <tbody>
               <tr className="border-t border-line"><td className="py-1.5">Цена<MetricInfo k="price" /></td>{metrics.map((x) => <td key={x.id} className="num px-2 text-right">{fmtP(x.s.c[x.s.c.length - 1])}</td>)}</tr>
               {rows.map((r) => {
@@ -96,20 +96,20 @@ function Body({ ids, data, p }: { ids: string[]; data: Record<string, Series>; p
             </tbody>
           </table>
         </div>
-        <div className="mt-2 text-[10.5px] text-fg-3">Лучшее значение в строке выделено. Крипта торгуется 365 дней в году, акции ~252 — годовые метрики пересчитаны для каждого актива отдельно. rf = {pct(p.rf, 2)}.</div>
+        <div className="mt-2 text-[13px] text-fg-3">Лучшее значение в строке выделено. Крипта торгуется 365 дней в году, акции ~252 — годовые метрики пересчитаны для каждого актива отдельно. rf = {pct(p.rf, 2)}.</div>
       </Panel>
       <Panel title={<span>Матрица корреляций дневных доходностей<MetricInfo k="cmpCorr" /></span>}>
         <div className="overflow-x-auto">
-          <table className="mx-auto text-[12.5px]">
-            <thead><tr><th />{ids.map((i) => <th key={i} className="num px-2 pb-1 text-center text-[11px] font-medium text-fg-2">{name(i)}</th>)}</tr></thead>
+          <table className="mx-auto text-[13px]">
+            <thead><tr><th />{ids.map((i) => <th key={i} className="num px-2 pb-1 text-center text-[13px] font-medium text-fg-2">{name(i)}</th>)}</tr></thead>
             <tbody>{ids.map((a, r) => (
-              <tr key={a}><td className="num pr-3 text-right text-[11px] text-fg-2">{name(a)}</td>
-                {ids.map((b, c) => { const v = corr.C[r][c]; return <td key={b} className="p-0.5"><div className="num flex h-12 w-16 items-center justify-center rounded-[3px] text-[13px] font-semibold text-black/80" style={{ background: cmapCss('rainbow', (v + 1) / 2, 0.85) }} title={`${name(a)} × ${name(b)}: ${v.toFixed(3)}`}>{v.toFixed(2)}</div></td> })}</tr>
+              <tr key={a}><td className="num pr-3 text-right text-[13px] text-fg-2">{name(a)}</td>
+                {ids.map((b, c) => { const v = corr.C[r][c]; return <td key={b} className="p-0.5"><div className="num flex h-12 w-16 items-center justify-center  text-[13px]" style={corrCell(v)} title={`${name(a)} × ${name(b)}: ${v.toFixed(3)}`}>{v.toFixed(2)}</div></td> })}</tr>
             ))}</tbody>
           </table>
         </div>
-        <div className="mx-auto mt-3 flex max-w-[360px] items-center gap-2 text-[10.5px] text-fg-3"><span>−1</span><div className="h-2 flex-1 rounded-full" style={{ background: `linear-gradient(90deg, ${Array.from({ length: 11 }, (_, i) => cmapCss('rainbow', i / 10)).join(',')})` }} /><span>+1</span></div>
-        <div className="mt-2 text-center text-[10.5px] text-fg-3">По {corr.n} общим торговым дням (у крипты и акций общие — только будни).</div>
+        <div className="mx-auto mt-3 flex max-w-[360px] items-center gap-2 text-[13px] text-fg-3"><span>−1</span><div className="h-2 flex-1 rounded-full" style={{ background: cmapGradient('diverge') }} /><span>+1</span></div>
+        <div className="mt-2 text-center text-[13px] text-fg-3">По {corr.n} общим торговым дням (у крипты и акций общие — только будни).</div>
       </Panel>
     </>
   )
@@ -154,7 +154,7 @@ export const model = defineModel<P>({
     applications: 'Выбор между похожими активами, проверка диверсификации портфеля, обзор сектора.',
   },
   preview(ctx, w, h, _c, fg) {
-    const cols = ['#4f8cff', '#2bd49a', '#f5b301', fg]
+    const cols = [_c, fg, _c, fg]
     cols.forEach((c, k) => { ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.beginPath(); let y = h * 0.6; for (let x = 0; x <= w; x += 4) { y -= (0.15 + k * 0.08) + Math.sin(x * (0.05 + k * 0.02) + k) * 1.5; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y) } ctx.stroke() })
   },
 })

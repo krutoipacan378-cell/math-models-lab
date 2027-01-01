@@ -250,12 +250,12 @@ export default function Events() {
 
   return (
     <div className="space-y-3">
-      <Box title="Events · живая карта мировых событий" right={<><span className="num hidden text-[10px] text-[var(--alt-fg-3)] sm:inline">автообновление 5 мин</span><button type="button" className="alt-btn" onClick={reloadAll}>Обновить</button></>}>
+      <Box title="Events · живая карта мировых событий" right={<><span className="num hidden text-[13px] text-[var(--alt-fg-3)] sm:inline">автообновление 5 мин</span><button type="button" className="alt-btn" onClick={reloadAll}>Обновить</button></>}>
         <div className="space-y-3 p-2 sm:p-3">
           <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
             <label className="alt-cap shrink-0" htmlFor="ev-q">Новости GDELT</label>
             <input id="ev-q" value={draft} onChange={(x) => setDraft(x.target.value)} spellCheck={false}
-              className="num min-w-0 flex-1 basis-[260px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[12px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" placeholder={DEFAULT_Q} />
+              className="num min-w-0 flex-1 basis-[260px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" placeholder={DEFAULT_Q} />
             <button type="submit" className="alt-btn">Искать</button>
             {query !== DEFAULT_Q && <button type="button" className="alt-btn" onClick={() => { setDraft(DEFAULT_Q); setQuery(DEFAULT_Q); try { localStorage.removeItem(LSQ) } catch { /* ок */ } }}>Сброс</button>}
           </form>
@@ -271,7 +271,7 @@ export default function Events() {
 
           {q.status === 'error' && <ErrorBox source="USGS earthquake feed" error={q.error} onRetry={q.reload} />}
           {e.status === 'error' && <ErrorBox source="NASA EONET" error={e.error} onRetry={e.reload} />}
-          {gRetrying && <div className="num border border-[var(--alt-warn)]/40 bg-[var(--alt-warn)]/5 px-3 py-2 text-[11px] text-[var(--alt-warn)]">GDELT пока не ответил ({gErr}). Повторяю запрос через несколько секунд — попытка {gTry + 1} из {G_TRIES}.</div>}
+          {gRetrying && <div className="num border border-[var(--alt-warn)]/40 bg-[var(--alt-warn)]/5 px-3 py-2 text-[13px] text-[var(--alt-warn)]">GDELT пока не ответил ({gErr}). Повторяю запрос через несколько секунд — попытка {gTry + 1} из {G_TRIES}.</div>}
           {g.status === 'error' && !gRetrying && <ErrorBox source="GDELT DOC 2.0 API" error={gErr} onRetry={() => { setGTry(0); g.reload() }} />}
           {imp.status === 'error' && <ErrorBox source="справочник alt/impact-map.json" error={imp.error} onRetry={imp.reload} />}
           {[q, e, g].map((s, i) => <StaleNote key={i} st={s} />)}
@@ -279,7 +279,7 @@ export default function Events() {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Фильтр по типу">
             {TYPE_ORDER.filter((t) => counts[t] > 0 || t === 'news').map((t) => (
               <button key={t} type="button" aria-pressed={!off.has(t)} onClick={() => toggle(t)}
-                className={'num flex items-center gap-1.5 border px-2 py-1 text-[10.5px] tracking-[0.04em] uppercase ' + (off.has(t) ? 'border-[var(--alt-line)] text-[var(--alt-fg-3)] opacity-60' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
+                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] tracking-[0.04em] uppercase ' + (off.has(t) ? 'border-[var(--alt-line)] text-[var(--alt-fg-3)] opacity-60' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
                 <span style={{ color: TYPES[t].color }}>{TYPES[t].glyph}</span>{TYPES[t].label}<span className="text-[var(--alt-fg-3)]">{counts[t]}</span>
               </button>
             ))}
@@ -295,12 +295,12 @@ export default function Events() {
               </Suspense>
             </div>
           </div>
-          <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[10.5px] text-[var(--alt-fg-3)]">
+          <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--alt-fg-3)]">
             {TYPE_ORDER.filter((t) => counts[t] > 0).map((t) => <span key={t}><span style={{ color: TYPES[t].color }}>{TYPES[t].glyph}</span> {TYPES[t].label.toLowerCase()}</span>)}
             <span>· размер точки землетрясения = магнитуда</span>
             <span>· кольцо = новости, привязанные к региону по упоминанию в заголовке (координат у GDELT DOC нет)</span>
           </div>
-          <div className="text-[10.5px] leading-relaxed text-[var(--alt-fg-3)]">
+          <div className="text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
             GDELT GEO 2.0 API (новости с координатами) сейчас отключён — сервер GDELT отвечает 404. Поэтому новости берутся из GDELT DOC 2.0 API: это настоящие статьи, но без координат.
           </div>
         </div>
@@ -359,8 +359,8 @@ function ClusterDetails({ c, impact, onPick }: { c: { region: ImpactRegion; item
       <div className="border-b border-[var(--alt-line)]">
         {items.map((a) => (
           <button key={a.id} type="button" onClick={() => onPick(a.id)} className="block w-full border-t border-[var(--alt-line)] px-3 py-2 text-left hover:bg-[var(--alt-panel-2)]">
-            <div className="text-[12.5px] leading-snug text-[var(--alt-fg)]">{a.title}</div>
-            <div className="num mt-0.5 text-[10.5px] text-[var(--alt-fg-3)]">{shortTime(a.time)} UTC · {a.article?.domain}</div>
+            <div className="text-[13px] leading-snug text-[var(--alt-fg)]">{a.title}</div>
+            <div className="num mt-0.5 text-[13px] text-[var(--alt-fg-3)]">{shortTime(a.time)} UTC · {a.article?.domain}</div>
           </button>
         ))}
       </div>
@@ -374,21 +374,21 @@ function ImpactBlock({ ev, regs, impact, impStatus }: { ev: Ev; regs: ImpactRegi
   return (
     <div className="border-t border-[var(--alt-line-2)] px-3 py-3">
       <div className="alt-cap mb-2">Что может задеть на рынке</div>
-      {impStatus === 'error' ? <div className="text-[12px] text-[var(--alt-down)]">Справочник alt/impact-map.json недоступен.</div>
-        : !impact ? <div className="text-[12px] text-[var(--alt-fg-3)]">Загрузка справочника…</div>
-        : !rows.length ? <div className="text-[12px] text-[var(--alt-fg-3)]">Для этого типа события и места в справочнике нет записей.</div>
+      {impStatus === 'error' ? <div className="text-[13px] text-[var(--alt-down)]">Справочник alt/impact-map.json недоступен.</div>
+        : !impact ? <div className="text-[13px] text-[var(--alt-fg-3)]">Загрузка справочника…</div>
+        : !rows.length ? <div className="text-[13px] text-[var(--alt-fg-3)]">Для этого типа события и места в справочнике нет записей.</div>
         : (
-          <table className="alt-table" style={{ fontSize: 11.5 }}>
+          <table className="alt-table" style={{ fontSize: 13 }}>
             <thead><tr><th style={{ cursor: 'default' }}>Актив</th><th style={{ cursor: 'default' }}>Почему</th></tr></thead>
             <tbody>{rows.map((r) => (
               <tr key={r.asset} style={{ cursor: 'default' }}>
                 <td className="align-top !whitespace-normal text-[var(--alt-fg)]">{r.asset}</td>
-                <td className="align-top !whitespace-normal text-[var(--alt-fg-2)]">{r.why}<div className="num mt-0.5 text-[10px] text-[var(--alt-fg-3)]">{r.from}</div></td>
+                <td className="align-top !whitespace-normal text-[var(--alt-fg-2)]">{r.why}<div className="num mt-0.5 text-[13px] text-[var(--alt-fg-3)]">{r.from}</div></td>
               </tr>))}</tbody>
           </table>
         )}
-      {ev.type === 'earthquake' && (ev.power ?? 0) < 5 && rows.length > 0 && <div className="mt-2 text-[11px] text-[var(--alt-fg-3)]">Толчки слабее M5 обычно не сказываются на рынках — здесь показано, что чувствительно в этом регионе.</div>}
-      <div className="mt-2 text-[10.5px] leading-relaxed text-[var(--alt-fg-3)]">Справочник исторически чувствительных активов из файла alt/impact-map.json, а не прогноз. Не является инвестиционной рекомендацией.</div>
+      {ev.type === 'earthquake' && (ev.power ?? 0) < 5 && rows.length > 0 && <div className="mt-2 text-[13px] text-[var(--alt-fg-3)]">Толчки слабее M5 обычно не сказываются на рынках — здесь показано, что чувствительно в этом регионе.</div>}
+      <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Справочник исторически чувствительных активов из файла alt/impact-map.json, а не прогноз. Не является инвестиционной рекомендацией.</div>
     </div>
   )
 }

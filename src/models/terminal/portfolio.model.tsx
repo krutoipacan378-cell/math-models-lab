@@ -1,3 +1,4 @@
+import { corrCell } from '../../lib/colormaps'
 import { useEffect, useMemo, useState } from 'react'
 import { REGISTRY, assetById } from '../../lib/assets'
 import { defineModel, type Params, type ParamSpec, type ViewProps } from '../types'
@@ -86,7 +87,7 @@ function Bar({ v, max, color }: { v: number; max: number; color: string }) {
   return (
     <div className="relative h-3 w-full">
       <div className="absolute inset-y-0 left-1/2 w-px bg-line" />
-      <div className="absolute inset-y-0.5 rounded-[1px]" style={{ background: color, width: w + '%', left: v >= 0 ? '50%' : 50 - w + '%' }} />
+      <div className="absolute inset-y-0.5 " style={{ background: color, width: w + '%', left: v >= 0 ? '50%' : 50 - w + '%' }} />
     </div>
   )
 }
@@ -171,26 +172,26 @@ function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extr
       ]} />
       <Panel title={<span>Позиции и декомпозиция риска<MetricInfo k="pfContrib" /></span>} bodyClass="p-0" actions={<CsvButton rows={() => U.map((a, i) => ({ asset: a.name, weight: w[i], vol: Math.sqrt(S[i][i]), risk_contribution: R.rc[i], exp_return: a.mu }))} />}>
         <div className="overflow-x-auto">
-          <table className="w-full text-[12px]">
+          <table className="w-full text-[13px]">
             <thead className="eyebrow text-left text-fg-3"><tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal">
               <th>Актив</th><th>Класс</th><th className="text-right">Вес</th><th className="text-right">NAV, $M</th><th className="text-right">σ</th><th className="text-right">E[r]</th><th className="w-[22%]">Вклад в риск</th><th className="text-right">% риска</th><th className="text-right">Шок 2022</th>
             </tr></thead>
             <tbody>{U.map((a, i) => (
               <tr key={a.id} className="border-t border-line hover:bg-surface-2/60 [&>td]:px-3 [&>td]:py-2">
-                <td><span className="mr-2 inline-block h-2 w-2 rounded-[1px]" style={{ background: assetColor(i) }} />{a.name}</td>
+                <td><span className="mr-2 inline-block h-2 w-2 " style={{ background: assetColor(i) }} />{a.name}</td>
                 <td className="text-fg-3">{a.cls}</td>
                 <td className="num text-right">{pct(w[i], 1)}</td>
                 <td className="num text-right text-fg-2">{fmt(w[i] * p.nav, 4)}</td>
                 <td className="num text-right text-fg-2">{pct(Math.sqrt(S[i][i]), 1)}</td>
                 <td className="num text-right text-fg-2">{pct(a.mu, 1)}</td>
-                <td><div className="h-2 rounded-[1px] bg-surface-2"><div className="h-2 rounded-[1px]" style={{ width: Math.max(0, R.rc[i]) * 100 + '%', background: assetColor(i) }} /></div></td>
+                <td><div className="h-2  bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, R.rc[i]) * 100 + '%', background: assetColor(i) }} /></div></td>
                 <td className={'num text-right ' + (R.rc[i] > w[i] * 1.5 ? 'text-accent' : '')}>{pct(R.rc[i], 1)}</td>
                 <td className={'num text-right ' + (stress[2].per[i] < 0 ? 'text-bad' : 'text-good')}>{pct(stress[2].per[i], 1)}</td>
               </tr>))}
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line px-3 py-2 text-[11px] text-fg-3">Золотым выделены позиции, чья доля риска в 1.5+ раза больше доли капитала — главные «потребители» риск-бюджета.</div>
+        <div className="border-t border-line px-3 py-2 text-[13px] text-fg-3">Синим выделены позиции, чья доля риска в 1.5+ раза больше доли капитала — главные «потребители» риск-бюджета.</div>
       </Panel>
       <AddAssets extra={extra} setExtra={setExtra} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -198,27 +199,27 @@ function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extr
           <Surface3D xs={land.xs} ys={land.ys} z={land.z} height={440} xLabel={`доля ${U[ia]?.name}`} yLabel={`доля ${U[ib]?.name}`}
             zLabel={p.metric === 'sharpe' ? 'Sharpe' : p.metric === 'vol' ? 'волатильность' : 'доходность'} xFmt={(v) => pct(v, 0)} yFmt={(v) => pct(v, 0)} zFmt={(v) => (p.metric === 'sharpe' ? fmt(v, 3) : pct(v, 1))}
             markers={ia >= 0 && ib >= 0 && w[ia] <= 0.8 && w[ib] <= 0.8 ? [{ x: w[ia], y: w[ib], z: curZ, label: 'текущий портфель' }] : []} />
-          <div className="mt-1 text-[11px] text-fg-3">Остальные позиции масштабируются пропорционально. Активы для осей меняются в параметрах.</div>
+          <div className="mt-1 text-[13px] text-fg-3">Остальные позиции масштабируются пропорционально. Активы для осей меняются в параметрах.</div>
         </Panel>
         <div className="space-y-4">
           <Panel title={<span>Факторные экспозиции и вклад в риск<MetricInfo k="pfFactors" /></span>}>
             <div className="space-y-2">
               {FACTORS.map((f, k) => (
-                <div key={f} className="grid grid-cols-[64px_1fr_56px_56px] items-center gap-2 text-[12px]">
+                <div key={f} className="grid grid-cols-[64px_1fr_56px_56px] items-center gap-2 text-[13px]">
                   <span className="text-fg-2">{f}</span><Bar v={R.expo[k]} max={Math.max(1, ...R.expo.map(Math.abs))} color="var(--s1)" />
                   <span className="num text-right">{fmt(R.expo[k], 2)}β</span><span className="num text-right text-accent">{pct(R.fc[k], 0)}</span>
                 </div>
               ))}
-              <div className="grid grid-cols-[64px_1fr_56px_56px] items-center gap-2 border-t border-line pt-2 text-[12px]">
+              <div className="grid grid-cols-[64px_1fr_56px_56px] items-center gap-2 border-t border-line pt-2 text-[13px]">
                 <span className="text-fg-2">Специф.</span><div /><span /><span className="num text-right text-accent">{pct(R.idio, 0)}</span>
               </div>
             </div>
-            <div className="mt-2 text-[11px] text-fg-3">β — чувствительность портфеля к фактору; справа — доля дисперсии портфеля.</div>
+            <div className="mt-2 text-[13px] text-fg-3">β — чувствительность портфеля к фактору; справа — доля дисперсии портфеля.</div>
           </Panel>
           <Panel title={<span>Стресс-тесты (мгновенный шок факторов)<MetricInfo k="pfStressModel" /></span>}>
             <div className="space-y-1.5">
               {stress.map((s) => (
-                <div key={s.name} className="grid grid-cols-[1fr_110px_84px] items-center gap-2 text-[12px]">
+                <div key={s.name} className="grid grid-cols-[1fr_110px_84px] items-center gap-2 text-[13px]">
                   <span className="truncate text-fg-2">{s.name}</span>
                   <Bar v={s.pnl} max={maxStress} color={s.pnl < 0 ? 'var(--bad)' : 'var(--good)'} />
                   <span className={'num text-right ' + (s.pnl < 0 ? 'text-bad' : 'text-good')}>{money(s.pnl * p.nav)}</span>
@@ -238,13 +239,13 @@ function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extr
         </Panel>
         <Panel title="Корреляции активов">
           <div className="overflow-x-auto">
-            <table className="num w-full border-separate border-spacing-[2px] text-[10.5px]">
+            <table className="num w-full border-separate border-spacing-[2px] text-[13px]">
               <thead><tr><th />{U.map((a) => <th key={a.id} className="px-1 font-normal text-fg-3">{a.id.toUpperCase()}</th>)}</tr></thead>
               <tbody>{U.map((a, i) => (
                 <tr key={a.id}><th className="pr-2 text-right font-normal text-fg-3">{a.id.toUpperCase()}</th>
                   {U.map((b, j) => { const c = S[i][j] / Math.sqrt(S[i][i] * S[j][j]); return (
-                    <td key={b.id} className="h-7 rounded-[2px] text-center" title={`${a.name} / ${b.name}`}
-                      style={{ background: `color-mix(in oklab, ${c >= 0 ? 'var(--s1)' : 'var(--s2)'} ${Math.round(Math.abs(c) * 80)}%, var(--surface-2))`, color: Math.abs(c) > 0.55 ? '#fff' : 'var(--fg-2)' }}>{fmt(c, 2)}</td>) })}
+                    <td key={b.id} className="h-7  text-center" title={`${a.name} / ${b.name}`}
+                      style={corrCell(c)}>{fmt(c, 2)}</td>) })}
                 </tr>))}</tbody>
             </table>
           </div>
@@ -260,21 +261,21 @@ function AddAssets({ extra, setExtra }: { extra: Record<string, number>; setExtr
   const free = REGISTRY.filter((a) => !ASSETS.some((b) => b.id === a.id) && !(a.id in extra))
   const ids = Object.keys(extra)
   return (
-    <div className="rounded-[6px] border border-line bg-surface px-4 py-3">
+    <div className=" border border-line bg-surface px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="eyebrow text-fg-3">Дополнительные активы</span>
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Актив из реестра" className="num rounded-[4px] border border-line bg-bg px-2 py-1 text-[12px]">
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Актив из реестра" className="num  border border-line bg-bg px-2 py-1 text-[13px]">
           <option value="">— выберите из реестра ({free.length}) —</option>
           {free.map((a) => <option key={a.id} value={a.id}>{a.ticker.split(' ')[0]} · {a.name}</option>)}
         </select>
         <button type="button" disabled={!pick} onClick={() => { setExtra((e) => ({ ...e, [pick]: 5 })); setPick('') }}
-          className="cursor-pointer rounded-[4px] border border-accent px-2.5 py-1 text-[12px] text-fg hover:bg-accent/15 disabled:cursor-default disabled:opacity-40">+ Добавить актив</button>
-        {!ids.length && <span className="text-[11.5px] text-fg-3">Портфель считается по 16 стандартным активам. Добавленные получают свой вес и попадают во все расчёты.</span>}
+          className="cursor-pointer  border border-accent px-2.5 py-1 text-[13px] text-fg hover:bg-accent/15 disabled:cursor-default disabled:opacity-40">+ Добавить актив</button>
+        {!ids.length && <span className="text-[13px] text-fg-3">Портфель считается по 16 стандартным активам. Добавленные получают свой вес и попадают во все расчёты.</span>}
       </div>
       {ids.length > 0 && (
         <div className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-3">
           {ids.map((id) => (
-            <div key={id} className="flex items-center gap-2 text-[12px]">
+            <div key={id} className="flex items-center gap-2 text-[13px]">
               <span className="w-28 truncate text-fg-2">{assetById(id)?.name}</span>
               <input type="range" min={0} max={100} step={1} value={extra[id]} aria-label={'Вес ' + assetById(id)?.name} className="flex-1" onChange={(e) => { const v = Number(e.target.value); setExtra((x) => ({ ...x, [id]: v })) }} />
               <span className="num w-10 text-right">{extra[id]}%</span>

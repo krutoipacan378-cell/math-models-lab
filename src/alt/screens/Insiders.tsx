@@ -49,7 +49,7 @@ function build(f: File): Co[] {
   })
 }
 
-const CHIP = 'ins-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[11px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'ins-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
 type Filter = 'market' | 'buy' | 'sale' | 'all'
 const FILTERS: [Filter, string][] = [['market', 'Покупки и продажи'], ['buy', 'Только покупки'], ['sale', 'Только продажи'], ['all', 'Все операции']]
 const pass = (t: Trade, f: Filter) => (f === 'all' ? true : f === 'market' ? isMarket(t) : t.kind === f && isMarket(t))
@@ -117,24 +117,24 @@ function CoPanel({ c }: { c: Co }) {
   const S = useSeries(c.id)
   const mk = c.trades.filter(isMarket).slice(0, 8)
   return (
-    <Box title={`${c.name} · ${c.ticker}`} right={<a href={`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(c.ticker)}&type=4&owner=only&count=40`} target="_blank" rel="noopener noreferrer" className="num alt-acc text-[11px] hover:underline">формы SEC ↗</a>}>
+    <Box title={`${c.name} · ${c.ticker}`} right={<a href={`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(c.ticker)}&type=4&owner=only&count=40`} target="_blank" rel="noopener noreferrer" className="num alt-acc text-[13px] hover:underline">формы SEC ↗</a>}>
       <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
         {([['Купили, 12 мес.', c.buy ? usd(c.buy) : '—', c.buy ? 'alt-up' : '', `сделок: ${c.nBuy}`], ['Продали, 12 мес.', c.sale ? (c.full ? '' : '≥ ') + usd(c.sale) : '—', c.sale ? 'alt-down' : '', c.full ? 'за полный год' : `история с ${ruDate(c.from)}`], ['Продавцов, 90 дн.', String(c.sellers), '', 'разных людей']] as const).map(([k, v, cls, sub], i) => (
           <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className={'num mt-1 text-[15px] leading-tight sm:text-[20px] ' + (cls || 'text-[var(--alt-fg)]')}>{v}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">{sub}</div>
+            <div className="alt-cap">{k}</div><div className={'num mt-1 text-[15px] leading-tight sm:text-[20px] ' + (cls || 'text-[var(--alt-fg)]')}>{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
           </div>
         ))}
       </div>
-      {S.data ? <PriceChart s={S.data} c={c} /> : <div className="num px-3 py-8 text-center text-[11px] text-[var(--alt-fg-3)]">{S.loading ? 'Загрузка цены…' : 'Цена недоступна'}</div>}
+      {S.data ? <PriceChart s={S.data} c={c} /> : <div className="num px-3 py-8 text-center text-[13px] text-[var(--alt-fg-3)]">{S.loading ? 'Загрузка цены…' : 'Цена недоступна'}</div>}
       <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
         <div className="alt-cap mb-1.5">Последние сделки на рынке</div>
         {mk.length ? mk.map((t) => (
-          <div key={t.key} className="ins-row flex items-baseline gap-3 py-[3px] text-[11.5px]">
+          <div key={t.key} className="ins-row flex items-baseline gap-3 py-[3px] text-[13px]">
             <span className="num shrink-0 text-[var(--alt-fg-3)]">{ruDate(t.date)}</span><span className="min-w-0 flex-1 truncate text-[var(--alt-fg-2)]" title={`${t.who} · ${t.pos}`}>{t.who} <span className="text-[var(--alt-fg-3)]">· {t.pos}</span></span>
             <span className={'num shrink-0 ' + KIND[t.kind].cls}>{t.kind === 'buy' ? '+' : '−'}{usd(t.value)}</span>
           </div>
-        )) : <div className="text-[11.5px] text-[var(--alt-fg-3)]">Покупок и продаж на рынке нет.</div>}
-        <div className="mt-2 text-[11px] leading-relaxed text-[var(--alt-fg-3)]">Продажи — обычное дело: руководству платят акциями, и часто их продают по заранее заданному плану; источник этого не помечает. Покупки за свои деньги редки. Гранты, опционы и подарки в суммы не входят. Не является инвестиционной рекомендацией.</div>
+        )) : <div className="text-[13px] text-[var(--alt-fg-3)]">Покупок и продаж на рынке нет.</div>}
+        <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Продажи — обычное дело: руководству платят акциями, и часто их продают по заранее заданному плану; источник этого не помечает. Покупки за свои деньги редки. Гранты, опционы и подарки в суммы не входят. Не является инвестиционной рекомендацией.</div>
       </div>
     </Box>
   )
@@ -169,16 +169,16 @@ function PriceChart({ s, c }: { s: Series; c: Co }) {
   const hm = hover == null ? [] : marks.filter((m) => m.i === hover)
   return (
     <div ref={wrap} className="relative">
-      <div className="num flex flex-wrap gap-x-4 px-3 pt-2.5 text-[10.5px] text-[var(--alt-fg-2)]"><span><span className="alt-acc">━</span> цена, $</span><span><span className="alt-up">▲</span> покупали</span><span><span className="alt-down">▼</span> продавали</span></div>
+      <div className="num flex flex-wrap gap-x-4 px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span><span className="alt-acc">━</span> цена, $</span><span><span className="alt-up">▲</span> покупали</span><span><span className="alt-down">▼</span> продавали</span></div>
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${c.name}: цена и сделки инсайдеров за год`}>
-        {[lo, (lo + hi) / 2, hi].map((v) => <g key={v}><line x1={pl} x2={w - pr} y1={y(v)} y2={y(v)} stroke="var(--alt-line)" /><text x={pl - 5} y={y(v) + 3} fontSize={9} textAnchor="end" fill="var(--alt-fg-3)" className="num">{v >= 100 ? v.toFixed(0) : v.toFixed(1)}</text></g>)}
-        {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 6} fontSize={9} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
+        {[lo, (lo + hi) / 2, hi].map((v) => <g key={v}><line x1={pl} x2={w - pr} y1={y(v)} y2={y(v)} stroke="var(--alt-line)" /><text x={pl - 5} y={y(v) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{v >= 100 ? v.toFixed(0) : v.toFixed(1)}</text></g>)}
+        {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
         <path d={px.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--alt-accent)" strokeWidth={1.6} />
         {marks.map((m) => <path key={m.i + m.kind} className="ins-mark" d={tri(m)} fill={m.kind === 'buy' ? 'var(--alt-up)' : 'var(--alt-down)'} fillOpacity={0.85} stroke="var(--alt-panel)" strokeWidth={1} />)}
         {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={8} y2={H - 20} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(px[hover])} r={3.5} fill="var(--alt-accent)" /></>}
       </svg>
       {hover != null && (
-        <div className="ins-tip num pointer-events-none absolute top-8 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[10.5px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
+        <div className="ins-tip num pointer-events-none absolute top-8 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
           <div className="text-[var(--alt-fg-3)]">{ruDate(t[hover])}</div><div>цена {fmtNum(px[hover], 2)} $</div>
           {hm.map((m) => <div key={m.kind} className={KIND[m.kind].cls}>{m.kind === 'buy' ? 'купили' : 'продали'} {usd(m.value)}{m.n > 1 ? ` · сделок: ${m.n}` : ''}</div>)}
         </div>

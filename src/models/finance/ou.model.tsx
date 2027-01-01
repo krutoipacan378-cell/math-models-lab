@@ -44,9 +44,9 @@ function View({ params: p }: ViewProps<P>) {
           { label: 'Среднее σ̂', value: s ? fmt(s.sigma, 4) : '—' },
         ]} /></div>
         <div className="mt-3 grid gap-4 lg:grid-cols-3">
-          <div><div className="mb-1 text-[11px] text-fg-3">Распределение θ̂</div><Histogram bins={s?.hTheta ?? []} height={200} refLines={[{ v: p.theta, label: 'θ' }]} /></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">Распределение μ̂</div><Histogram bins={s?.hMu ?? []} height={200} refLines={[{ v: p.mu, label: 'μ' }]} color="var(--s3)" /></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">Среднее θ̂ vs истинное θ</div><ConvergenceChart history={s?.history ?? []} exact={p.theta} height={176} label="среднее θ̂" /></div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Распределение θ̂</div><Histogram bins={s?.hTheta ?? []} height={200} refLines={[{ v: p.theta, label: 'θ' }]} /></div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Распределение μ̂</div><Histogram bins={s?.hMu ?? []} height={200} refLines={[{ v: p.mu, label: 'μ' }]} color="var(--s3)" /></div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Среднее θ̂ vs истинное θ</div><ConvergenceChart history={s?.history ?? []} exact={p.theta} height={176} label="среднее θ̂" /></div>
         </div>
       </Panel>
     </>

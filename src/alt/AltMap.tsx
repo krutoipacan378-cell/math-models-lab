@@ -131,7 +131,7 @@ export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 42
       {/* размеры инлайном: MapLibre вешает на контейнер класс с position: relative, который перебил бы absolute */}
       <div ref={el} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
       {overlay}
-      {err && <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-[12px] text-[var(--alt-fg-2)]">Карта недоступна: {err}</div>}
+      {err && <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-[13px] text-[var(--alt-fg-2)]">Карта недоступна: {err}</div>}
       <div className="alt-seg absolute top-2 right-2 z-[2]" role="group" aria-label="Подложка карты">
         {(Object.keys(BASEMAPS) as Basemap[]).map((k) => <button key={k} type="button" aria-pressed={base === k} onClick={() => setBase(k)}>{BASEMAPS[k].label}</button>)}
       </div>

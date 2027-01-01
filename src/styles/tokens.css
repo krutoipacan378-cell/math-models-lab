@@ -1,0 +1,143 @@
+/* ERGODIC: токены и мелкие классы. Правила и обоснования: docs/DESIGN.md.
+   Главное правило: синее предсказано, белое случилось. В светлой теме «белое» становится чернилами. */
+
+/* ───────── Светлая тема ───────── */
+:root {
+  color-scheme: light;
+  /* фоны и линии */
+  --bg: #FFFFFF;
+  --surface: #F8FAFC;          /* поверхность графика */
+  --surface-solid: #F8FAFC;
+  --surface-2: #EEF2F7;        /* наведение, выбранная строка */
+  --line: #D3DBE5;             /* волосяная линия: украшение, не граница контрола */
+  --grid: #E8EDF3;
+  --ctl: #778697;              /* граница поля и ползунка, не ниже 3:1 */
+  /* текст */
+  --fg: #0B0F14;
+  --fg-2: #465261;
+  --fg-3: #5B6876;
+  /* модель и активный элемент */
+  --accent: #0A66C2;
+  --accent-fg: #FFFFFF;
+  --accent-soft: rgba(10, 102, 194, 0.10);
+  --model: var(--accent);      /* предсказано */
+  --market: #0B0F14;           /* случилось */
+  /* рост и падение: всегда вместе со знаком или стрелкой */
+  --good: #0B0F14;
+  --bad: #173C70;
+  --warn: #855A0E;             /* только ошибки и предупреждения */
+  --glow: transparent;         /* имя сохранено для старого кода */
+  /* плотность вероятности: вероятнее = темнее */
+  --d0: #E6EEF6; --d1: #C6D6E5; --d2: #9DB7CF; --d3: #6C90B3; --d4: #0A66C2; --d5: #06213D;
+  /* серии реальных данных: светлота + температура + штрих */
+  --s1: #0B0F14; --s2: #445D79; --s3: #958772; --s4: #3F3321;
+  --s5: #776A56; --s6: #2A415C; --s7: #718CAA; --s8: #5A4E3B;
+  /* поверхности и теплокарты, 9 ступеней: от малого к большому */
+  --r0: #E6EEF6; --r1: #C2D3E3; --r2: #9EB8D0; --r3: #7C9DBC; --r4: #5082B9;
+  --r5: #0A64BE; --r6: #0A4C90; --r7: #093665; --r8: #06213D;
+  /* расходящаяся шкала: v0 = −1, v4 = 0, v8 = +1 */
+  --v0: #173C70; --v1: #3F639E; --v2: #7E9BC8; --v3: #C3D1E8; --v4: #F4F6F8;
+  --v5: #CFCBC5; --v6: #98938B; --v7: #5A554E; --v8: #14110D;
+}
+
+/* ───────── Тёмная тема (основная) ───────── */
+.dark {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #05080D;
+  --surface-solid: #05080D;
+  --surface-2: #0C121A;
+  --line: #17202D;
+  --grid: #0E151E;
+  --ctl: #586879;
+  --fg: #F5F5F7;
+  --fg-2: #A3ADB8;
+  --fg-3: #7A8FA0;
+  --accent: #7ABFFF;
+  --accent-fg: #000000;        /* на светло-синем только чёрный текст */
+  --accent-soft: rgba(122, 191, 255, 0.10);
+  --model: var(--accent);
+  --market: #F5F5F7;
+  --good: #F2F8FF;
+  --bad: #5C7FD0;
+  --warn: #CDA45C;
+  --glow: transparent;
+  /* вероятнее = светлее */
+  --d0: #0E1B2A; --d1: #223448; --d2: #374F69; --d3: #506F8D; --d4: #7ABFFF; --d5: #F2F8FF;
+  --s1: #F5F5F7; --s2: #6E89A7; --s3: #CABCA6; --s4: #6E614E;
+  --s5: #AA9C87; --s6: #526B88; --s7: #D5D8DA; --s8: #8C7E6A;
+  --r0: #0E1B2A; --r1: #213246; --r2: #354C65; --r3: #4A6784; --r4: #5B84AA;
+  --r5: #6BA1D4; --r6: #7CC0FF; --r7: #B8DDFF; --r8: #F2F8FF;
+  --v0: #7396EA; --v1: #5274BE; --v2: #35508A; --v3: #1C2D50; --v4: #0F141B;
+  --v5: #3A3A3B; --v6: #6E6C69; --v7: #ABA7A0; --v8: #F5F2EC;
+}
+
+/* ───────── Общее для обеих тем ───────── */
+:root {
+  --font-text: "STIX Two Text Variable", "STIX Two Text", "Times New Roman", serif;
+  /* кегли: ниже 13px текста нет */
+  --t-13: 0.8125rem; --t-14: 0.875rem; --t-15: 0.9375rem; --t-17: 1.0625rem;
+  --t-20: 1.25rem; --t-26: 1.625rem; --t-34: 2.125rem;
+  --t-display: clamp(2.125rem, 1.45rem + 2.8vw, 4rem);   /* 34 → 64px */
+  --t-hero: clamp(4rem, 2.6rem + 5.8vw, 7rem);           /* 64 → 112px */
+  /* отступы */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --sp-6: 40px; --sp-7: 64px; --sp-8: 96px; --sp-9: 144px;
+  /* скругления */
+  --r-0: 0; --r-ctl: 2px;
+  /* штрихи серий: stroke-dasharray и setLineDash, слот закреплён */
+  --dash-1: none; --dash-2: none; --dash-3: none; --dash-4: 8 4;
+  --dash-5: 2 3; --dash-6: 10 3 2 3; --dash-7: 5 3; --dash-8: 14 4;
+  /* движение: только когда меняются данные */
+  --dur-1: 200ms; --dur-2: 450ms; --dur-3: 900ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* геометрия каркаса */
+  --head-h: 52px;
+  --row-h: 44px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --bot-h: calc(var(--row-h) * 2 + 1px + var(--safe-b)); /* два ряда: 4 + 3 */
+  --gutter: 20px;
+  --w-read: 680px; --w-page: 1120px; --w-dense: 1480px;
+}
+@media (min-width: 560px) { :root { --bot-h: calc(var(--row-h) + 1px + var(--safe-b)); } }
+@media (min-width: 768px) { :root { --head-h: 64px; --bot-h: 0px; --gutter: 40px; } }
+@media (prefers-reduced-motion: reduce) { :root { --dur-1: 0ms; --dur-2: 0ms; --dur-3: 0ms; } }
+
+/* ───────── Типографика ───────── */
+/* имя раздела */
+.caps { font-size: var(--t-13); line-height: 1.4; font-weight: 400; letter-spacing: 0.18em; text-transform: uppercase; color: var(--fg-2); }
+/* заголовок в две строки: <h1 class="display-1">Прямая <em>курсивная</em></h1> */
+.display-1 { font-size: var(--t-display); line-height: 1.08; font-weight: 400; letter-spacing: -0.012em; color: var(--fg); text-wrap: balance; }
+.display-1 em { display: block; font-style: italic; color: var(--fg-2); }
+/* главное число: одно на экран; .is-model, если число посчитала модель */
+.hero-num { font-size: var(--t-hero); line-height: 1; font-weight: 400; letter-spacing: -0.025em; font-variant-numeric: lining-nums tabular-nums; color: var(--market); white-space: nowrap; }
+.hero-num.is-model { color: var(--model); }
+.hero-num small { font-size: 0.42em; letter-spacing: 0; color: var(--fg-2); }
+/* волосяная линия */
+.hair { height: 0; margin: 0; border: 0; border-top: 1px solid var(--line); }
+
+/* ───────── Оглавление моделей ─────────
+   <ol class="toc"><li><a><span>Название</span><span>12</span></a></li></ol> */
+.toc { padding: 0; list-style: none; }
+.toc a { display: flex; align-items: last baseline; min-height: 44px; padding: 10px 0; box-sizing: border-box; font-size: var(--t-17); line-height: 1.4; color: var(--fg); text-decoration: none; }
+.toc a::before { content: ""; order: 1; flex: 1 1 24px; min-width: 24px; margin: 0 10px; border-bottom: 1px dotted var(--ctl); }
+.toc a > :first-child { order: 0; min-width: 0; }
+.toc a > :last-child { order: 2; flex: none; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.toc a:hover > :first-child, .toc a[aria-current] > :first-child { font-style: italic; }
+.toc a[aria-current] > * { color: var(--accent); }
+
+/* ───────── Навигация: текст, у активного пункта короткая черта сверху ───────── */
+.topnav { display: none; }
+.topnav a, .botnav a { position: relative; display: flex; align-items: center; justify-content: center; font-size: var(--t-15); line-height: 1; white-space: nowrap; color: var(--fg-2); text-decoration: none; transition: color var(--dur-1) var(--ease); }
+.topnav a:hover, .botnav a:hover, .topnav a[aria-current], .botnav a[aria-current] { color: var(--fg); }
+.topnav a[aria-current]::before, .botnav a[aria-current]::before { content: ""; position: absolute; left: 50%; width: 20px; height: 1px; margin-left: -10px; background: var(--accent); }
+.topnav a[aria-current]::before { top: 14px; }
+.botnav a[aria-current]::before { top: 7px; }
+.botnav { position: fixed; inset: auto 0 0 0; z-index: 30; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: var(--row-h); padding: 0 8px var(--safe-b); background: var(--bg); border-top: 1px solid var(--line); }
+.botnav a { grid-column: span 4; }
+.botnav a:nth-child(-n + 4) { grid-column: span 3; }
+@media (min-width: 560px) { .botnav { grid-template-columns: repeat(7, minmax(0, 1fr)); } .botnav a, .botnav a:nth-child(-n + 4) { grid-column: auto; } }
+@media (min-width: 768px) { .botnav { display: none; } .topnav { display: flex; gap: clamp(16px, 2.4vw, 32px); } .topnav a { height: var(--head-h); } }
+
+/* кольцо фокуса; остальным контролам дать то же правило в index.css */
+.topnav a:focus-visible, .botnav a:focus-visible, .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-ctl); }

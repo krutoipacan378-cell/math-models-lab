@@ -53,7 +53,7 @@ function build(f: File): Row[] {
   ]
 }
 
-const CHIP = 'jt-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[11px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'jt-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
 
 export default function Jets() {
   const st = useAltData<File, Row[]>(URL_, 30 * 60000, build, { validate: (j) => ((j as File)?.us?.v?.length && (j as File)?.eu?.all?.length ? null : 'нет данных о рейсах'), init: { cache: 'no-cache' } })
@@ -100,11 +100,11 @@ export default function Jets() {
 function Panel({ r }: { r: Row }) {
   const view = useMemo(() => yearView(r.v, r.dates), [r])
   return (
-    <Box title={r.name} right={<span className="hidden text-[11px] text-[var(--alt-fg-3)] sm:inline">{r.note}</span>}>
+    <Box title={r.name} right={<span className="hidden text-[13px] text-[var(--alt-fg-3)] sm:inline">{r.note}</span>}>
       <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
         {([['В день', `${fmtV(r.m28, r.pax)}${r.pax ? ' млн' : ''}`, `28 дней по ${ruDate(r.dates[r.dates.length - 1])}`], ['28 дней', fmtPct(r.m1, 1), 'к прошлому году'], ['12 месяцев', fmtPct(r.y1, 1), 'к предыдущим 12']] as const).map(([k, v, sub], i) => (
           <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className="num mt-1 text-[16px] leading-tight text-[var(--alt-fg)] sm:text-[20px]">{v}</div><div className="num mt-1 text-[10px] text-[var(--alt-fg-3)]">{sub}</div>
+            <div className="alt-cap">{k}</div><div className="num mt-1 text-[16px] leading-tight text-[var(--alt-fg)] sm:text-[20px]">{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
           </div>
         ))}
       </div>
@@ -112,11 +112,11 @@ function Panel({ r }: { r: Row }) {
       <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
         <div className="alt-cap mb-1.5">Самые загруженные дни за год</div>
         {r.peaks.map((p) => (
-          <div key={p.date} className="jt-peak num flex items-baseline justify-between gap-3 py-[3px] text-[11.5px]">
+          <div key={p.date} className="jt-peak num flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
             <span className="text-[var(--alt-fg-2)]">{ruDate(p.date)}</span><span className="text-[var(--alt-fg)]">{fmtV(p.v, r.pax)} {unit(r)}</span><span className="w-[120px] text-right text-[var(--alt-fg-3)]">{fmtPct(p.x, 0)} к обычному</span>
           </div>
         ))}
-        <div className="mt-2 text-[11px] leading-relaxed text-[var(--alt-fg-3)]">«К обычному» — против медианы 28 дней до этого дня. Рейсы — вылеты и прилёты вместе. На полёты влияют сезон, праздники, погода и забастовки. В аэропортах бизнес-авиации бывают и другие частные и служебные рейсы. Не является инвестиционной рекомендацией.</div>
+        <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">«К обычному» — против медианы 28 дней до этого дня. Рейсы — вылеты и прилёты вместе. На полёты влияют сезон, праздники, погода и забастовки. В аэропортах бизнес-авиации бывают и другие частные и служебные рейсы. Не является инвестиционной рекомендацией.</div>
       </div>
     </Box>
   )

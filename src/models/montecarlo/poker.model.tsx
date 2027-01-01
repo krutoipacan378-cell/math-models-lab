@@ -1,3 +1,4 @@
+import { FONT } from '../../lib/font'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
@@ -10,11 +11,11 @@ type P = { hand: string; board: string; opponents: number; iterations: number; s
 
 function Card({ c, size = 'md', onClick, dim, sel }: { c: number | null; size?: 'sm' | 'md'; onClick?: () => void; dim?: boolean; sel?: 'hand' | 'board' }) {
   const red = c !== null && (Math.floor(c / 13) === 1 || Math.floor(c / 13) === 2)
-  const cls = size === 'sm' ? 'h-9 w-7 text-[11px]' : 'h-16 w-12 text-base'
-  if (c === null) return <div className={cls + ' rounded-md border border-dashed border-line'} />
+  const cls = size === 'sm' ? 'h-9 w-7 text-[13px]' : 'h-16 w-12 text-base'
+  if (c === null) return <div className={cls + '  border border-dashed border-line'} />
   return (
     <button type="button" onClick={onClick} disabled={!onClick}
-      className={`${cls} num flex flex-col items-center justify-center rounded-md border leading-none transition-all ${onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''} ${dim ? 'opacity-25' : ''}`}
+      className={`${cls} num flex flex-col items-center justify-center  border leading-none transition-all ${onClick ? 'cursor-pointer hover:-translate-y-0.5' : ''} ${dim ? 'opacity-25' : ''}`}
       style={{ color: red ? 'var(--bad)' : 'var(--fg)', borderColor: sel === 'hand' ? 'var(--s1)' : sel === 'board' ? 'var(--s2)' : 'var(--line)', background: sel ? 'var(--accent-soft)' : 'var(--surface-2)', borderWidth: sel ? 2 : 1 }}>
       <span className="font-semibold">{RANKS[c % 13] === 'T' ? '10' : RANKS[c % 13]}</span>
       <span>{SUIT_SYM[Math.floor(c / 13)]}</span>
@@ -40,9 +41,9 @@ function View({ params: p, setParams }: ViewProps<P>) {
     <>
       <Panel title="Выбор карт" actions={<Button onClick={() => setParams({ hand: '', board: '' })}>Очистить</Button>}>
         <div className="mb-3 flex flex-wrap items-end gap-6">
-          <div><div className="mb-1 text-[11px] text-fg-3">Ваша рука</div><div className="flex gap-1.5">{[0, 1].map((i) => <Card key={i} c={hand[i] ?? null} onClick={hand[i] !== undefined ? () => toggle(hand[i]) : undefined} />)}</div></div>
-          <div><div className="mb-1 text-[11px] text-fg-3">Борд ({stage})</div><div className="flex gap-1.5">{[0, 1, 2, 3, 4].map((i) => <Card key={i} c={board[i] ?? null} onClick={board[i] !== undefined ? () => toggle(board[i]) : undefined} />)}</div></div>
-          <div className="text-[11px] text-fg-3">против <span className="num text-fg">{p.opponents}</span> случ. {p.opponents === 1 ? 'руки' : 'рук'}</div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Ваша рука</div><div className="flex gap-1.5">{[0, 1].map((i) => <Card key={i} c={hand[i] ?? null} onClick={hand[i] !== undefined ? () => toggle(hand[i]) : undefined} />)}</div></div>
+          <div><div className="mb-1 text-[13px] text-fg-3">Борд ({stage})</div><div className="flex gap-1.5">{[0, 1, 2, 3, 4].map((i) => <Card key={i} c={board[i] ?? null} onClick={board[i] !== undefined ? () => toggle(board[i]) : undefined} />)}</div></div>
+          <div className="text-[13px] text-fg-3">против <span className="num text-fg">{p.opponents}</span> случ. {p.opponents === 1 ? 'руки' : 'рук'}</div>
         </div>
         <div className="space-y-1 overflow-x-auto">
           {[0, 1, 2, 3].map((suit) => (
@@ -51,7 +52,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
             </div>
           ))}
         </div>
-        <div className="mt-2 text-[11px] text-fg-3">Клик: первые 2 карты — в руку, следующие (до 5) — на борд. Повторный клик убирает карту.</div>
+        <div className="mt-2 text-[13px] text-fg-3">Клик: первые 2 карты — в руку, следующие (до 5) — на борд. Повторный клик убирает карту.</div>
       </Panel>
       {!ready ? <Note>Выберите две карты в руку.</Note> : <>
         <Panel><RunControls sim={sim} extra={<CsvButton rows={() => (s?.history ?? []).map((h: any) => ({ n: h.n, equity: h.est, ci_low: h.lo, ci_high: h.hi }))} />} /></Panel>
@@ -69,17 +70,17 @@ function View({ params: p, setParams }: ViewProps<P>) {
               {CATEGORY_NAMES.map((name, i) => {
                 const a = s ? s.cats[i] / catTotal : 0, b = s ? s.oppCats[i] / catTotal : 0
                 return (
-                  <div key={i} className="grid grid-cols-[110px_1fr_56px] items-center gap-2 text-[12px]">
+                  <div key={i} className="grid grid-cols-[110px_1fr_56px] items-center gap-2 text-[13px]">
                     <span className="text-fg-2">{name}</span>
                     <div className="space-y-0.5">
-                      <div className="h-2 rounded-r-sm" style={{ width: a * 100 + '%', background: 'var(--s1)' }} />
-                      <div className="h-2 rounded-r-sm" style={{ width: b * 100 + '%', background: 'var(--s2)' }} />
+                      <div className="h-2 " style={{ width: a * 100 + '%', background: 'var(--s1)' }} />
+                      <div className="h-2 " style={{ width: b * 100 + '%', background: 'var(--s2)' }} />
                     </div>
                     <span className="num text-right text-fg">{pct(a, 1)}</span>
                   </div>
                 )
               })}
-              <div className="flex gap-4 pt-1 text-[11px] text-fg-2"><span style={{ color: 'var(--s1)' }}>■ вы</span><span style={{ color: 'var(--s2)' }}>■ соперник №1</span></div>
+              <div className="flex gap-4 pt-1 text-[13px] text-fg-2"><span style={{ color: 'var(--s1)' }}>■ вы</span><span style={{ color: 'var(--s2)' }}>■ соперник №1</span></div>
             </div>
           </Panel>
         </div>
@@ -123,7 +124,7 @@ export const model = defineModel<P>({
     cards.forEach(([r, s], i) => {
       const x = w / 2 - 44 + i * 48, y = h / 2 - 30
       ctx.strokeStyle = i ? color : fg; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, 40, 58)
-      ctx.fillStyle = i ? color : fg; ctx.font = '16px monospace'; ctx.textAlign = 'center'; ctx.fillText(r, x + 20, y + 25); ctx.fillText(s, x + 20, y + 46)
+      ctx.fillStyle = i ? color : fg; ctx.font = '16px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(r, x + 20, y + 25); ctx.fillText(s, x + 20, y + 46)
     })
   },
 })
