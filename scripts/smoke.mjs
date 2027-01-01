@@ -11,9 +11,9 @@ const errors = []
 page.on('console', (m) => { if (m.type() === 'error' && !/gdelt|algolia|Failed to load resource|CORS/i.test(m.text())) errors.push(m.text()) }) // сетевые ошибки новостных API не считаем
 page.on('pageerror', (e) => errors.push(String(e)))
 
-await page.goto(BASE, { waitUntil: 'networkidle2' })
+await page.goto(BASE + '#/models', { waitUntil: 'networkidle2' })
 let ids = process.argv.slice(2).filter((a) => !a.startsWith('--'))
-if (!ids.length) ids = await page.$$eval('aside a[href^="#/m/"]', (as) => as.map((a) => a.getAttribute('href').slice(4)))
+if (!ids.length) ids = await page.$$eval('.toc a[href^="#/m/"]', (as) => as.map((a) => a.getAttribute('href').slice(4)))
 const shots = process.argv.includes('--shots')
 
 for (const id of ids) {
@@ -29,7 +29,7 @@ for (const id of ids) {
     await page.waitForFunction(() => [...document.querySelectorAll('main button')].some((b) => b.textContent.includes('Заново')), { timeout: 90000 }).catch(() => errors.push('TIMEOUT'))
   } else await new Promise((r) => setTimeout(r, 1200))
   const stats = await page.evaluate(() => [...document.querySelectorAll('main .num')].slice(0, 0).length ? '' :
-    [...document.querySelectorAll('main .grid.gap-px > div')].map((d) => d.innerText.replace(/\s*\n\s*/g, ' ')).join(' | '))
+    [...document.querySelectorAll('main [data-stat], main .grid.gap-px > div')].map((d) => d.innerText.replace(/\s*\n\s*/g, ' ')).join(' | '))
   console.log(`\n■ ${id}${started ? ' (sim)' : ''}\n  ${stats || '(нет StatsCard)'}`)
   if (errors.length) console.log('  ERRORS:', errors.slice(0, 5).join('\n    '))
   if (shots) await page.screenshot({ path: `${process.env.SHOTDIR ?? '.'}/${id}.png`, fullPage: false })

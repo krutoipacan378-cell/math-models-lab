@@ -1,5 +1,5 @@
 """
-Загрузка реальных рыночных данных для Math Models Lab (без ключей API).
+Загрузка реальных рыночных данных для ERGODIC (без ключей API).
 
 Источник: Yahoo Finance через библиотеку yfinance (+ alternative.me Fear & Greed, CoinGecko для крипты).
 Список активов — src/lib/assets.config.json (одна строка = один актив).

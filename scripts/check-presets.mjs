@@ -20,7 +20,7 @@ for (const id of process.argv.slice(2).filter((a) => !a.startsWith('--'))) {
     const started = await page.evaluate(() => { const b = [...document.querySelectorAll('main button')].find((b) => b.textContent.includes('Запуск') || b.textContent.includes('Заново')); if (b) { b.click(); return true } return false })
     if (started) await page.waitForFunction(() => [...document.querySelectorAll('main button')].some((b) => b.textContent.includes('Заново')) && !document.body.innerText.includes('Пауза'), { timeout: 90000 }).catch(() => errors.push('TIMEOUT'))
     else await sleep(1500)
-    const stats = await page.evaluate(() => [...document.querySelectorAll('main .grid.gap-px > div')].map((d) => d.innerText.replace(/\s*\n\s*/g, ' ')).join(' | '))
+    const stats = await page.evaluate(() => [...document.querySelectorAll('main [data-stat], main .grid.gap-px > div')].map((d) => d.innerText.replace(/\s*\n\s*/g, ' ')).join(' | '))
     console.log(`■ ${id} / ${name}\n  ${stats}`)
     if (process.argv.includes('--shots')) await page.screenshot({ path: `${process.env.SHOTDIR ?? '.'}/${id}-${names.indexOf(name)}.png` })
     if (errors.length) console.log('  ERRORS:', errors.slice(0, 3).join('\n    '))

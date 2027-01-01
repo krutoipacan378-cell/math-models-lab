@@ -1,8 +1,22 @@
-# Math Models Lab
+# ERGODIC
+
+*Вероятности вместо мнений.*
 
 **Сайт:** https://krutoipacan378-cell.github.io/math-models-lab/ · обновить публикацию: `npm run deploy`
 
-Песочница математических моделей в браузере: 36 интерактивных моделей в 8 категориях — **Терминал риск-аналитики** (3D-поверхность волатильности, риск портфеля в стиле Aladdin, анализ актива), Монте-Карло, финансы, динамические системы, цепи Маркова и очереди, статистика, теория игр, оптимизация. Вверху бежит лента реальных новостей: при открытии сайт около минуты сам собирает свежие заголовки по активам (GDELT, Hacker News). «Анализ актива» охватывает 24 актива: акции (NVIDIA, Apple, Microsoft, Tesla, Palantir, Meta…), крипту (BTC, ETH, SOL, TON), золото и серебро. Сервер не нужен: всё считается в браузере, тяжёлые симуляции идут в Web Worker, настройки сохраняются в `localStorage`.
+Квант-проект в браузере. Отвечает не «вверх или вниз», а «с какой вероятностью и насколько этой вероятности можно верить». Сервера нет: всё считается в браузере, тяжёлые расчёты идут в Web Worker, настройки хранятся в `localStorage`.
+
+| Раздел | Что там |
+|---|---|
+| Сегодня `#/` | живая цена BTC, сутки истории, новости рынка |
+| Прогноз `#/forecast` | строится (этап 5) |
+| Проверка `#/check` | строится (этап 6) |
+| Анализ `#/analyze` | актив, живая цена, новости, правило с проверкой на истории |
+| Терминал `#/terminal` | риск портфеля, мини-Aladdin, бэктест, сравнение, анализ актива, поверхность волатильности |
+| Alt Data `#/alt` | суда, рейсы, электроэнергия, инсайдеры, события |
+| Модели `#/models` | вероятность, процессы, опционы, статистика, теория игр, оптимизация |
+
+Адрес сайта, имя репозитория и ключи `mml:*` в `localStorage` остались от прежнего названия: от них зависят ссылки и сохранённые настройки. Решения записаны в `DECISIONS.md`, правила дизайна в `docs/DESIGN.md`, список функций для проверки в `docs/CHECKLIST.md`.
 
 Стек: Vite + React + TypeScript, Tailwind CSS, Recharts и `<canvas>`, KaTeX для формул, mathjs для пользовательских функций.
 
@@ -28,6 +42,7 @@ npm run dev
 | `npm run preview` | Локальный просмотр собранной версии |
 | `npm run typecheck` | Только проверка типов TypeScript |
 | `node scripts/smoke.mjs` | Смоук-тест: открывает каждую модель в Chrome без окна, жмёт «Запуск», печатает итоговые числа и ошибки консоли (нужен запущенный `npm run dev`) |
+| `node scripts/screens.mjs` | Снимает все экраны на 390 и 1440 px в двух темах; ищет ошибки, вылезание за край, мелкий текст и слабый контраст |
 | `node scripts/check-presets.mjs <id>` | То же для всех пресетов одной модели, например `node scripts/check-presets.mjs pi` |
 
 Скрипты проверки используют установленный Google Chrome. Путь меняется переменной окружения `CHROME`.
@@ -39,9 +54,11 @@ src/
   models/            модели: по папке на категорию
     types.ts         единый интерфейс модели (ModelDef)
     categories.ts    список категорий и их цвета
-    registry.ts      автоматически собирает все *.model.tsx
+    registry.ts      автоматически собирает все *.model.tsx; HIDDEN — скрытые модели, REMOVED — удалённые
     terminal/  montecarlo/  finance/  dynamics/  markov/  stats/  games/  optimization/
   worker/worker.ts   Web Worker: автоматически подхватывает все *.compute.ts
+  pages/             Сегодня, Модели, Терминал
+  styles/tokens.css  цвета, шрифт, размеры
   components/        общие компоненты: ParamPanel, RunControls, PlaybackBar,
                      StatsCard, ConvergenceChart, LineChartBox, Histogram,
                      PhasePortrait, CanvasPlot, StateGraph, FormulaBlock…
@@ -163,7 +180,7 @@ export const model = defineModel<P>({
 | `presets` | 2–3 готовых набора параметров |
 | `explanation` | блок «Объяснение»: `what`, `formulas`, `watch`, `applications`. В тексте работают `$формула$` и `**жирный**` |
 | `View` | React-компонент с графиками; получает `params`, `setParam`, `setParams` |
-| `preview` | необязательно: мини-картинка для карточки на главной (рисование на canvas) |
+| `preview` | необязательно: мини-картинка модели (сейчас не показывается) |
 
 ### Полезные строительные блоки
 
@@ -287,50 +304,6 @@ python scripts/fetch_data.py
 | Nvidia delays quarterly earnings report | 🔴, сила 7+ |
 | Crypto exchange hacked, $230M stolen | 🔴, сила 7+ |
 | Why I think Bitcoin could double (medium.com) | сила 1–3 |
-
-## 3D-галерея: как добавить модель
-
-Категория `gallery` лежит в папке `src/models/gallery/`. Общие помощники — в `common.tsx`:
-
-- `GalleryLayout` — раскладка «сцена + формула + показатели + шкала цветов»;
-- `QUALITY`, `CMAP`, `WIRE` — стандартные параметры (качество, цветовая карта, сетка);
-- `num(...)` — числовой параметр сразу со справкой «Подробнее»;
-- `parametric(f, nu, nv, uRange, vRange, scalar, cmap)` — параметрическая поверхность с раскраской;
-- `surface`, `glowLine`, `fit`, `colorize`, `cm01`, `q3(quality, low, med, high)`.
-
-Сцена — `src/components/Scene3D.tsx`. Перетаскивание вращает, колесо масштабирует, сцена сама вращается, пока её не тронули. Функция `build(root, ctx)` наполняет группу `root` объектами three.js. Если она вернёт `tick(t, dt)`, это будет анимация на каждый кадр.
-
-Минимальная модель — файл `src/models/gallery/torus.model.tsx`:
-
-```tsx
-import { defineModel, type ViewProps } from '../types'
-import { Scene3D } from '../../components/Scene3D'
-import { CMAP, GalleryLayout, QUALITY, WIRE, cmOf, fit, num, parametric, q3, surface } from './common'
-
-type P = { R: number; quality: string; cmap: string; wire: boolean }
-function View({ params: p }: ViewProps<P>) {
-  const cm = cmOf(p.cmap), n = q3(p.quality, 40, 80, 160)
-  return (
-    <GalleryLayout
-      scene={<Scene3D deps={[p.R, p.quality, p.cmap, p.wire]} build={(root) => {
-        const g = parametric((u, v) => [(p.R + Math.cos(v)) * Math.cos(u), Math.sin(v), (p.R + Math.cos(v)) * Math.sin(u)],
-          n, n / 2, [0, 2 * Math.PI], [0, 2 * Math.PI], (u) => u, cm, [0, 2 * Math.PI])
-        const s = surface(g, p.wire); root.add(s); fit(s, 2)
-      }} />}
-      tex={'\\vec r = ((R + \\cos v)\\cos u,\\ \\sin v,\\ (R + \\cos v)\\sin u)'}
-      bar={{ name: cm, label: 'u', range: [0, 2 * Math.PI] }}
-    />
-  )
-}
-export const model = defineModel<P>({
-  id: 'torus', name: 'Тор', category: 'gallery', type: 'analytic', order: 50, View,
-  summary: 'Бублик.',
-  paramsSchema: [num('R', 'Радиус R', 1.2, 4, 0.1, 2, 'Что это', 'Если больше', 'Если меньше', 'Диапазон', 'Пример', '\\hl{R}'), QUALITY, CMAP, WIRE],
-  explanation: { what: '…', formulas: [], watch: '…', applications: '…' },
-})
-```
-
-Тяжёлые расчёты (сетки, marching cubes, выборки) выносите в задачу воркера в `gallery.compute.ts`, по образцу `'gallery.zeta'`, и вызывайте через `useTask('gallery.имя', args)`. Новая модель сама появится в меню. Выделение параметра в формуле: `\\hl{...}`.
 
 ## Alt Data: ключи API
 
