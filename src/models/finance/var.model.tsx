@@ -110,7 +110,7 @@ export const model = defineModel<P>({
     what: 'VaR (Value-at-Risk) — убыток, который не будет превышен с вероятностью $\\alpha$ за горизонт $h$. CVaR (Expected Shortfall) — средний убыток в худших $1-\\alpha$ случаях; он учитывает форму хвоста и является когерентной мерой риска.\n\nЧтобы смоделировать коррелированные доходности, берём независимые $Z\\sim\\mathcal N(0,I)$ и умножаем на $L$ из разложения Холецкого $R = LL^\\top$: тогда $\\operatorname{Cov}(LZ) = R$.',
     formulas: [
       { tex: '\\mathrm{VaR}_\\alpha = \\inf\\{\\ell : P(L > \\ell) \\le 1-\\alpha\\},\\qquad \\mathrm{CVaR}_\\alpha = \\mathbb E[L \\mid L \\ge \\mathrm{VaR}_\\alpha]' },
-      { tex: 'X = LZ,\; R = LL^\\top \\Rightarrow \\operatorname{Cov}(X) = L\\,I\\,L^\\top = R' },
+      { tex: 'X = LZ,\\; R = LL^\\top \\Rightarrow \\operatorname{Cov}(X) = L\\,I\\,L^\\top = R' },
       { tex: '\\mathrm{VaR}^{\\mathcal N} = V(-\\mu_p + z_\\alpha\\sigma_p),\\quad \\mathrm{CVaR}^{\\mathcal N} = V\\!\\left(-\\mu_p + \\sigma_p\\frac{\\varphi(z_\\alpha)}{1-\\alpha}\\right)' },
       { tex: '\\sigma_p^2 = w^\\top \\Sigma w,\\qquad \\Sigma_{ij} = \\rho_{ij}\\sigma_i\\sigma_j h' },
     ],

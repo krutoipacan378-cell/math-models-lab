@@ -28,7 +28,7 @@ export function realityCheck(s: Series, pub: number) {
 }
 const fmtMove = (v: number) => (Number.isFinite(v) ? (v >= 0 ? '+' : '') + (v * 100).toFixed(1) + '%' : 'ждём данных')
 
-const DOT = { 1: '🟢', 0: '⚪', [-1]: '🔴' } as Record<number, string>
+const DOT = { 1: '↑', 0: '·', [-1]: '↓' } as Record<number, string>
 const TONE = { 1: 'позитив', 0: 'нейтрально', [-1]: 'негатив' } as Record<number, string>
 const BAR = { 1: 'var(--good)', 0: 'var(--fg-3)', [-1]: 'var(--bad)' } as Record<number, string>
 const mb = (b: number) => (b / 1e6).toFixed(0)
@@ -59,32 +59,32 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
     <Panel title={`Разбор новостей · ${name}`} actions={<Segmented value={lang} onChange={setLang} options={[{ value: 'en', label: 'Оригинал' }, { value: 'ru', label: 'Перевод' }]} />}>
       {/* состояние моделей */}
       {!ai.enabled ? (
-        <div className="mb-3 flex flex-wrap items-center gap-3  border border-line bg-surface-2 p-3 text-[13px] text-fg-2">
+        <div className="mb-3 flex flex-wrap items-center gap-3 border-l border-line pl-3 py-1 text-[13px] text-fg-2">
           <span>Перевод и оценка делаются нейросетями прямо в браузере. Нужно один раз скачать модели (~230 МБ).</span>
           <Button onClick={enableNewsAI}>Скачать и включить</Button>
         </div>
       ) : ai.stage === 'error' ? (
-        <div className="mb-3  border border-line bg-surface-2 p-3 text-[13px] text-bad">Модели не загрузились: {ai.error}</div>
+        <div className="mb-3 border-l border-line pl-3 py-1 text-[13px] text-bad">Модели не загрузились: {ai.error}</div>
       ) : ai.stage !== 'ready' && pending > 0 ? (
-        <div className="mb-3  border border-line bg-surface-2 p-3 text-[13px] text-fg-2">
+        <div className="mb-3 border-l border-line pl-3 py-1 text-[13px] text-fg-2">
           <div className="mb-1.5 flex justify-between"><span>Загрузка моделей {ai.model ? `· ${ai.model}` : ''} (FinBERT + opus-mt-en-ru, один раз, потом из кэша)</span><span className="num">{ai.total ? `${mb(ai.loaded)} / ${mb(ai.total)} МБ · ${pct}%` : 'подготовка…'}</span></div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} /></div>
+          <div className="h-1.5 overflow-hidden bg-line"><div className="h-full bg-accent transition-[width]" style={{ width: `${pct}%` }} /></div>
         </div>
       ) : null}
 
       {/* сводка */}
       {done.length > 0 && (
-        <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-3  border border-line bg-surface-2 p-3">
+        <div className="mb-3 grid grid-cols-[1fr_auto] items-center gap-3 border-l border-line pl-3 py-1">
           <div>
-            <div className="text-[13px] uppercase tracking-[0.08em] text-fg-3">Взвешенный новостной фон</div>
+            <div className="text-[13px] text-fg-3 italic">Взвешенный новостной фон</div>
             <div className="mt-1 text-[15px] font-semibold" style={{ color: bg.value > 0.2 ? 'var(--good)' : bg.value < -0.2 ? 'var(--bad)' : 'var(--fg)' }}>
-              {bg.value > 0.2 ? '🟢 Позитивный' : bg.value < -0.2 ? '🔴 Негативный' : '⚪ Нейтральный'} <span className="num text-[13px] text-fg-3">{bg.value >= 0 ? '+' : ''}{bg.value.toFixed(2)}</span>
+              {bg.value > 0.2 ? '↑ Позитивный' : bg.value < -0.2 ? '↓ Негативный' : '· Нейтральный'} <span className="num text-[13px] text-fg-3">{bg.value >= 0 ? '+' : ''}{bg.value.toFixed(2)}</span>
             </div>
-            <div className="relative mt-2 h-1.5 rounded-full" style={{ background: 'linear-gradient(90deg, var(--bad), var(--line) 50%, var(--good))' }}>
-              <div className="absolute -top-1 h-3.5 w-1  bg-fg" style={{ left: `calc(${((bg.value + 1) / 2) * 100}% - 2px)` }} />
+            <div className="relative mt-2 h-1.5" style={{ background: 'linear-gradient(90deg, var(--bad), var(--line) 50%, var(--good))' }}>
+              <div className="absolute -top-1 h-3.5 w-1 bg-fg" style={{ left: `calc(${((bg.value + 1) / 2) * 100}% - 2px)` }} />
             </div>
           </div>
-          <div className="num text-right text-[13px] leading-relaxed text-fg-2">🟢 {bg.pos}<br />⚪ {bg.neu}<br />🔴 {bg.neg}</div>
+          <div className="num text-right text-[13px] leading-relaxed text-fg-2">↑ {bg.pos}<br />· {bg.neu}<br />↓ {bg.neg}</div>
         </div>
       )}
 
@@ -116,7 +116,7 @@ export function NewsImpact({ asset, name, kw, series }: { asset: string; name: s
                         <button className="ml-auto text-[13px] text-accent hover:underline" onClick={() => setOpen(open === n.id ? null : n.id)}>{open === n.id ? 'скрыть' : 'почему?'}</button>
                       </div>
                       <div className="mt-1 text-[13px] text-fg-3">{s.quote ? <>Цитата: <span className="italic text-fg-2">«{s.quote}»</span></> : <>Оценка модели</>}</div>
-                      {open === n.id && <div className="mt-1  bg-surface-2 p-2 text-[13px] leading-snug text-fg-3">{s.why}</div>}
+                      {open === n.id && <div className="mt-1 bg-surface-2 p-2 text-[13px] leading-snug text-fg-3">{s.why}</div>}
                     </>
                   )}
                 </div>

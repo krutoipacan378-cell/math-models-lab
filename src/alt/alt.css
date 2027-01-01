@@ -6,61 +6,64 @@
   font-size: 14px;
 }
 .alt-root .mono, .alt-root .num { font-variant-numeric: tabular-nums; }
-.alt-cap { font-size: 13px; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; color: var(--alt-fg-3); }
+.alt-cap { font-size: 13px; font-style: italic; color: var(--alt-fg-3); }
 .alt-up { color: var(--alt-up); }
 .alt-down { color: var(--alt-down); }
 .alt-flat { color: var(--alt-fg-2); }
 .alt-acc { color: var(--alt-accent); }
 
-/* панели: 1px линия, без теней и скруглений */
-.alt-box { border: 1px solid var(--alt-line); background: var(--alt-panel); }
-.alt-box-h { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 0 10px; border-bottom: 1px solid var(--alt-line); }
-.alt-box-h .alt-cap { color: var(--alt-fg-2); }
-.alt-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border-left: 1px solid var(--alt-line); border-top: 1px solid var(--alt-line); }
-.alt-grid-kpi > * { border-right: 1px solid var(--alt-line); border-bottom: 1px solid var(--alt-line); }
+/* блоки: без рамок, сверху волосяная линия и название; вложенный блок (карта, таблица) без линии */
+.alt-box { border-top: 1px solid var(--alt-line); background: var(--alt-panel); }
+.alt-box .alt-box { border-top: 0; }
+.alt-box-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 40px; padding: 6px 0 2px; }
+.alt-box-h > .alt-cap { font-size: 17px; font-style: normal; line-height: 1.3; color: var(--alt-fg); }
+.alt-grid-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); column-gap: 24px; }
 
 /* подменю */
 .alt-tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1px solid var(--alt-line); scrollbar-width: none; }
 .alt-tabs::-webkit-scrollbar { display: none; }
-.alt-tab { position: relative; flex: none; padding: 9px 12px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--alt-fg-3); white-space: nowrap; }
+.alt-tab { position: relative; flex: none; padding: 11px 0 9px; margin-right: 22px; font-size: 15px; color: var(--alt-fg-2); white-space: nowrap; }
 .alt-tab:hover { color: var(--alt-fg); }
 .alt-tab[aria-current='page'] { color: var(--alt-fg); }
-.alt-tab[aria-current='page']::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--alt-accent); }
-.alt-tab .soon { margin-left: 5px; font-size: 13px; color: var(--alt-fg-3); letter-spacing: 0.05em; }
+.alt-tab[aria-current='page']::after { content: ''; position: absolute; left: calc(50% - 10px); width: 20px; top: 0; height: 1px; background: var(--alt-accent); }
+.alt-tab .soon { margin-left: 5px; font-size: 13px; font-style: italic; color: var(--alt-fg-3); }
 
 /* таблица */
-.alt-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.alt-table th { position: sticky; top: 0; background: var(--alt-panel); text-align: left; font-weight: 500; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--alt-fg-3); padding: 6px 8px; border-bottom: 1px solid var(--alt-line-2); white-space: nowrap; cursor: pointer; user-select: none; }
+.alt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.alt-table th { position: sticky; top: 0; background: var(--alt-panel); text-align: left; font-weight: 400; font-size: 13px; color: var(--alt-fg-3); padding: 6px 8px; border-bottom: 1px solid var(--alt-line-2); white-space: nowrap; cursor: pointer; user-select: none; }
 .alt-table th:hover { color: var(--alt-fg); }
 .alt-table th.r, .alt-table td.r { text-align: right; }
 .alt-table td { padding: 5px 8px; border-bottom: 1px solid var(--alt-line); white-space: nowrap; }
 .alt-table tbody tr { cursor: pointer; }
 .alt-table tbody tr:hover { background: var(--alt-panel-2); }
-.alt-table tbody tr[aria-selected='true'] { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--alt-accent); }
+.alt-table tbody tr[aria-selected='true'] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--alt-accent); }
 
-/* кнопки-переключатели */
-.alt-seg { display: inline-flex; border: 1px solid var(--alt-line-2); background: var(--bg); }
-.alt-seg button { padding: 4px 8px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--alt-fg-3); cursor: pointer; }
-.alt-seg button + button { border-left: 1px solid var(--alt-line-2); }
-.alt-seg button[aria-pressed='true'] { color: var(--alt-bg); background: var(--alt-accent); }
-.alt-btn { border: 1px solid var(--alt-line-2); padding: 4px 9px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--alt-fg-2); cursor: pointer; }
-.alt-btn:hover { color: var(--alt-fg); border-color: var(--alt-fg-3); }
+/* переключатель: слова в ряд, активное с чертой сверху */
+.alt-seg { display: inline-flex; flex-wrap: wrap; gap: 0 16px; }
+.alt-seg button { position: relative; padding: 6px 0 4px; font-size: 14px; font-style: italic; color: var(--alt-fg-2); cursor: pointer; }
+.alt-seg button:hover { color: var(--alt-fg); }
+.alt-seg button[aria-pressed='true'] { color: var(--alt-fg); }
+.alt-seg button[aria-pressed='true']::before { content: ''; position: absolute; left: 0; top: 0; width: 16px; max-width: 100%; height: 1px; background: var(--alt-accent); }
+.alt-map > .alt-seg { padding: 0 10px; background: var(--bg); }
+.alt-btn { border: 1px solid var(--alt-line-2); border-radius: var(--r-ctl); padding: 4px 10px; font-size: 14px; color: var(--alt-fg); cursor: pointer; }
+.alt-btn:hover { background: var(--surface-2); }
 
 /* боковая панель */
 .alt-side { position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; width: min(400px, 100vw); background: var(--alt-panel); border-left: 1px solid var(--alt-line-2); display: flex; flex-direction: column; animation: alt-slide 0.16s ease-out; }
 @keyframes alt-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .alt-kv { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; border-top: 1px solid var(--alt-line); }
 .alt-kv > div { padding: 6px 12px; border-bottom: 1px solid var(--alt-line); }
-.alt-kv > .alt-kv-k { color: var(--alt-fg-3); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
+.alt-kv > .alt-kv-k { color: var(--alt-fg-3); font-size: 13px; font-style: italic; }
 
 /* карта */
 .alt-map { position: relative; width: 100%; background: var(--surface); }
-.alt-map .maplibregl-ctrl-attrib { background: var(--bg) !important; color: var(--alt-fg-3); font-size: 13px; }
+.alt-map .maplibregl-ctrl-attrib, .alt-map .maplibregl-ctrl-attrib-inner { background: var(--bg) !important; color: var(--alt-fg-2) !important; font-size: 13px; }
 .alt-map .maplibregl-ctrl-attrib a { color: var(--alt-fg-2) !important; }
 .alt-map .maplibregl-ctrl-group { background: var(--alt-panel) !important; border: 1px solid var(--alt-line-2); border-radius: 0 !important; box-shadow: none !important; }
 .alt-map .maplibregl-ctrl-group button + button { border-top: 1px solid var(--alt-line-2) !important; }
-.alt-map .maplibregl-ctrl-icon { filter: invert(0.85); }
+.alt-map .maplibregl-ctrl-icon { filter: none; }
+.dark .alt-map .maplibregl-ctrl-icon { filter: invert(0.85); }
 
 .alt-live { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--alt-up); }
 .alt-live.stale { background: var(--alt-warn); }
-.alt-live.off { background: var(--alt-down); }
+.alt-live.off { background: none; border: 1.5px solid var(--alt-warn); }

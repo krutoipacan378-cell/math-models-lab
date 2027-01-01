@@ -36,7 +36,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {[1, 10, 100].map((d) => <Button key={d} onClick={() => { pb.pause(); pb.setIdx(Math.min(p.N, k + d)) }}>+{d} {d === 1 ? 'бросок' : 'бросков'}</Button>)}
           <Button onClick={() => { pb.pause(); pb.setIdx(0) }}>⟲ к априорному</Button>
-          <Button onClick={() => { setParam('seed', p.seed + 1); pb.setIdx(0) }}>🎲 Новая монета (seed)</Button>
+          <Button onClick={() => { setParam('seed', p.seed + 1); pb.setIdx(0) }}>Новая монета</Button>
           <span className="num ml-2 overflow-hidden text-[13px] tracking-wider text-fg-2">{flips.slice(Math.max(0, k - 30), k).map((f) => (f ? 'О' : 'Р')).join('')}{k > 0 ? '' : '—'}</span>
         </div>
       </Panel>
@@ -103,7 +103,7 @@ export const model = defineModel<P>({
     what: 'Байесовский подход описывает незнание о параметре распределением. Бета-распределение — **сопряжённое** априорное для монеты: после $h$ орлов и $t$ решек $\\text{Beta}(\\alpha, \\beta)$ превращается в $\\text{Beta}(\\alpha + h, \\beta + t)$. Параметры $\\alpha, \\beta$ можно читать как «воображаемые» орлы и решки, которые мы видели до эксперимента.\n\nС ростом данных апостериорное распределение сужается вокруг истинного $p$ (ширина ~ $1/\\sqrt n$), и влияние априорного исчезает.',
     formulas: [
       { tex: 'p(\\theta \\mid D) = \\frac{p(D\\mid\\theta)\\,p(\\theta)}{p(D)} \\propto \\theta^{h}(1-\\theta)^{t}\\cdot\\theta^{\\alpha-1}(1-\\theta)^{\\beta-1}' },
-      { tex: '\\theta \\mid D \\sim \\text{Beta}(\\alpha + h,\; \\beta + t)' },
+      { tex: '\\theta \\mid D \\sim \\text{Beta}(\\alpha + h,\\; \\beta + t)' },
       { tex: '\\mathbb E[\\theta\\mid D] = \\frac{\\alpha + h}{\\alpha+\\beta+n},\\qquad \\text{MAP} = \\frac{\\alpha + h - 1}{\\alpha + \\beta + n - 2}' },
     ],
     watch: 'Жмите «+1 бросок» и следите, как каждое наблюдение сдвигает кривую. Бледные кривые — прошлые состояния: распределение сужается. С пресетом «Уверен, что честная» апостериорное долго держится у 0.5 — сильное убеждение требует сильных доказательств. Справа апостериорное среднее сглаживает скачки наивной частоты в начале.',

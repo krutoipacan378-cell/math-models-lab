@@ -41,11 +41,11 @@ function View({ params: p }: ViewProps<P>) {
         <Panel title="Рост и просадки по стратегиям">
           <div className="overflow-x-auto">
             <table className="num w-full text-[13px]">
-              <thead><tr className="text-left text-[13px] uppercase tracking-wider text-fg-3"><th className="py-1 pr-3 font-normal">Стратегия</th><th className="pr-3 font-normal">f</th><th className="pr-3 font-normal">Медиана W_T</th><th className="pr-3 font-normal">10%…90%</th><th className="pr-3 font-normal">Ср. макс. просадка</th><th className="pr-3 font-normal">P(просадка ≥ 50%)</th><th className="font-normal">P(W_T &lt; W₀)</th></tr></thead>
+              <thead><tr className="text-left text-[13px] tracking-wider text-fg-3"><th className="py-1 pr-3 font-normal">Стратегия</th><th className="pr-3 font-normal">f</th><th className="pr-3 font-normal">Медиана W_T</th><th className="pr-3 font-normal">10%…90%</th><th className="pr-3 font-normal">Ср. макс. просадка</th><th className="pr-3 font-normal">P(просадка ≥ 50%)</th><th className="font-normal">P(W_T &lt; W₀)</th></tr></thead>
               <tbody>
                 {(s?.stats ?? fs.map((f) => ({ f }))).map((x: any, j: number) => (
                   <tr key={j} className="border-t border-line">
-                    <td className="py-1.5 pr-3 font-sans" style={{ color: COLORS[j] }}>{LABELS[j]}</td>
+                    <td className="py-1.5 pr-3 font-sans"><span style={{ color: COLORS[j] }}>■</span> {LABELS[j]}</td>
                     <td className="pr-3">{pct(x.f, 1)}</td>
                     <td className="pr-3">{x.medianFinal !== undefined ? '×' + fmt(x.medianFinal, 3) : '—'}</td>
                     <td className="pr-3 text-fg-2">{x.q10 !== undefined ? `×${fmt(x.q10, 2)} … ×${fmt(x.q90, 2)}` : '—'}</td>

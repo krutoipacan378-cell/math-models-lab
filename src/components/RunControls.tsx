@@ -17,7 +17,7 @@ export function RunControls({ sim, extra, disabled }: { sim: SimHandle; extra?: 
       <InfoButton title="Запуск / Пауза / Сброс" d={RUN_DETAILS} />
       {extra}
       <div className="flex min-w-[180px] flex-1 items-center gap-2">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2 ring-1 ring-line">
+        <div className="h-1.5 flex-1 overflow-hidden bg-surface-2 ring-1 ring-line">
           <div className="h-full bg-accent transition-[width] duration-100" style={{ width: pct + '%' }} />
         </div>
         <span className="num whitespace-nowrap text-[13px] text-fg-3">

@@ -184,7 +184,7 @@ function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extr
                 <td className="num text-right text-fg-2">{fmt(w[i] * p.nav, 4)}</td>
                 <td className="num text-right text-fg-2">{pct(Math.sqrt(S[i][i]), 1)}</td>
                 <td className="num text-right text-fg-2">{pct(a.mu, 1)}</td>
-                <td><div className="h-2  bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, R.rc[i]) * 100 + '%', background: assetColor(i) }} /></div></td>
+                <td><div className="h-2 bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, R.rc[i]) * 100 + '%', background: assetColor(i) }} /></div></td>
                 <td className={'num text-right ' + (R.rc[i] > w[i] * 1.5 ? 'text-accent' : '')}>{pct(R.rc[i], 1)}</td>
                 <td className={'num text-right ' + (stress[2].per[i] < 0 ? 'text-bad' : 'text-good')}>{pct(stress[2].per[i], 1)}</td>
               </tr>))}
@@ -231,7 +231,7 @@ function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extr
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         <Panel title={`Распределение P&L · ${p.horizon} торг. дней · 20 000 сценариев`}>
-          <Histogram bins={mc.bins} height={240} color="var(--s1)" xLabel="P&L, $M" refLines={[{ v: -mc.v, label: `VaR ${pct(p.conf, 0)}` }, { v: -mc.es, label: 'ES' }]} />
+          <Histogram bins={mc.bins} height={240} xLabel="P&L, $M" refLines={[{ v: -mc.v, label: `VaR ${pct(p.conf, 0)}` }, { v: -mc.es, label: 'ES' }]} />
         </Panel>
         <Panel title="Корреляции активов · 3D">
           <Surface3D xs={U.map((_, i) => i)} ys={U.map((_, i) => i)} z={corr} height={360} xLabel="актив" yLabel="актив" zLabel="корреляция" zDomain={[-0.4, 1]}
@@ -244,8 +244,8 @@ function ModelView({ params: p, setParam, extra, setExtra }: ViewProps<P> & Extr
               <tbody>{U.map((a, i) => (
                 <tr key={a.id}><th className="pr-2 text-right font-normal text-fg-3">{a.id.toUpperCase()}</th>
                   {U.map((b, j) => { const c = S[i][j] / Math.sqrt(S[i][i] * S[j][j]); return (
-                    <td key={b.id} className="h-7  text-center" title={`${a.name} / ${b.name}`}
-                      style={corrCell(c)}>{fmt(c, 2)}</td>) })}
+                    <td key={b.id} className="h-7 text-center" title={`${a.name} / ${b.name}`}
+                      style={corrCell(c)}>{c.toFixed(2).replace('-', '−')}</td>) })}
                 </tr>))}</tbody>
             </table>
           </div>
@@ -261,15 +261,15 @@ function AddAssets({ extra, setExtra }: { extra: Record<string, number>; setExtr
   const free = REGISTRY.filter((a) => !ASSETS.some((b) => b.id === a.id) && !(a.id in extra))
   const ids = Object.keys(extra)
   return (
-    <div className=" border border-line bg-surface px-4 py-3">
+    <div className="border-t border-line py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="eyebrow text-fg-3">Дополнительные активы</span>
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Актив из реестра" className="num  border border-line bg-bg px-2 py-1 text-[13px]">
+        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Актив из реестра" className="num border border-line bg-bg px-2 py-1 text-[13px]">
           <option value="">— выберите из реестра ({free.length}) —</option>
           {free.map((a) => <option key={a.id} value={a.id}>{a.ticker.split(' ')[0]} · {a.name}</option>)}
         </select>
         <button type="button" disabled={!pick} onClick={() => { setExtra((e) => ({ ...e, [pick]: 5 })); setPick('') }}
-          className="cursor-pointer  border border-accent px-2.5 py-1 text-[13px] text-fg hover:bg-accent/15 disabled:cursor-default disabled:opacity-40">+ Добавить актив</button>
+          className="btn">+ Добавить актив</button>
         {!ids.length && <span className="text-[13px] text-fg-3">Портфель считается по 16 стандартным активам. Добавленные получают свой вес и попадают во все расчёты.</span>}
       </div>
       {ids.length > 0 && (

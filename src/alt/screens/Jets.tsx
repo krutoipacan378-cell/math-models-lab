@@ -69,7 +69,7 @@ export default function Jets() {
     { key: 'm28', label: 'В день', align: 'r', title: 'Среднее за последние 28 дней: рейсы (вылеты и прилёты) или пассажиры', get: (r) => r.m28, render: (r) => fmtV(r.m28, r.pax) + (r.pax ? ' млн' : '') },
     { key: 'm1', label: '28 дней', align: 'r', title: 'Последние 28 дней к тем же дням год назад', get: (r) => r.m1, render: (r) => fmtPct(r.m1, 1) },
     { key: 'y1', label: 'Год', align: 'r', title: 'Последние 12 месяцев к предыдущим 12', get: (r) => r.y1, render: (r) => fmtPct(r.y1, 1) },
-    { key: 'spark', label: '90 дн.', render: (r) => <Sparkline data={r.spark} tone="accent" fill={false} /> },
+    { key: 'spark', label: '90 дн.', render: (r) => <Sparkline data={r.spark} tone="neutral" fill={false} /> },
   ], [group])
   return (
     <div className="space-y-3">

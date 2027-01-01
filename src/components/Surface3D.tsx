@@ -161,7 +161,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
         onMouseUp={() => (drag.current = null)} onMouseLeave={() => { drag.current = null; setHover(null) }} onMouseMove={onMove}
         onWheel={(e) => setView((v) => ({ ...v, zoom: Math.max(0.5, Math.min(2.5, v.zoom * (e.deltaY < 0 ? 1.08 : 0.93))) }))} />
       {hover && (
-        <div className="num pointer-events-none absolute z-10  border border-line bg-surface/95 px-2 py-1.5 text-[13px]  " style={{ left: Math.min(hover.x + 14, 9999), top: hover.y + 12 }}>
+        <div className="num pointer-events-none absolute z-10 border border-line bg-surface/95 px-2 py-1.5 text-[13px]  " style={{ left: Math.min(hover.x + 14, 9999), top: hover.y + 12 }}>
           <div className="text-fg-3">{xLabel}: <span className="text-fg">{fx(xs[hover.i])}</span></div>
           <div className="text-fg-3">{yLabel}: <span className="text-fg">{fy(ys[hover.j])}</span></div>
           <div className="text-fg-3">{zLabel}: <span className="text-accent">{fz(z[hover.j][hover.i])}</span></div>
@@ -169,7 +169,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       )}
       <div className="absolute left-2 top-2 flex items-center gap-1.5">
         <select value={cm} onChange={(e) => pickCm(e.target.value)} aria-label="Раскраска 3D-поверхности" title="Раскраска поверхности"
-          className="num  border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[13px] text-fg-2 outline-none hover:border-fg-3">
+          className="num border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[13px] text-fg-2 outline-none hover:border-fg-3">
           {CMAPS.map((c) => <option key={c.value} value={c.value}>Цвет: {c.label}</option>)}
           <option value="classic">Цвет: как было</option>
         </select>

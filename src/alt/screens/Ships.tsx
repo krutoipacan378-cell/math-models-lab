@@ -35,11 +35,11 @@ const zoomOf = (en: string) => RU.find(([re]) => re.test(en))?.[2] ?? 7
 
 /* ---------- типы судов (как в PortWatch) ---------- */
 const TYPES = [
-  { k: 'tanker', label: 'Танкеры', color: '#f97316' },
-  { k: 'container', label: 'Контейнеровозы', color: '#38bdf8' },
-  { k: 'bulk', label: 'Балкеры (сухогрузы)', color: '#eab308' },
-  { k: 'gen', label: 'Ген. грузы', color: '#a78bfa' },
-  { k: 'roro', label: 'Ро-ро (автомобили, техника)', color: '#34d399' },
+  { k: 'tanker', label: 'Танкеры', color: 'var(--fg-2)' },
+  { k: 'container', label: 'Контейнеровозы', color: 'var(--fg-2)' },
+  { k: 'bulk', label: 'Балкеры (сухогрузы)', color: 'var(--fg-2)' },
+  { k: 'gen', label: 'Ген. грузы', color: 'var(--fg-2)' },
+  { k: 'roro', label: 'Ро-ро (автомобили, техника)', color: 'var(--fg-2)' },
 ] as const
 type TypeKey = (typeof TYPES)[number]['k']
 
@@ -133,7 +133,7 @@ export default function Ships() {
 
   const points: MapPoint[] = useMemo(() => stats.map((s) => ({
     id: s.id, lon: s.lon, lat: s.lat, r: 4 + Math.sqrt(s.avg7 ?? 0) * 0.9,
-    color: s.dev == null ? '#94a3b8' : s.dev <= -0.15 ? '#ef4444' : s.dev >= 0.15 ? '#22c55e' : '#38bdf8',
+    color: s.dev == null ? 'var(--ctl)' : s.dev <= -0.15 ? 'var(--bad)' : s.dev >= 0.15 ? 'var(--fg)' : 'var(--fg-3)', hollow: s.dev == null,
   })), [stats])
 
   const cols: Col<Stat>[] = useMemo(() => [
@@ -160,7 +160,7 @@ export default function Ships() {
   ]
 
   const aisOverlay = (
-    <div className="pointer-events-none absolute bottom-9 left-2 z-[2] max-w-[min(330px,62%)] border border-[var(--alt-line-2)] bg-[rgba(7,8,11,0.86)] px-2.5 py-1.5 text-[13px] leading-snug text-[var(--alt-fg-2)]">
+    <div className="pointer-events-none absolute bottom-9 left-2 z-[2] max-w-[min(330px,62%)] border border-[var(--alt-line-2)] bg-[var(--bg)] px-2.5 py-1.5 text-[13px] leading-snug text-[var(--alt-fg-2)]">
       <span className="text-[var(--alt-warn)]">Живые суда не подключены.</span> aisstream.io не разрешает подключение прямо из браузера и закрывается 31.12.2026. Точки — проливы PortWatch.
     </div>
   )
@@ -190,7 +190,7 @@ export default function Ships() {
               zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.1} overlay={aisOverlay} />
           </Suspense>
           <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">
-            <span><span style={{ color: '#ef4444' }}>●</span> ниже среднего за год на 15%+</span><span><span style={{ color: '#38bdf8' }}>●</span> около нормы</span><span><span style={{ color: '#22c55e' }}>●</span> выше на 15%+</span><span>· размер — судов в день (7д ср.) · клик — зум и панель справа</span>
+            <span><span style={{ color: 'var(--bad)' }}>●</span> ниже среднего за год на 15%+</span><span><span style={{ color: 'var(--fg-3)' }}>●</span> около нормы</span><span><span style={{ color: 'var(--fg)' }}>●</span> выше на 15%+</span><span>· размер — судов в день (7д ср.) · клик — зум и панель справа</span>
           </div>
         </div>
         <div className="order-3 min-w-0">{sel ? <ChokePanel s={sel} /> : <Box title="Пролив"><div className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">{loading ? 'Загрузка…' : 'Выберите пролив в таблице или на карте.'}</div></Box>}</div>
@@ -222,7 +222,7 @@ function ChokePanel({ s }: { s: Stat }) {
           const v = s.types7[t.k], share = sum7 ? v / sum7 : 0, d = share - s.typesYearShare[t.k]
           return (
             <div key={t.k} className="mb-1.5 grid grid-cols-[112px_minmax(0,1fr)_74px] items-center gap-2 text-[13px]">
-              <span className="truncate text-[var(--alt-fg-2)]" title={t.label}><span style={{ color: t.color }}>■</span> {t.label}</span>
+              <span className="truncate text-[var(--alt-fg-2)]" title={t.label}>{t.label}</span>
               <span className="h-[10px] bg-[var(--alt-panel-2)]"><span className="block h-full" style={{ width: `${(v / maxT) * 100}%`, background: t.color, opacity: 0.85 }} /></span>
               <span className="num text-right text-[var(--alt-fg)]">{v} <span className="text-[13px] text-[var(--alt-fg-3)]">{(share * 100).toFixed(0)}%</span></span>
               <span className="col-span-3 -mt-1 pl-[120px] text-[13px] text-[var(--alt-fg-3)] num">доля за год {(s.typesYearShare[t.k] * 100).toFixed(0)}% · сейчас <span className={toneCls(Math.abs(d) < 0.005 ? 0 : d)}>{d >= 0 ? '+' : ''}{(d * 100).toFixed(0)} п.п.</span></span>
@@ -257,16 +257,16 @@ function DayChart({ dates, values, ma, avg }: { dates: string[]; values: number[
         {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="var(--alt-line)" /><text x={pl - 4} y={y(t) + 3} textAnchor="end" fontSize={13} fill="var(--alt-fg-3)" className="num">{t}</text></g>)}
         {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 4} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
         {avg != null && <><line x1={pl} x2={w - pr} y1={y(avg)} y2={y(avg)} stroke="var(--alt-fg-3)" strokeDasharray="3 3" /><text x={w - pr} y={y(avg) - 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)">ср. за год</text></>}
-        <path d={path(values)} fill="none" stroke="var(--alt-accent)" strokeOpacity={0.35} strokeWidth={1} />
-        <path d={path(ma)} fill="none" stroke="var(--alt-accent)" strokeWidth={2} />
-        {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(values[hover])} r={3} fill="var(--alt-accent)" stroke="var(--alt-bg)" strokeWidth={2} /></>}
+        <path d={path(values)} fill="none" stroke="var(--market)" strokeOpacity={0.35} strokeWidth={1} />
+        <path d={path(ma)} fill="none" stroke="var(--market)" strokeWidth={2} />
+        {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(values[hover])} r={3} fill="var(--market)" stroke="var(--alt-bg)" strokeWidth={2} /></>}
       </svg>
       {hover != null && (
         <div className="num pointer-events-none absolute top-1 border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1 text-[13px] text-[var(--alt-fg)]" style={{ left: Math.min(w - 130, Math.max(0, x(hover) + 8)) }}>
           {dates[hover]} · {values[hover]} суд.<br /><span className="text-[var(--alt-fg-3)]">7д ср. {Number.isFinite(ma[hover]) ? ma[hover].toFixed(1) : '—'}</span>
         </div>
       )}
-      <div className="num flex gap-3 px-2 pb-1 text-[13px] text-[var(--alt-fg-3)]"><span><span className="alt-acc">━</span> 7д среднее</span><span><span className="alt-acc opacity-40">━</span> по дням</span><span>┄ среднее за год</span></div>
+      <div className="num flex gap-3 px-2 pb-1 text-[13px] text-[var(--alt-fg-3)]"><span><span>━</span> 7д среднее</span><span><span className="opacity-40">━</span> по дням</span><span>┄ среднее за год</span></div>
     </div>
   )
 }

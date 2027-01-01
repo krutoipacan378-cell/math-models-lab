@@ -82,7 +82,7 @@ function Body({ ids, data, p }: { ids: string[]; data: Record<string, Series>; p
       <Panel title={`Метрики · ${fmtDate(from)} — ${fmtDate(lastDate)}`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-[13px]">
-            <thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Метрика</th>{metrics.map((x, k) => <th key={x.id} className="px-2 text-right font-medium"><span style={{ color: seriesColor(k) }}>■</span> {name(x.id)}</th>)}</tr></thead>
+            <thead><tr className="text-[13px] text-fg-3 italic"><th className="py-1 text-left font-medium">Метрика</th>{metrics.map((x, k) => <th key={x.id} className="px-2 text-right font-medium"><span style={{ color: seriesColor(k) }}>■</span> {name(x.id)}</th>)}</tr></thead>
             <tbody>
               <tr className="border-t border-line"><td className="py-1.5">Цена<MetricInfo k="price" /></td>{metrics.map((x) => <td key={x.id} className="num px-2 text-right">{fmtP(x.s.c[x.s.c.length - 1])}</td>)}</tr>
               {rows.map((r) => {
@@ -104,7 +104,7 @@ function Body({ ids, data, p }: { ids: string[]; data: Record<string, Series>; p
             <thead><tr><th />{ids.map((i) => <th key={i} className="num px-2 pb-1 text-center text-[13px] font-medium text-fg-2">{name(i)}</th>)}</tr></thead>
             <tbody>{ids.map((a, r) => (
               <tr key={a}><td className="num pr-3 text-right text-[13px] text-fg-2">{name(a)}</td>
-                {ids.map((b, c) => { const v = corr.C[r][c]; return <td key={b} className="p-0.5"><div className="num flex h-12 w-16 items-center justify-center  text-[13px]" style={corrCell(v)} title={`${name(a)} × ${name(b)}: ${v.toFixed(3)}`}>{v.toFixed(2)}</div></td> })}</tr>
+                {ids.map((b, c) => { const v = corr.C[r][c]; return <td key={b} className="p-0.5"><div className="num flex h-12 w-16 items-center justify-center text-[13px]" style={corrCell(v)} title={`${name(a)} × ${name(b)}: ${v.toFixed(3)}`}>{v.toFixed(2)}</div></td> })}</tr>
             ))}</tbody>
           </table>
         </div>

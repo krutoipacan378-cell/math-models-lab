@@ -21,8 +21,8 @@ function Doors({ last, doors }: { last: any; doors: number }) {
         const border = d === last.pick ? 'var(--s1)' : d === last.switchTo ? 'var(--s2)' : 'var(--line)'
         return (
           <div key={d} className="flex w-12 flex-col items-center">
-            <div className="flex h-16 w-12 items-center justify-center  border-2 text-xl" style={{ borderColor: border, borderStyle: d === last.switchTo && d !== last.pick ? 'dashed' : 'solid', background: open ? 'var(--surface-2)' : 'var(--surface)' }}>
-              {open ? '🐐' : isCar ? '🚗' : <span className="num text-[13px] text-fg-3">{d + 1}</span>}
+            <div className="flex h-16 w-12 items-center justify-center border-2 text-xl" style={{ borderColor: border, borderStyle: d === last.switchTo && d !== last.pick ? 'dashed' : 'solid', background: open ? 'var(--surface-2)' : 'var(--surface)' }}>
+              {open ? <span className="text-[13px] italic text-fg-3">коза</span> : isCar ? <span className="text-[13px] text-fg">авто</span> : <span className="num text-[13px] text-fg-3">{d + 1}</span>}
             </div>
             <div className="mt-0.5 text-[13px] text-fg-3">{d === last.pick ? 'выбор' : d === last.switchTo ? 'смена' : open ? 'открыта' : ''}</div>
           </div>
@@ -89,7 +89,7 @@ export const model = defineModel<P>({
     formulas: [
       { tex: 'P(\\text{не менять}) = \\frac1n' },
       { tex: 'P(\\text{менять}) = \\frac{n-1}{n}\\cdot\\frac{1}{n-k-1}', caption: 'k — сколько дверей открывает ведущий' },
-      { tex: 'n=3,\;k=1:\\quad P(\\text{менять}) = \\tfrac23' },
+      { tex: 'n=3,\\;k=1:\\quad P(\\text{менять}) = \\tfrac23' },
     ],
     watch: 'Обе кривые быстро сходятся к своим точным значениям (пунктир). Для классики отношение выигрышей — ровно ×2. В пресете «10 дверей, открыть 8» становится очевидно, почему менять выгодно: ведущий по сути показывает, где машина.',
     applications: 'Условная вероятность и формула Байеса: медицинские тесты, A/B-тесты с «подглядыванием», задачи принятия решений при асимметричной информации, проверка интуиции симуляцией.',
@@ -98,6 +98,6 @@ export const model = defineModel<P>({
     const dw = 34, gap = 14, x0 = w / 2 - (3 * dw + 2 * gap) / 2
     for (let i = 0; i < 3; i++) { ctx.strokeStyle = i === 0 ? color : fg; ctx.lineWidth = 2; ctx.strokeRect(x0 + i * (dw + gap), h / 2 - 28, dw, 52) }
     ctx.fillStyle = color; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('2/3', x0 + 2 * (dw + gap) + dw / 2, h / 2 + 3)
-    ctx.fillStyle = fg; ctx.fillText('1/3', x0 + dw / 2, h / 2 + 3); ctx.fillText('🐐', x0 + dw + gap + dw / 2, h / 2 + 3)
+    ctx.fillStyle = fg; ctx.fillText('1/3', x0 + dw / 2, h / 2 + 3); ctx.fillText('коза', x0 + dw + gap + dw / 2, h / 2 + 3)
   },
 })

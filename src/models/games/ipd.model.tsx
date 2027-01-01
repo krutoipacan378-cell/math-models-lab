@@ -53,7 +53,7 @@ function View({ params: p }: ViewProps<P>) {
                 <tr key={i} className="border-t border-line first:border-0">
                   <td className="num w-6 py-1.5 text-fg-3">{k + 1}</td>
                   <td className="py-1.5" title={active[i].desc}><span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: `var(--s${(STRATS.indexOf(active[i]) % 8) + 1})` }} />{active[i].name}</td>
-                  <td className="w-[40%]"><div className="h-2  bg-accent" style={{ width: Number.isFinite(t) ? ((t - minV) / (maxV - minV)) * 100 + '%' : 0 }} /></td>
+                  <td className="w-[40%]"><div className="h-2 bg-accent" style={{ width: Number.isFinite(t) ? ((t - minV) / (maxV - minV)) * 100 + '%' : 0 }} /></td>
                   <td className="num w-16 text-right">{fmt(t, 3)}</td>
                 </tr>
               ))}
@@ -66,7 +66,7 @@ function View({ params: p }: ViewProps<P>) {
               <thead><tr><th />{active.map((a) => <th key={a.id} className="px-1 pb-1 text-center text-[13px] font-normal text-fg-3" title={a.name}>{({ tft: 'TFT', alld: 'AllD', allc: 'AllC', random: 'Rnd', grim: 'Grim', pavlov: 'WSLS', tf2t: 'TF2T', gtft: 'GTFT' } as Record<string, string>)[a.id] ?? a.id}</th>)}</tr></thead>
               <tbody>{active.map((a, i) => (
                 <tr key={a.id}><th className="whitespace-nowrap pr-2 text-right font-sans font-normal text-fg-2">{a.name}</th>
-                  {active.map((b, j) => <td key={b.id} className="h-7 min-w-[3.25rem]  px-1.5 text-center text-fg" style={{ background: s ? heat(s.mat[i][j]) : 'var(--surface-2)' }} title={s ? `${a.name} vs ${b.name}: ${fmt(s.mat[i][j], 3)}, сотрудничество ${pct(s.coop[i][j], 0)}` : ''}>{s ? fmt(s.mat[i][j], 2) : ''}</td>)}</tr>
+                  {active.map((b, j) => <td key={b.id} className="h-7 min-w-[3.25rem] px-1.5 text-center text-fg" style={{ background: s ? heat(s.mat[i][j]) : 'var(--surface-2)' }} title={s ? `${a.name} vs ${b.name}: ${fmt(s.mat[i][j], 3)}, сотрудничество ${pct(s.coop[i][j], 0)}` : ''}>{s ? fmt(s.mat[i][j], 2) : ''}</td>)}</tr>
               ))}</tbody>
             </table>
           </div>
@@ -80,7 +80,7 @@ function View({ params: p }: ViewProps<P>) {
           {[demo.movesI, demo.movesJ].map((mv, r) => (
             <div key={r} className="mb-2">
               <div className="mb-1 text-[13px] text-fg-3">{r ? name(p.demoB) : name(p.demoA)}</div>
-              <div className="flex flex-wrap gap-0.5">{mv.map((m, i) => <span key={i} className="num flex h-5 w-5 items-center justify-center  text-[13px]" style={{ background: m ? 'var(--fg)' : 'var(--surface-2)', color: m ? 'var(--bg)' : 'var(--fg)' }}>{m ? 'C' : 'D'}</span>)}</div>
+              <div className="flex flex-wrap gap-0.5">{mv.map((m, i) => <span key={i} className="num flex h-5 w-5 items-center justify-center text-[13px]" style={{ background: m ? 'var(--fg)' : 'var(--surface-2)', color: m ? 'var(--bg)' : 'var(--fg)' }}>{m ? 'C' : 'D'}</span>)}</div>
             </div>
           ))}
           <div className="text-[13px] text-fg-3">Выигрыш за раунд: {fmt(demo.a, 3)} vs {fmt(demo.b, 3)}. C — сотрудничество, D — предательство.</div>

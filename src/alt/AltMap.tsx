@@ -2,8 +2,9 @@
  * Карта раздела Alt Data на MapLibre GL JS. Подложки без ключей: Esri World Dark Gray и Esri World Imagery.
  * Точки передаются массивом; клик по точке → onPick(id). Библиотека грузится лениво — только когда карта на экране.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Map as MLMap, GeoJSONSource } from 'maplibre-gl'
+import { useTheme } from '../hooks/useTheme'
 
 /** hollow — кольцо без заливки (для приблизительных мест, напр. новость привязана к региону по упоминанию) */
 export type MapPoint = { id: string; lon: number; lat: number; r?: number; color?: string; label?: string; hollow?: boolean }
@@ -13,32 +14,49 @@ export type Basemap = 'dark' | 'sat'
 
 /*
  * Подложки без ключей. CARTO dark_all с 2026 г. без ключа отдаёт водяной знак «API KEY REQUIRED» на каждом тайле,
- * поэтому тёмная подложка — Esri World Dark Gray (основа + подписи), спутник — Esri World Imagery.
+ * поэтому схема — Esri World Dark Gray или World Light Gray (по теме сайта), спутник — Esri World Imagery.
+ * Цвета точек приходят как var(--…) и превращаются в настоящие: на спутнике всегда из тёмной палитры.
  */
 type Layer = { tiles: string[]; maxzoom: number }
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/'
-const BASEMAPS: Record<Basemap, { label: string; layers: Layer[]; attribution: string }> = {
+const BASEMAPS: Record<Basemap | 'light', { label: string; layers: Layer[]; attribution: string }> = {
   dark: {
-    label: 'Dark',
+    label: 'Схема',
     layers: [{ tiles: [ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 }, { tiles: [ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 }],
     attribution: 'Base map © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, HERE, Garmin, © OpenStreetMap contributors',
   },
+  light: {
+    label: 'Схема',
+    layers: [{ tiles: [ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 }, { tiles: [ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}'], maxzoom: 16 }],
+    attribution: 'Base map © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, HERE, Garmin, © OpenStreetMap contributors',
+  },
   sat: {
-    label: 'Satellite',
+    label: 'Спутник',
     layers: [{ tiles: [ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}'], maxzoom: 18 }],
     attribution: 'Imagery © <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a>, Maxar, Earthstar Geographics',
   },
 }
-const LAYERS = (Object.keys(BASEMAPS) as Basemap[]).flatMap((k) => BASEMAPS[k].layers.map((l, i) => ({ id: `base-${k}-${i}`, base: k, src: `${k}-${i}`, l, attribution: BASEMAPS[k].attribution })))
+const LAYERS = (Object.keys(BASEMAPS) as (Basemap | 'light')[]).flatMap((k) => BASEMAPS[k].layers.map((l, i) => ({ id: `base-${k}-${i}`, base: k, src: `${k}-${i}`, l, attribution: BASEMAPS[k].attribution })))
 const LS = 'alt:basemap'
 const readBase = (key = LS, def: Basemap = 'dark'): Basemap => { try { const v = localStorage.getItem(key); return v === 'sat' || v === 'dark' ? v : def } catch { return def } }
 
-const toGeo = (pts: MapPoint[]) => ({
+/** Цвет var(--…) → настоящий. dark — взять из тёмной палитры, даже если сайт в светлой теме (для спутника). */
+type Paint = (c: string | undefined, fallback: string) => string
+function painter(dark: boolean): Paint {
+  const el = document.createElement('i'); el.hidden = true; if (dark) el.className = 'dark'
+  document.body.appendChild(el)
+  const cs = getComputedStyle(el), memo = new Map<string, string>()
+  const get = (n: string) => { let v = memo.get(n); if (v === undefined) { v = cs.getPropertyValue(n).trim(); memo.set(n, v) } return v }
+  for (const n of ['--fg', '--fg-2', '--fg-3', '--ctl', '--bad', '--accent', '--bg', '--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8']) get(n)
+  el.remove()
+  return (c, fallback) => { const m = (c ?? fallback).match(/^var\((--[\w-]+)\)$/); return m ? memo.get(m[1]) || '#888888' : c ?? fallback }
+}
+const toGeo = (pts: MapPoint[], paint: Paint) => ({
   type: 'FeatureCollection' as const,
-  features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: p.color ?? '#38bdf8', label: p.label ?? '', h: !!p.hollow } })),
+  features: pts.map((p) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lon, p.lat] }, properties: { id: p.id, r: p.r ?? 4, c: paint(p.color, 'var(--fg-2)'), label: p.label ?? '', h: !!p.hollow } })),
 })
 
-const linesGeo = (ls: MapLine[]) => ({ type: 'FeatureCollection' as const, features: ls.map((l) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: l.coords }, properties: { c: l.color ?? '#38bdf8' } })) })
+const linesGeo = (ls: MapLine[], paint: Paint) => ({ type: 'FeatureCollection' as const, features: ls.map((l) => ({ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: l.coords }, properties: { c: paint(l.color, 'var(--fg-2)') } })) })
 const NO_LINES: MapLine[] = []
 
 export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 420, center = [10, 20], zoom = 1.2, baseKey = LS, defaultBase = 'dark', focus, overlay }: {
@@ -53,6 +71,10 @@ export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 42
   const el = useRef<HTMLDivElement>(null), map = useRef<MLMap | null>(null), ready = useRef(false)
   const [base, setBase] = useState<Basemap>(() => readBase(baseKey, defaultBase))
   const [err, setErr] = useState('')
+  const theme = useTheme(), layer: Basemap | 'light' = base === 'sat' ? 'sat' : theme
+  const paint = useMemo(() => painter(layer !== 'light'), [layer])
+  const paintRef = useRef(paint); paintRef.current = paint
+  const layerRef = useRef(layer); layerRef.current = layer
   const pickRef = useRef(onPick); pickRef.current = onPick
   const ptsRef = useRef(points); ptsRef.current = points
   const linesRef = useRef(lines); linesRef.current = lines
@@ -71,19 +93,19 @@ export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 42
           style: {
             version: 8,
             sources: Object.fromEntries(LAYERS.map((x) => [x.src, { type: 'raster', tiles: x.l.tiles, tileSize: 256, maxzoom: x.l.maxzoom, attribution: x.src.endsWith('-0') ? x.attribution : undefined }])),
-            layers: LAYERS.map((x) => ({ id: x.id, type: 'raster' as const, source: x.src, layout: { visibility: x.base === readBase(baseKey, defaultBase) ? 'visible' as const : 'none' as const } })),
+            layers: LAYERS.map((x) => ({ id: x.id, type: 'raster' as const, source: x.src, layout: { visibility: x.base === layerRef.current ? 'visible' as const : 'none' as const } })),
           },
           center, zoom, attributionControl: { compact: true }, renderWorldCopies: true, dragRotate: false, pitchWithRotate: false,
         })
         m.touchZoomRotate.disableRotation()
         m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right')
         m.on('load', () => {
-          m.addSource('lines', { type: 'geojson', data: linesGeo(linesRef.current) })
+          m.addSource('lines', { type: 'geojson', data: linesGeo(linesRef.current, paintRef.current) })
           m.addLayer({ id: 'lines', type: 'line', source: 'lines', paint: { 'line-color': ['get', 'c'], 'line-width': 1.5, 'line-opacity': 0.8 } })
-          m.addSource('pts', { type: 'geojson', data: toGeo(ptsRef.current) })
+          m.addSource('pts', { type: 'geojson', data: toGeo(ptsRef.current, paintRef.current) })
           m.addLayer({ id: 'pts-halo', type: 'circle', source: 'pts', paint: { 'circle-radius': ['+', ['get', 'r'], 3], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0, 0.15] } })
-          m.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0.12, 0.85], 'circle-stroke-width': ['case', ['get', 'h'], 1.5, 1], 'circle-stroke-color': ['case', ['get', 'h'], ['get', 'c'], '#07080b'] } })
-          m.addLayer({ id: 'pts-sel', type: 'circle', source: 'pts', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': ['+', ['get', 'r'], 5], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': '#e6e8ec' } })
+          m.addLayer({ id: 'pts', type: 'circle', source: 'pts', paint: { 'circle-radius': ['get', 'r'], 'circle-color': ['get', 'c'], 'circle-opacity': ['case', ['get', 'h'], 0.12, 0.85], 'circle-stroke-width': ['case', ['get', 'h'], 1.5, 1], 'circle-stroke-color': ['case', ['get', 'h'], ['get', 'c'], paintRef.current('var(--bg)', '')] } })
+          m.addLayer({ id: 'pts-sel', type: 'circle', source: 'pts', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': ['+', ['get', 'r'], 5], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 2, 'circle-stroke-color': paintRef.current('var(--accent)', '') } })
           m.on('click', 'pts', (e: { features?: { properties?: Record<string, unknown> }[] }) => { const id = e.features?.[0]?.properties?.id; if (id != null) pickRef.current?.(String(id)) })
           m.on('mouseenter', 'pts', () => { m.getCanvas().style.cursor = 'pointer' })
           m.on('mouseleave', 'pts', () => { m.getCanvas().style.cursor = '' })
@@ -99,11 +121,11 @@ export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 42
   // данные
   useEffect(() => {
     const m = map.current
-    const apply = () => (m?.getSource('pts') as GeoJSONSource | undefined)?.setData(toGeo(points))
+    const apply = () => (m?.getSource('pts') as GeoJSONSource | undefined)?.setData(toGeo(points, paint))
     if (m && ready.current) apply(); else if (m) m.once('load', apply)
-  }, [points])
+  }, [points, paint])
   // линии
-  useEffect(() => { if (map.current && ready.current) (map.current.getSource('lines') as GeoJSONSource | undefined)?.setData(linesGeo(lines)) }, [lines])
+  useEffect(() => { if (map.current && ready.current) (map.current.getSource('lines') as GeoJSONSource | undefined)?.setData(linesGeo(lines, paint)) }, [lines, paint])
   // выделение
   useEffect(() => {
     const m = map.current; if (!m || !ready.current) return
@@ -122,9 +144,14 @@ export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 42
   useEffect(() => {
     try { localStorage.setItem(baseKey, base) } catch { /* нет доступа — не страшно */ }
     const m = map.current; if (!m) return
-    const set = () => LAYERS.forEach((x) => m.getLayer(x.id) && m.setLayoutProperty(x.id, 'visibility', x.base === base ? 'visible' : 'none'))
-    if (m.isStyleLoaded()) set(); else m.once('load', set)
-  }, [base])
+    const set = () => {
+      LAYERS.forEach((x) => m.getLayer(x.id) && m.setLayoutProperty(x.id, 'visibility', x.base === layerRef.current ? 'visible' : 'none'))
+      if (!m.getLayer('pts')) return
+      m.setPaintProperty('pts', 'circle-stroke-color', ['case', ['get', 'h'], ['get', 'c'], paintRef.current('var(--bg)', '')])
+      m.setPaintProperty('pts-sel', 'circle-stroke-color', paintRef.current('var(--accent)', ''))
+    }
+    if (ready.current) set(); else m.once('load', set)
+  }, [base, layer]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="alt-map" style={{ height }}>
@@ -133,7 +160,7 @@ export function AltMap({ points, lines = NO_LINES, onPick, selected, height = 42
       {overlay}
       {err && <div className="absolute inset-0 flex items-center justify-center px-4 text-center text-[13px] text-[var(--alt-fg-2)]">Карта недоступна: {err}</div>}
       <div className="alt-seg absolute top-2 right-2 z-[2]" role="group" aria-label="Подложка карты">
-        {(Object.keys(BASEMAPS) as Basemap[]).map((k) => <button key={k} type="button" aria-pressed={base === k} onClick={() => setBase(k)}>{BASEMAPS[k].label}</button>)}
+        {(['dark', 'sat'] as Basemap[]).map((k) => <button key={k} type="button" aria-pressed={base === k} onClick={() => setBase(k)}>{BASEMAPS[k].label}</button>)}
       </div>
     </div>
   )

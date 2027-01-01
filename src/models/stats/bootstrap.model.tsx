@@ -83,7 +83,7 @@ export const model = defineModel<P>({
     formulas: [
       { tex: 'X^*_b = (x_{i_1}, \\ldots, x_{i_n}),\\quad i_k \\sim U\\{1..n\\}', caption: 'Выборка с возвращением' },
       { tex: '\\widehat{\\mathrm{SE}} = \\operatorname{sd}\\big(\\hat\\theta^*_1, \\ldots, \\hat\\theta^*_B\\big)' },
-      { tex: 'CI_{\\text{perc}} = \\big[\\hat\\theta^*_{(\\alpha/2)},\; \\hat\\theta^*_{(1-\\alpha/2)}\\big],\\quad CI_{\\text{basic}} = \\big[2\\hat\\theta - \\hat\\theta^*_{(1-\\alpha/2)},\; 2\\hat\\theta - \\hat\\theta^*_{(\\alpha/2)}\\big]' },
+      { tex: 'CI_{\\text{perc}} = \\big[\\hat\\theta^*_{(\\alpha/2)},\\; \\hat\\theta^*_{(1-\\alpha/2)}\\big],\\quad CI_{\\text{basic}} = \\big[2\\hat\\theta - \\hat\\theta^*_{(1-\\alpha/2)},\\; 2\\hat\\theta - \\hat\\theta^*_{(\\alpha/2)}\\big]' },
     ],
     watch: 'Для медианы bootstrap-распределение «зубчатое» — медиана принимает лишь значения из данных. Для среднего с выбросами гистограмма скошена вправо, и перцентильный интервал асимметричен — t-интервал этого не видит. При симметричных данных все три интервала близки.',
     applications: 'A/B-тесты с метриками вроде медианы чека или конверсии, ML (оценка неопределённости метрик, bagging и случайный лес), эконометрика, биостатистика при малых выборках, оценка устойчивости любых сложных статистик.',

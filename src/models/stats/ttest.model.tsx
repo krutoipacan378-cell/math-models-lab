@@ -47,7 +47,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
         { label: 'Мощность 1 − β', value: pct(power, 1), hint: `β = ${pct(1 - power, 1)}` },
         { label: 'Размер эффекта d', value: fmt((p.mu - p.mu0) / p.sigma, 3), hint: 'Коэн: (μ − μ₀)/σ' },
       ]} />
-      <Panel title="Распределения t при H₀ и при H₁" actions={<Button onClick={() => setParam('seed', p.seed + 1)}>🎲 Новая выборка</Button>}>
+      <Panel title="Распределения t при H₀ и при H₁" actions={<Button onClick={() => setParam('seed', p.seed + 1)}>Новая выборка</Button>}>
         <CanvasPlot view={{ x0: lo, x1: hi, y0: 0, y1: ymax }} height={320} xLabel="t" deps={[p, smp.t]}
           onPointer={(t) => [`t = ${fmt(t, 3)}`, `H₀: ${fmt(tPdf(t, df), 4)}`, `H₁: ${fmt(nctPdf(t, df, delta), 4)}`]}
           draw={(ctx, sc, pal) => {
@@ -124,9 +124,9 @@ export const model = defineModel<P>({
   explanation: {
     what: 't-тест проверяет, отличается ли среднее от $\\mu_0$, когда $\\sigma$ неизвестна. Статистика $t$ показывает, на сколько стандартных ошибок выборочное среднее отклонилось от гипотезы. При верной $H_0$ она имеет распределение Стьюдента с $n-1$ степенями свободы.\n\n**p-value** — площадь хвоста за наблюдённым $t$: насколько удивительны данные, если $H_0$ верна. Это **не** вероятность того, что $H_0$ верна. **Ошибка I рода** — отвергнуть верную $H_0$ (вероятность $\\alpha$). **Ошибка II рода** — пропустить реальный эффект (вероятность $\\beta$). Мощность $1-\\beta$ растёт с $n$ и размером эффекта.',
     formulas: [
-      { tex: 't = \\frac{\\bar x - \\mu_0}{s/\\sqrt n} \\sim t_{n-1}\;\\text{ при } H_0' },
+      { tex: 't = \\frac{\\bar x - \\mu_0}{s/\\sqrt n} \\sim t_{n-1}\\;\\text{ при } H_0' },
       { tex: 'p = P_{H_0}(|T| \\ge |t_{\\text{набл}}|)' },
-      { tex: 'T \\sim t_{n-1}(\\delta),\\quad \\delta = \\frac{\\mu - \\mu_0}{\\sigma/\\sqrt n}\;\\text{ при } H_1', caption: 'Нецентральное t-распределение' },
+      { tex: 'T \\sim t_{n-1}(\\delta),\\quad \\delta = \\frac{\\mu - \\mu_0}{\\sigma/\\sqrt n}\\;\\text{ при } H_1', caption: 'Нецентральное t-распределение' },
       { tex: '1-\\beta = P_{H_1}(|T| > t_{1-\\alpha/2,\\,n-1})' },
     ],
     watch: 'Площадь α фиксирована нами; площадь β: часть альтернативного распределения, попавшая в зону «не отвергаем». Увеличьте n: кривая H₁ уезжает вправо, β сжимается. Уменьшите α — критические линии раздвигаются, и β растёт: ошибки I и II рода — компромисс. Жмите «Новая выборка» — p-value скачет даже при одном и том же эффекте.',

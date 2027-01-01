@@ -60,9 +60,9 @@ function View({ params: p, setParams }: ViewProps<P>) {
         { label: 'Пик заражённых', value: int(peak.I), hint: `день ${Math.round(peak.t)} · ${pct(peak.I / p.N, 1)}`, tone: 'accent' },
         { label: 'Пик без мер', value: int(peakBase.I), hint: `день ${Math.round(peakBase.t)}` },
         { label: 'Переболело всего', value: pct(infected / p.N, 1), hint: `без мер ${pct(infectedBase / p.N, 1)}` },
-        { label: 'Финальный размер (формула)', value: pct(1 - sInf, 1), hint: 'SIR без мер: s∞ = e^{−R0(1−s∞)}' },
+        { label: 'Финальный размер (формула)', value: pct(1 - sInf, 1), hint: <>SIR без мер: s∞ = e<sup>−R0(1−s∞)</sup></> },
         { label: 'Порог коллективного иммунитета', value: pct(hit, 1), hint: '1 − 1/R0' },
-        { label: 'R_eff сейчас', value: fmt(cur.Reff, 3), tone: cur.Reff > 1 ? 'bad' : 'good' },
+        { label: 'R эффективное сейчас', value: fmt(cur.Reff, 3), tone: cur.Reff > 1 ? 'bad' : 'good' },
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Panel title="Динамика эпидемии" actions={<CsvButton rows={() => rows.map((r) => ({ day: r.t, S: r.S, E: r.E, I: r.I, R: r.R, R_eff: r.Reff }))} />}>
@@ -78,8 +78,8 @@ function View({ params: p, setParams }: ViewProps<P>) {
             onPick={(_, y) => y > 0 && setParams({ I0: Math.max(1, Math.round(y / 10)) })} />
         </Panel>
       </div>
-      <Panel title="Эффективное репродуктивное число R_eff(t) = R0(t)·S/N">
-        <LineChartBox data={rows} x="t" height={170} xLabel="дни" series={[{ key: 'Reff', name: 'R_eff' }]} refY={[{ v: 1, label: 'R = 1' }]} refX={[{ v: cur.t, color: 'var(--fg-3)' }]} />
+      <Panel title="Эффективное репродуктивное число R(t) = R0(t)·S/N">
+        <LineChartBox data={rows} x="t" height={170} xLabel="дни" series={[{ key: 'Reff', name: 'R(t)' }]} refY={[{ v: 1, label: 'R = 1' }]} refX={[{ v: cur.t, color: 'var(--fg-3)' }]} />
       </Panel>
     </>
   )

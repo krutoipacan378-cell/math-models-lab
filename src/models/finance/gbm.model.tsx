@@ -31,20 +31,20 @@ function View({ params: p }: ViewProps<P>) {
     <>
       <Panel><RunControls sim={sim} extra={<CsvButton rows={() => (s?.history ?? []).map((h: any) => ({ n: h.n, mean_ST: h.est, ci_low: h.lo, ci_high: h.hi, exact: exactMean }))} />} /></Panel>
       <StatsCard items={[
-        { label: 'E[S_T] — МК', value: s ? fmt(s.mean, 4) : '—', hint: s ? `± ${fmt(s.half, 3)}` : undefined, tone: 'accent' },
-        { label: 'E[S_T] — точно', value: fmt(exactMean, 4), hint: 'S₀·e^{μT}' },
-        { label: 'Медиана S_T', value: s ? fmt(s.q50, 4) : '—', hint: `точно ${fmt(Math.exp(m), 4)}` },
+        { label: <>E[S<sub>T</sub>], Монте-Карло</>, value: s ? fmt(s.mean, 4) : '—', hint: s ? `± ${fmt(s.half, 3)}` : undefined, tone: 'accent' },
+        { label: <>E[S<sub>T</sub>], точно</>, value: fmt(exactMean, 4), hint: <>S₀·e<sup>μT</sup></> },
+        { label: <>Медиана S<sub>T</sub></>, value: s ? fmt(s.q50, 4) : '—', hint: `точно ${fmt(Math.exp(m), 4)}` },
         { label: '90% диапазон', value: s ? `${fmt(s.q05, 3)} … ${fmt(s.q95, 3)}` : '—', hint: `точно ${fmt(q(p.T, normInv(0.05)), 3)} … ${fmt(q(p.T, normInv(0.95)), 3)}` },
-        { label: 'P(S_T < S₀)', value: s ? pct(s.pLoss) : '—', hint: `точно ${pct(normCdf(-(p.mu - 0.5 * p.sigma ** 2) * Math.sqrt(p.T) / p.sigma))}` },
+        { label: <>P(S<sub>T</sub> &lt; S₀)</>, value: s ? pct(s.pLoss) : '—', hint: `точно ${pct(normCdf(-(p.mu - 0.5 * p.sigma ** 2) * Math.sqrt(p.T) / p.sigma))}` },
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel title="Веер траекторий">
-          <div className="mb-1"><Legend items={[{ label: 'траектории (до 120)', color: 'var(--s1)' }, { label: 'среднее S₀e^{μt}', color: 'var(--s2)' }, { label: 'медиана и 5% / 95% квантили', color: 'var(--fg-2)', dash: true }]} /></div>
+          <div className="mb-1"><Legend items={[{ label: 'траектории (до 120)', color: 'var(--model)' }, { label: <>среднее S₀e<sup>μt</sup></>, color: 'var(--fg)' }, { label: 'медиана и 5% / 95% квантили', color: 'var(--fg-2)', dash: true }]} /></div>
           <CanvasPlot view={{ x0: 0, x1: p.T, y0: 0, y1: ymax }} height={340} xLabel="t, лет" yLabel="цена" deps={[sim.done, p]}
             draw={(ctx, sc, pal) => {
               ctx.lineWidth = 1
               for (const path of paths.current) {
-                ctx.strokeStyle = pal.s[0]; ctx.globalAlpha = 0.28; ctx.beginPath()
+                ctx.strokeStyle = pal.model; ctx.globalAlpha = 0.28; ctx.beginPath()
                 path.forEach((v, i) => { const x = sc.sx((i / p.steps) * p.T), y = sc.sy(v); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y) }); ctx.stroke()
               }
               ctx.globalAlpha = 1
@@ -57,11 +57,11 @@ function View({ params: p }: ViewProps<P>) {
               curve((t) => p.S0 * Math.exp(p.mu * t), pal.s[1], [])
             }} />
         </Panel>
-        <Panel title="Распределение финальной цены S_T">
-          <Histogram bins={s?.hist ?? []} height={340} overlay={overlay} overlayLabel="логнормальная плотность" xLabel="S_T" refLines={[{ v: p.S0, label: 'S₀' }]} />
+        <Panel title="Распределение финальной цены">
+          <Histogram bins={s?.hist ?? []} height={340} overlay={overlay} overlayLabel="логнормальная плотность" xLabel="цена в момент T" refLines={[{ v: p.S0, label: 'S₀' }]} />
         </Panel>
       </div>
-      <Panel title="Сходимость E[S_T]"><ConvergenceChart history={s?.history ?? []} exact={exactMean} label="среднее S_T" height={200} /></Panel>
+      <Panel title="Сходимость среднего"><ConvergenceChart history={s?.history ?? []} exact={exactMean} label="средняя цена" height={200} /></Panel>
       <Panel title="Плотность цены во времени · 3D (точное логнормальное решение)">
         <Surface3D xs={dens.xs} ys={dens.ts} z={dens.z} height={420} xLabel="цена S" yLabel="время t, лет" zLabel="плотность" xFmt={(v) => fmt(v, 3)} yFmt={(v) => fmt(v, 2)} zFmt={(v) => fmt(v, 3)} />
       </Panel>

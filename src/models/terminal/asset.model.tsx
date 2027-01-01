@@ -167,7 +167,7 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
     <>
       <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
       <div className=" border-2 border-dashed border-[var(--s4)] px-4 py-2 text-[13px]"><b>Режим «Демо»</b> — {real?.id === p.profile ? 'загружены цены из Binance/CSV, остальное как раньше.' : 'синтетические данные (откалиброванная модель), не реальные цены.'} Реальные данные — переключатель «Режим данных» → «Реальные данные».</div>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2  border border-line bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t border-line py-4">
         <div>
           <div className="eyebrow text-fg-3">{pr.ticker} · {pr.cls}</div>
           <div className="font-display text-[34px] leading-none">{pr.name}</div>
@@ -177,7 +177,7 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
         <div className="ml-auto flex flex-col items-end gap-2">
           <div className="flex flex-wrap gap-2">
             {pr.binance && <Button variant="primary" onClick={loadBinance} disabled={loading}>{loading ? 'Загрузка…' : 'Реальные цены · Binance'}</Button>}
-            <label className="inline-flex cursor-pointer items-center  border border-line bg-surface-2 px-2.5 py-1.5 text-[13px] font-medium hover:border-fg-3">CSV (Yahoo Finance)<input type="file" accept=".csv" className="hidden" onChange={(e) => e.target.files?.[0] && loadCsv(e.target.files[0])} /></label>
+            <label className="inline-flex cursor-pointer items-center border border-line bg-surface-2 px-2.5 py-1.5 text-[13px] font-medium hover:border-fg-3">CSV (Yahoo Finance)<input type="file" accept=".csv" className="hidden" onChange={(e) => e.target.files?.[0] && loadCsv(e.target.files[0])} /></label>
             {real?.id === p.profile && <Button variant="ghost" onClick={() => setReal(null)}>× модель</Button>}
           </div>
           <div className="num text-[13px] text-fg-3">{real?.id === p.profile ? <span className="text-good">● {hist.source}</span> : '○ откалиброванная модель (синтетика)'} · σ {pct(M.vol, 1)}</div>
@@ -189,7 +189,7 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
           <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
             {FACTORS.map((f, k) => fa.B[k] !== 0 && (
               <div key={f} className="flex items-center gap-2 text-[13px]"><span className="w-16 text-fg-2">{f}</span>
-                <div className="h-1.5 flex-1 rounded-full bg-surface-2"><div className="h-1.5 rounded-full bg-accent" style={{ width: Math.min(100, Math.abs(fa.B[k]) / 2 * 100) + '%', opacity: fa.B[k] < 0 ? 0.5 : 1 }} /></div>
+                <div className="h-1.5 flex-1 rounded-full bg-surface-2"><div className="h-1.5 bg-accent" style={{ width: Math.min(100, Math.abs(fa.B[k]) / 2 * 100) + '%', opacity: fa.B[k] < 0 ? 0.5 : 1 }} /></div>
                 <span className="num w-10 text-right">{fmt(fa.B[k], 2)}</span></div>
             ))}
             <div className="flex items-center gap-2 text-[13px]"><span className="w-16 text-fg-2">Специф.</span><span className="num ml-auto">σ {pct(fa.idio, 0)}</span></div>
@@ -199,7 +199,7 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
       <AssetNews id={p.profile} name={pr.name} />
       <NewsImpact asset={p.profile} name={pr.name} kw={newsKw(p.profile, pr.name)} />
       <StatsCard items={[
-        { label: <ML k="sharpe">Sharpe</ML>, value: fmt(M.sharpe, 3), tone: 'accent' },
+        { label: <ML k="sharpe">Sharpe</ML>, value: fmt(M.sharpe, 3) },
         { label: <ML k="sortino">Sortino</ML>, value: fmt(M.sortino, 3) },
         { label: <ML k="mdd">Max drawdown</ML>, value: pct(M.mdd, 1), tone: 'bad', hint: `Calmar ${fmt(M.calmar, 2)}` },
         { label: <ML k="alpha">{hist.noBench ? 'Бета / альфа' : 'Alpha (Йенсен)'}</ML>, value: hist.noBench ? '—' : pct(M.alpha, 2), tone: hist.noBench ? undefined : tone(M.alpha), hint: hist.noBench ? 'нет бенчмарка' : `β = ${fmt(M.beta, 3)}${real?.id === p.profile ? (pr.binance ? ' к BTC' : '') : ` (истинная ${pr.beta})`}` },
@@ -208,7 +208,7 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
       ]} />
       <Panel title="Цена актива и бенчмарка" actions={<CsvButton rows={() => series} />}>
         <LineChartBox data={series} x="t" height={280} xLabel="годы" logY
-          series={[{ key: 'asset', name: pr.name, color: 'var(--accent)', width: 2 }, ...(hist.noBench ? [] : [{ key: 'market', name: real?.id === p.profile ? 'BTC (индекс)' : 'рынок (индекс 100)', color: 'var(--fg-3)', width: 1.5 }])]} />
+          series={[{ key: 'asset', name: pr.name, color: 'var(--market)', width: 2 }, ...(hist.noBench ? [] : [{ key: 'market', name: real?.id === p.profile ? 'BTC (индекс)' : 'рынок (индекс 100)', color: 'var(--fg-3)', width: 1.5 }])]} />
       </Panel>
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Просадки (underwater)">
@@ -231,7 +231,7 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
           ]} />
           <Panel title="Веер прогноза">
             <LineChartBox data={fc.fan} x="t" height={200} xLabel="дней вперёд"
-              series={[{ key: 'p95', name: '95%', color: 'var(--s1)', dash: true }, { key: 'p75', name: '75%', color: 'var(--s1)' }, { key: 'p50', name: 'медиана', color: 'var(--accent)', width: 2.5 }, { key: 'p25', name: '25%', color: 'var(--s1)' }, { key: 'p05', name: '5%', color: 'var(--s1)', dash: true }]} refY={[{ v: S0, label: 'сейчас' }]} />
+              series={[{ key: 'p95', name: '95%', color: 'var(--d3)', dash: true }, { key: 'p75', name: '75%', color: 'var(--d3)' }, { key: 'p50', name: 'медиана', color: 'var(--accent)', width: 2.5 }, { key: 'p25', name: '25%', color: 'var(--d3)' }, { key: 'p05', name: '5%', color: 'var(--d3)', dash: true }]} refY={[{ v: S0, label: 'сейчас' }]} />
           </Panel>
         </div>
       </div>
@@ -253,24 +253,24 @@ function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) =>
   const list = REGISTRY.filter((a) => (g === 'all' || a.group === g) && (!ql || a.name.toLowerCase().includes(ql) || a.ticker.toLowerCase().includes(ql) || a.id.includes(ql)))
   const groups = (['all', 'stock', 'crypto', 'commodity', 'index', 'bond'] as const)
   return (
-    <div className=" border border-line bg-surface px-4 py-3">
+    <div className="border-t border-line py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="⌕  Тикер или название: NVDA, золото, sol…" aria-label="Поиск актива"
-          className="num w-full max-w-[300px]  border border-line bg-bg px-2.5 py-1.5 text-[13px] outline-none placeholder:text-fg-3 focus:border-accent"
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тикер или название: NVDA, золото, sol…" aria-label="Поиск актива"
+          className="num w-full max-w-[300px] border border-line bg-bg px-2.5 py-1.5 text-[13px] outline-none placeholder:text-fg-3 focus:border-accent"
           onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) onPick(list[0].id) }} />
         <div className="flex flex-wrap gap-1">
           {groups.map((k) => (
-            <button key={k} type="button" onClick={() => setG(k)} className={'cursor-pointer  border px-2.5 py-1 text-[13px] ' + (g === k ? 'border-accent text-fg' : 'border-line text-fg-2 hover:border-fg-3')}>
+            <button key={k} type="button" onClick={() => setG(k)} aria-pressed={g === k} className="chip">
               {k === 'all' ? 'Все' : GROUP_LABEL[k]} <span className="num text-fg-3">{k === 'all' ? REGISTRY.length : REGISTRY.filter((a) => a.group === k).length}</span>
             </button>
           ))}
         </div>
-        <a href={'#/analyze/' + value} className="ml-auto  bg-accent px-3 py-1.5 text-[13px] font-medium text-accent-fg hover:brightness-110">Анализ: вход, TP и SL</a>
+        <a href={'#/analyze/' + value} className="btn btn-main ml-auto">Анализ: вход, TP и SL</a>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-1.5 sm:max-h-[92px] sm:overflow-y-auto sm:overscroll-contain">
+      <div className="mt-2.5 flex flex-wrap gap-1.5 sm:max-h-[132px] sm:overflow-y-auto sm:overscroll-contain">
         {list.map((a) => (
           <button key={a.id} type="button" onClick={() => onPick(a.id)} title={a.cls}
-            className={'num cursor-pointer  border px-2 py-0.5 text-[13px] ' + (a.id === value ? 'border-accent bg-accent/15 text-fg' : 'border-line text-fg-2 hover:border-fg-3 hover:text-fg')}>
+            aria-pressed={a.id === value} className="chip num">
             {a.ticker.split(' ')[0]} <span className="font-sans text-fg-3">{a.name}</span>
           </button>
         ))}

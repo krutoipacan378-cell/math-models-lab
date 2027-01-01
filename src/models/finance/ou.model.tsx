@@ -82,7 +82,7 @@ export const model = defineModel<P>({
       { tex: 'dX_t = \\theta(\\mu - X_t)\\,dt + \\sigma\\,dW_t' },
       { tex: 'X_{t+\\Delta} = \\mu + (X_t-\\mu)e^{-\\theta\\Delta} + \\sigma\\sqrt{\\tfrac{1-e^{-2\\theta\\Delta}}{2\\theta}}\\,Z', caption: 'Точная дискретизация' },
       { tex: '\\hat\\theta = -\\frac{\\ln \\hat b}{\\Delta},\\quad \\hat\\mu = \\frac{\\hat a}{1-\\hat b},\\quad t_{1/2} = \\frac{\\ln 2}{\\theta}' },
-      { tex: 'X_\\infty \\sim \\mathcal N\\!\\left(\\mu,\; \\frac{\\sigma^2}{2\\theta}\\right)' },
+      { tex: 'X_\\infty \\sim \\mathcal N\\!\\left(\\mu,\\; \\frac{\\sigma^2}{2\\theta}\\right)' },
     ],
     watch: 'OU колеблется внутри полосы $\\mu \\pm 2\\sigma/\\sqrt{2\\theta}$ (серые линии), а ГБД с теми же шоками уходит куда угодно. Нижний блок показывает важный практический факт: $\\hat\\mu$ оценивается хорошо, а скорость возврата $\\hat\\theta$ — плохо и со смещением вверх, если ряд короче нескольких периодов полураспада.',
     applications: 'Модели процентных ставок (Васичек, Халл–Уайт), парный трейдинг и статистический арбитраж, модели волатильности (Хестон), цены на сырьё и электроэнергию, физика (скорость броуновской частицы с трением).',

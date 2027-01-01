@@ -59,7 +59,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
   const steps: Step[] = ok && lin ? [
     { title: 'Матрица переходов', text: '$P_{ij}$ — вероятность перейти из состояния $i$ в $j$ за один шаг; каждая строка в сумме даёт 1.', tex: `P = ${texM(P)}` },
     { title: 'Условие стационарности', text: 'Ищем распределение, которое не меняется после шага: $\\pi P = \\pi$. Это левый собственный вектор $P$ с собственным значением 1. Одно уравнение лишнее — заменяем его нормировкой.', tex: `${texM(lin.A)}\\,\\pi^\\top = ${texM(lin.b.map((x) => [x]))}` },
-    { title: 'Решение (метод Гаусса)', tex: `\\pi = (${(lin.x ?? []).map((x) => x.toFixed(5)).join(',\;')})` },
+    { title: 'Решение (метод Гаусса)', tex: `\\pi = (${(lin.x ?? []).map((x) => x.toFixed(5)).join(',\\;')})` },
     { title: 'Проверка степенным методом', text: `Итерации $\\pi_{k+1} = \\tfrac12(\\pi_k P + \\pi_k)$ (ленивая цепь сходится и для периодических) сошлись за ${st?.iterations} шагов к тому же вектору. Расхождение: ${fmt(Math.max(...(lin.x ?? []).map((x, i) => Math.abs(x - pi[i]))), 2)}.` },
     { title: 'Интерпретация', text: `Доля времени в состоянии $i$ в долгой симуляции → $\\pi_i$; среднее время возврата $= 1/\\pi_i$: ${pi.map((x, i) => `${lab(i)} — ${fmt(1 / x, 3)}`).join(', ')} шагов.` },
   ] : []
@@ -69,10 +69,10 @@ function View({ params: p, setParams }: ViewProps<P>) {
       <Panel title="Матрица переходов" actions={<>{[2, 3, 4, 5].map((k) => <Button key={k} active={n === k} onClick={() => resize(k)}>{k}×{k}</Button>)}<Button onClick={normalize}>Нормировать строки</Button></>}>
         <div className="overflow-x-auto">
           <table className="border-separate border-spacing-1 text-[13px]">
-            <thead><tr><th className="text-[13px] font-normal text-fg-3">из ↓ / в →</th>{P.map((_, j) => <th key={j} className="font-medium" style={{ color: `var(--s${j + 1})` }}>{lab(j)}</th>)}<th className="text-[13px] font-normal text-fg-3">Σ</th></tr></thead>
+            <thead><tr><th className="text-[13px] font-normal text-fg-3">из ↓ / в →</th>{P.map((_, j) => <th key={j} className="font-medium"><span style={{ color: `var(--s${j + 1})` }}>■</span> {lab(j)}</th>)}<th className="text-[13px] font-normal text-fg-3">Σ</th></tr></thead>
             <tbody>{P.map((r, i) => (
-              <tr key={i}><th className="pr-2 text-right font-medium" style={{ color: `var(--s${i + 1})` }}>{lab(i)}</th>
-                {r.map((x, j) => <td key={j}><input key={x} defaultValue={x} className="num w-16  border border-line bg-surface-2 px-1 py-1 text-center outline-none focus:border-accent" onBlur={(e) => set(i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></td>)}
+              <tr key={i}><th className="pr-2 text-right font-medium">{lab(i)}</th>
+                {r.map((x, j) => <td key={j}><input key={x} defaultValue={x} className="num w-16 border border-line bg-surface-2 px-1 py-1 text-center outline-none focus:border-accent" onBlur={(e) => set(i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></td>)}
                 <td className={'num pl-2 ' + (Math.abs(rowSums[i] - 1) > 1e-6 ? 'text-bad' : 'text-fg-3')}>{fmt(rowSums[i], 3)}</td></tr>
             ))}</tbody>
           </table>
@@ -91,10 +91,10 @@ function View({ params: p, setParams }: ViewProps<P>) {
             <div className="space-y-2">
               {pi.map((x, i) => (
                 <div key={i} className="grid grid-cols-[60px_1fr_110px] items-center gap-2 text-[13px]">
-                  <span style={{ color: `var(--s${i + 1})` }}>{lab(i)}</span>
+                  <span><span style={{ color: `var(--s${i + 1})` }}>■</span> {lab(i)}</span>
                   <div className="space-y-0.5">
                     <div className="h-2.5 " style={{ width: x * 100 + '%', background: `var(--s${i + 1})` }} />
-                    <div className="h-2.5  opacity-50" style={{ width: (s?.freq[i] ?? 0) * 100 + '%', background: `var(--s${i + 1})` }} />
+                    <div className="h-2.5 opacity-50" style={{ width: (s?.freq[i] ?? 0) * 100 + '%', background: `var(--s${i + 1})` }} />
                   </div>
                   <span className="num text-right">{fmt(x, 4)} | {s ? fmt(s.freq[i], 4) : '—'}</span>
                 </div>

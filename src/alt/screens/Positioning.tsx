@@ -116,7 +116,7 @@ function IdxBar({ v }: { v: number }) {
   if (!Number.isFinite(v)) return <>—</>
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="relative hidden h-[3px] w-[52px] bg-[var(--alt-line-2)] sm:inline-block"><span className="absolute top-[-3px] h-[9px] w-[3px] bg-[var(--alt-accent)]" style={{ left: `calc(${v}% - 1.5px)` }} /></span>
+      <span className="relative hidden h-[3px] w-[52px] bg-[var(--alt-line-2)] sm:inline-block"><span className="absolute top-[-3px] h-[9px] w-[3px] bg-[var(--market)]" style={{ left: `calc(${v}% - 1.5px)` }} /></span>
       <span className="inline-block w-[24px] text-right">{v.toFixed(0)}</span>
     </span>
   )
@@ -170,16 +170,16 @@ function NetChart({ m }: { m: Market }) {
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${m.name}: нетто-позиции спекулянтов и хеджеров`}>
         {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke={Math.abs(t) < step / 1e6 ? 'var(--alt-fg-3)' : 'var(--alt-line)'} /><text x={pl - 5} y={y(t) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(t)}</text></g>)}
         {years.map(({ d, i }) => <g key={d}><line x1={x(i)} x2={x(i)} y1={pt} y2={H - pb} stroke="var(--alt-line)" /><text x={x(i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(0, 4)}</text></g>)}
-        <path d={path(m.comm)} fill="none" stroke="#f97316" strokeWidth={1.6} /><path d={path(m.spec)} fill="none" stroke="#38bdf8" strokeWidth={2} />
-        {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(m.comm[hover])} r={3.5} fill="#f97316" /><circle cx={x(hover)} cy={y(m.spec[hover])} r={3.5} fill="#38bdf8" /></>}
+        <path d={path(m.comm)} fill="none" stroke="var(--s3)" strokeWidth={1.75} strokeDasharray="6 3" /><path d={path(m.spec)} fill="none" stroke="var(--s1)" strokeWidth={2} />
+        {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(m.comm[hover])} r={3.5} fill="var(--s3)" /><circle cx={x(hover)} cy={y(m.spec[hover])} r={3.5} fill="var(--s1)" /></>}
       </svg>
       {hover != null && (
         <div className="alt-pos-tip num pointer-events-none absolute top-2 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
           <div className="text-[var(--alt-fg-3)]">{ruDate(m.dates[hover])}</div>
-          <div><span style={{ color: '#38bdf8' }}>■</span> спекулянты {signed(m.spec[hover])}</div><div><span style={{ color: '#f97316' }}>■</span> хеджеры {signed(m.comm[hover])}</div>
+          <div><span style={{ color: 'var(--s1)' }}>■</span> спекулянты {signed(m.spec[hover])}</div><div><span style={{ color: 'var(--s3)' }}>■</span> хеджеры {signed(m.comm[hover])}</div>
         </div>
       )}
-      <div className="num flex gap-4 px-3 pb-2 text-[13px] text-[var(--alt-fg-2)]"><span><span style={{ color: '#38bdf8' }}>━</span> крупные спекулянты</span><span><span style={{ color: '#f97316' }}>━</span> хеджеры</span></div>
+      <div className="num flex gap-4 px-3 pb-2 text-[13px] text-[var(--alt-fg-2)]"><span><span style={{ color: 'var(--s1)' }}>━</span> крупные спекулянты</span><span><span style={{ color: 'var(--s3)' }}>╍</span> хеджеры</span></div>
     </div>
   )
 }

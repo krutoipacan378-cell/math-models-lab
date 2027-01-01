@@ -93,7 +93,7 @@ export function WhatIf({ pos, years, onApply }: { pos: WPos[]; years: number; on
       {M.loading ? <div className="py-5 text-[13px] text-fg-3">Загрузка цен…</div> : !calc ? (side === 'buy' || have > 0) && <div className="mt-3"><Note tone="warn">Не хватает данных для расчёта: нужны цены всех позиций минимум за 60 дней и сумма больше нуля.</Note></div> : (
         <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div className="overflow-x-auto"><table className="w-full text-[13px]">
-            <thead className="text-[13px] uppercase tracking-[0.06em] text-fg-3"><tr><th className="py-1 text-left font-medium">Показатель</th><th className="pr-3 text-right font-medium">Сейчас</th><th className="pr-3 text-right font-medium">После</th><th /></tr></thead>
+            <thead className="text-[13px] text-fg-3"><tr><th className="py-1 text-left font-medium">Показатель</th><th className="pr-3 text-right font-medium">Сейчас</th><th className="pr-3 text-right font-medium">После</th><th /></tr></thead>
             <tbody>
               {row('Стоимость портфеля', calc.a.nav, calc.b.nav, usd, '', false)}
               {row('Волатильность в год', calc.a.vol, calc.b.vol, p1)}
@@ -138,7 +138,7 @@ export function Shocks({ pos, years }: { pos: WPos[]; years: number }) {
         {M.loading ? <div className="text-[13px] text-fg-3">Загрузка цен…</div> : !fit || !res ? <Note tone="warn">Не хватает данных для расчёта.</Note> : (
           <div>
             <div className="mb-3 flex items-baseline gap-3"><span className={'al-tot num text-[28px] font-medium leading-none ' + (tot < 0 ? 'text-bad' : 'text-good')}>{usd(tot)}</span><span className="num text-[13px] text-fg-2">{(tot / nav >= 0 ? '+' : '−') + pct(Math.abs(tot / nav), 1)} портфеля</span></div>
-            <ul className="space-y-1.5">{res.map((x) => <li key={x.id} className="grid grid-cols-[56px_minmax(0,1fr)_72px_56px] items-center gap-2 text-[13px]"><span className="font-medium">{tk(x.id)}</span><span className="relative h-2  bg-surface-2"><span className={'absolute inset-y-0 left-0  ' + (x.usd < 0 ? 'bg-bad' : 'bg-good')} style={{ width: (Math.abs(x.usd) / mx) * 100 + '%' }} /></span><span className="num text-right">{usd(x.usd)}</span><span className="num text-right text-fg-3">{Math.abs(x.r) < 0.005 ? '0%' : (x.r > 0 ? '+' : '−') + pct(Math.abs(x.r), 0)}</span></li>)}</ul>
+            <ul className="space-y-1.5">{res.map((x) => <li key={x.id} className="grid grid-cols-[56px_minmax(0,1fr)_72px_56px] items-center gap-2 text-[13px]"><span className="font-medium">{tk(x.id)}</span><span className="relative h-2 bg-surface-2"><span className={'absolute inset-y-0 left-0  ' + (x.usd < 0 ? 'bg-bad' : 'bg-good')} style={{ width: (Math.abs(x.usd) / mx) * 100 + '%' }} /></span><span className="num text-right">{usd(x.usd)}</span><span className="num text-right text-fg-3">{Math.abs(x.r) < 0.005 ? '0%' : (x.r > 0 ? '+' : '−') + pct(Math.abs(x.r), 0)}</span></li>)}</ul>
           </div>
         )}
       </div>

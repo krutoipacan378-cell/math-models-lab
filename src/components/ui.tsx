@@ -7,7 +7,7 @@ export function Panel({ title, actions, children, className = '', bodyClass = ''
     <section className={'panel min-w-0 ' + className}>
       {(title || actions) && (
         <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 pt-3">
-          <h3 className="caps min-w-0">{title}</h3>
+          <h3 className="min-w-0 text-[17px] font-normal leading-snug">{title}</h3>
           <div className="flex flex-wrap items-center gap-1.5">{actions}</div>
         </header>
       )}

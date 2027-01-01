@@ -111,13 +111,13 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
   const i22 = calc.stress.findIndex((s) => s.name.startsWith('Инфляция'))
   return (
     <>
-      <div className=" border border-line bg-surface px-4 py-2.5 text-[13px] text-fg-2">
+      <div className="border-t border-line py-2.5 text-[13px] text-fg-2">
         <span className="text-good">●</span> Реальные дневные цены: {used.map((x) => tk(x.id)).join(', ')} · период {fmtDate(calc.start)} — {fmtDate(calc.end)} ({calc.T} торговых дней США){calc.late.length ? ` · окно сокращено: история ${calc.late.map((x) => tk(x.id)).join(', ')} начинается позже` : ''}.
         <span className="text-fg-3"> Источники: Yahoo Finance, Binance (крипта). Цены крипты берутся на даты торгов США.</span><MetricInfo k="pfMode" />
       </div>
       {noData.length > 0 && <Note tone="warn">Нет данных: {noData.map((x) => nm(x.id)).join(', ')} — биржевых котировок нет, позиция исключена, веса остальных пропорционально пересчитаны ({pct(noData.reduce((a, x) => a + x.w, 0) / (wSum + noData.reduce((a, x) => a + x.w, 0)), 1)} капитала).</Note>}
       <StatsCard items={[
-        { label: <ML k="pfVar">VaR {pct(p.conf, 0)} · {p.horizon}д (история)</ML>, value: money(calc.hVaR * p.nav), tone: 'accent', hint: `${pct(calc.hVaR, 2)} NAV · бутстреп ${money(calc.bVaR)} · норм. ${money(calc.pVaR * p.nav)}` },
+        { label: <ML k="pfVar">VaR {pct(p.conf, 0)} · {p.horizon}д (история)</ML>, value: money(calc.hVaR * p.nav), hint: `${pct(calc.hVaR, 2)} NAV · бутстреп ${money(calc.bVaR)} · норм. ${money(calc.pVaR * p.nav)}` },
         { label: <ML k="cvar">Expected Shortfall</ML>, value: money(calc.hES * p.nav), hint: `бутстреп ${money(calc.bES)} · норм. ${money(calc.pES * p.nav)}` },
         { label: <ML k="pfVol">Волатильность · год</ML>, value: pct(calc.vol, 2), hint: `средняя доходность ${pct(calc.muP, 2)}` },
         { label: <ML k="pfSharpe">Sharpe (история)</ML>, value: fmt(sharpe, 3), tone: sharpe > 0.5 ? 'good' : undefined, hint: `rf = ${pct(p.rf, 1)}` },
@@ -136,7 +136,7 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
                 <td><span className="mr-2 inline-block h-2 w-2 " style={{ background: col(i) }} />{nm(x.id)}</td>
                 <td className="num text-right">{pct(W[i], 1)}</td><td className="num text-right text-fg-2">{fmt(W[i] * p.nav, 4)}</td>
                 <td className="num text-right text-fg-2">{pct(Math.sqrt(calc.cov[i][i]), 1)}</td><td className={'num text-right ' + (calc.mu[i] >= 0 ? 'text-fg-2' : 'text-bad')}>{pct(calc.mu[i], 1)}</td>
-                <td><div className="h-2  bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, calc.rc[i]) * 100 + '%', background: col(i) }} /></div></td>
+                <td><div className="h-2 bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, calc.rc[i]) * 100 + '%', background: col(i) }} /></div></td>
                 <td className={'num text-right ' + (calc.rc[i] > W[i] * 1.5 ? 'text-accent' : '')}>{pct(calc.rc[i], 1)}</td>
                 <td className={'num text-right ' + (!Number.isFinite(v22) ? 'text-fg-3' : v22 < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(v22) ? pct(v22, 1) : 'нет данных'}</td>
                 <td className="num text-right text-fg-3">{fmtDate(x.s.last)}</td>
@@ -160,7 +160,7 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
           <div className="mt-2 text-[13px] text-fg-3">Как изменилась бы стоимость портфеля с текущими весами за реальный период. Кризисы 2000 и 2008 — до начала данных (10 лет истории); они остались в режиме «Модель».</div>
         </Panel>
         <Panel title={`Кривая капитала портфеля · ${fmtDate(calc.start)} — ${fmtDate(calc.end)}`}>
-          <LineChartBox data={calc.curve} x="k" height={170} xFmt={dt} logY legend={false} series={[{ key: 'eq', name: 'капитал (=1)', color: 'var(--accent)', width: 2 }]} refY={[{ v: 1, label: '' }]} />
+          <LineChartBox data={calc.curve} x="k" height={170} xFmt={dt} logY legend={false} series={[{ key: 'eq', name: 'капитал (=1)', color: 'var(--market)', width: 2 }]} refY={[{ v: 1, label: '' }]} />
           <LineChartBox data={calc.curve} x="k" height={110} xFmt={dt} legend={false} series={[{ key: 'dd', name: 'просадка', color: 'var(--bad)', area: true, width: 1.2 }]} />
         </Panel>
       </div>
@@ -172,7 +172,7 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
           </Panel>
         ) : <Note>3D-ландшафт: выберите в параметрах два разных актива с ненулевым весом и данными.</Note>}
         <Panel title={`P&L за ${p.horizon} дн. · бутстреп 20 000 сценариев из реальных дней`}>
-          <Histogram bins={calc.bins} height={240} color="var(--s1)" xLabel="P&L, $M" refLines={[{ v: -calc.bVaR, label: `VaR ${pct(p.conf, 0)}` }, { v: -calc.bES, label: 'ES' }]} />
+          <Histogram bins={calc.bins} height={240} xLabel="P&L, $M" refLines={[{ v: -calc.bVaR, label: `VaR ${pct(p.conf, 0)}` }, { v: -calc.bES, label: 'ES' }]} />
           <div className="mt-1 text-[13px] text-fg-3">Случайно выбираются целые реальные дни (все активы вместе) — сохраняются фактические корреляции и толстые хвосты.</div>
         </Panel>
       </div>
@@ -182,7 +182,7 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
             <thead><tr><th />{used.map((x) => <th key={x.id} className="px-1 font-normal text-fg-3">{tk(x.id)}</th>)}</tr></thead>
             <tbody>{used.map((a, i) => (
               <tr key={a.id}><th className="pr-2 text-right font-normal text-fg-3">{tk(a.id)}</th>
-                {used.map((b, j) => <td key={b.id} className="h-7 min-w-[40px]  text-center" title={`${nm(a.id)} / ${nm(b.id)}`} style={corrCell(calc.corr[i][j])}>{fmt(calc.corr[i][j], 2)}</td>)}
+                {used.map((b, j) => <td key={b.id} className="h-7 min-w-[40px] text-center" title={`${nm(a.id)} / ${nm(b.id)}`} style={corrCell(calc.corr[i][j])}>{calc.corr[i][j].toFixed(2).replace('-', '−')}</td>)}
               </tr>))}</tbody>
           </table>
         </div>

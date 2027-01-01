@@ -5,6 +5,7 @@ import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
 import { Button, CsvButton, Note, Panel, StatsCard, inputCls } from '../../components/ui'
 import { CanvasPlot } from '../../components/CanvasCharts'
+import { haloText } from '../../hooks/useCanvas'
 import { covOf, frontierUnconstrained, maxSharpeLongOnly, minVarLongOnly, parseAssets, parseCorr, portStats, type Asset } from './markowitz.compute'
 import { cholesky } from '../../lib/linalg'
 import { linspace } from '../../lib/stats'
@@ -111,7 +112,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
               ctx.strokeStyle = pal.fg2; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); res.ineff.forEach((q, i) => (i ? ctx.lineTo(sc.sx(q.sigma), sc.sy(q.mu)) : ctx.moveTo(sc.sx(q.sigma), sc.sy(q.mu)))); ctx.stroke(); ctx.setLineDash([])
               ctx.strokeStyle = pal.fg; ctx.lineWidth = 2.5; ctx.beginPath(); res.eff.forEach((q, i) => (i ? ctx.lineTo(sc.sx(q.sigma), sc.sy(q.mu)) : ctx.moveTo(sc.sx(q.sigma), sc.sy(q.mu)))); ctx.stroke()
               if (tanSt) { ctx.strokeStyle = pal.s[1]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sc.sx(0), sc.sy(p.rf)); ctx.lineTo(sc.sx(xMax), sc.sy(p.rf + sharpe * xMax)); ctx.stroke() }
-              const dot = (x: number, y: number, c: string, label: string, r = 6) => { ctx.fillStyle = c; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(x), sc.sy(y), r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; ctx.fillText(label, sc.sx(x) + 9, sc.sy(y) + 4) }
+              const dot = (x: number, y: number, c: string, label: string, r = 6) => { ctx.fillStyle = c; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(x), sc.sy(y), r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; haloText(ctx, label, sc.sx(x) + 9, sc.sy(y) + 4, pal.surface) }
               assets.forEach((a, i) => dot(a.sigma, a.mu, pal.s[i], a.name, 5))
               dot(gmvSt.sigma, gmvSt.mu, pal.fg, 'мин. дисперсия')
               if (tanSt) dot(tanSt.sigma, tanSt.mu, pal.s[1], 'max Sharpe', 7)
@@ -140,7 +141,7 @@ export const model = defineModel<P>({
   paramsSchema: [
     { key: 'assets', label: 'Активы', kind: 'text', hidden: true, default: 'Акции;0.09;0.18\nОблигации;0.035;0.06\nЗолото;0.05;0.15\nНедвижимость;0.07;0.14' },
     { key: 'corr', label: 'Корреляции', kind: 'text', hidden: true, default: '1 0.1 0.05 0.5\n0.1 1 0.2 0.2\n0.05 0.2 1 0.1\n0.5 0.2 0.1 1' },
-    { key: 'rf', label: 'Безрисковая ставка r_f', kind: 'number', min: 0, max: 0.1, step: 0.005, default: 0.02 },
+    { key: 'rf', label: 'Безрисковая ставка', kind: 'number', min: 0, max: 0.1, step: 0.005, default: 0.02 },
     { key: 'shorts', label: 'Показать границу с шортами', kind: 'boolean', default: true },
     { key: 'iterations', label: 'Случайных портфелей', kind: 'number', min: 1000, max: 1000000, default: 20000, log: true, integer: true },
     { key: 'seed', label: 'Seed ГПСЧ', kind: 'number', min: 1, max: 9999, default: 4, integer: true, step: 1 },
@@ -153,7 +154,7 @@ export const model = defineModel<P>({
   explanation: {
     what: 'Марковиц (1952) предложил выбирать портфель не по доходности, а по паре «доходность — риск». Портфели, у которых при данной доходности минимальна дисперсия, образуют **эффективную границу**. Из-за корреляций меньше 1 риск портфеля меньше среднего риска активов — это и есть диверсификация.\n\nГраница здесь считается точно: для каждой целевой доходности решается задача квадратичного программирования (перебором множеств активов с ненулевыми весами). Касательный портфель максимизирует коэффициент Шарпа — наклон линии из безрисковой ставки.',
     formulas: [
-      { tex: '\\min_w\; w^\\top\\Sigma w \\quad \\text{s.t.}\; \\mathbf 1^\\top w = 1,\; \\mu^\\top w = \\mu^*,\; w \\ge 0' },
+      { tex: '\\min_w\\; w^\\top\\Sigma w \\quad \\text{s.t.}\\; \\mathbf 1^\\top w = 1,\\; \\mu^\\top w = \\mu^*,\\; w \\ge 0' },
       { tex: '\\text{Sharpe}(w) = \\frac{\\mu^\\top w - r_f}{\\sqrt{w^\\top \\Sigma w}},\\qquad w_{\\tan} \\propto \\Sigma^{-1}(\\mu - r_f\\mathbf 1)' },
       { tex: '\\sigma_p^2 = \\sum_i\\sum_j w_i w_j \\rho_{ij}\\sigma_i\\sigma_j' },
     ],

@@ -32,7 +32,7 @@ const GROUPS = [...new Set(CONFIG.markets.map((c) => c.group))]
 const CHIP = 'pr-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
 
 function Bar({ p }: { p: number }) {
-  return <span className="block h-[7px] w-full bg-[var(--alt-panel-2)]"><span className="block h-full  bg-[var(--alt-accent)]" style={{ width: `${Math.max(0, Math.min(1, p || 0)) * 100}%` }} /></span>
+  return <span className="block h-[7px] w-full bg-[var(--alt-panel-2)]"><span className="block h-full bg-[var(--alt-accent)]" style={{ width: `${Math.max(0, Math.min(1, p || 0)) * 100}%` }} /></span>
 }
 
 export default function Prediction() {
@@ -60,7 +60,7 @@ export default function Prediction() {
   const live = lv.status === 'ok' && !lv.stale
   return (
     <div className="space-y-3">
-      <div className="pr-warn border border-[var(--alt-warn)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-2)]"><b className="text-[var(--alt-warn)]">ИГРОВЫЕ ДЕНЬГИ.</b> На Manifold ставят очки, а не настоящие деньги. Это мнение участников сайта: оно слабее рынков с реальными ставками, особенно там, где участников мало.</div>
+      <div className="pr-warn border-l-2 border-[var(--alt-warn)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-2)]"><b className="text-[var(--alt-warn)]">ИГРОВЫЕ ДЕНЬГИ.</b> На Manifold ставят очки, а не настоящие деньги. Это мнение участников сайта: оно слабее рынков с реальными ставками, особенно там, где участников мало.</div>
       <div className="alt-grid-kpi">
         {kpi('0tz5cpps6I', 'Рецессия в США в 2027')}
         {kpi('PtpAllAQCO', 'ФРС повысит ставку в 2027')}

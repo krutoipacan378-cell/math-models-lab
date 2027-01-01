@@ -151,7 +151,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
         <div className="flex flex-col gap-4">
           <Panel title="Итог по методам" bodyClass="p-0">
             <table className="w-full text-[13px]">
-              <thead className="text-left text-[13px] uppercase tracking-wide text-fg-3"><tr><th className="px-3 py-2 font-medium">метод</th><th className="px-2 font-medium">сейчас (x, y)</th><th className="px-2 font-medium">f</th><th className="px-3 text-right font-medium">сошёлся</th></tr></thead>
+              <thead className="text-left text-[13px] tracking-wide text-fg-3"><tr><th className="px-3 py-2 font-medium">метод</th><th className="px-2 font-medium">сейчас (x, y)</th><th className="px-2 font-medium">f</th><th className="px-3 text-right font-medium">сошёлся</th></tr></thead>
               <tbody>{runs.map((r) => {
                 const i = Math.min(k, r.path.length - 1)
                 return (
@@ -217,7 +217,7 @@ export const model = defineModel<P>({
     formulas: [
       { tex: 'x_{k+1} = x_k - \\eta\\,\\nabla f(x_k)', caption: 'Градиентный спуск' },
       { tex: 'v_{k+1} = \\beta v_k - \\eta\\nabla f(x_k),\\quad x_{k+1}=x_k+v_{k+1}', caption: 'Momentum (тяжёлый шарик)' },
-      { tex: 'm_k=\\beta_1 m + (1-\\beta_1)g,\; s_k=\\beta_2 s+(1-\\beta_2)g^2,\; x_{k+1}=x_k-\\eta\\frac{\\hat m_k}{\\sqrt{\\hat s_k}+\\varepsilon}', caption: 'Adam' },
+      { tex: 'm_k=\\beta_1 m + (1-\\beta_1)g,\\; s_k=\\beta_2 s+(1-\\beta_2)g^2,\\; x_{k+1}=x_k-\\eta\\frac{\\hat m_k}{\\sqrt{\\hat s_k}+\\varepsilon}', caption: 'Adam' },
       { tex: '\\eta < \\frac{2}{L}', caption: 'Условие устойчивости GD (L — наибольшая кривизна)' },
     ],
     watch: 'На Розенброке GD быстро падает в изогнутый овраг и затем очень медленно ползёт по его дну к $(1,1)$. В «овраге» с кривизнами 1 и 25 шаг $\\eta$ ограничен большой кривизной (≤ 0.08), и по пологому направлению GD почти стоит — это плохая обусловленность. Увеличьте $\\eta$ — и GD разойдётся. Кликните по карте, чтобы запустить из другой точки.',

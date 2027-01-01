@@ -20,14 +20,14 @@ const REFRESH = 5 * MIN
 /* ---------- типы событий ---------- */
 type EvType = 'earthquake' | 'wildfires' | 'severeStorms' | 'volcanoes' | 'seaLakeIce' | 'floods' | 'other' | 'news'
 const TYPES: Record<EvType, { label: string; short: string; glyph: string; color: string }> = {
-  earthquake: { label: 'Землетрясения', short: 'Землетр.', glyph: '●', color: '#facc15' },
-  wildfires: { label: 'Пожары', short: 'Пожар', glyph: '▲', color: '#f97316' },
-  severeStorms: { label: 'Штормы', short: 'Шторм', glyph: '◆', color: '#a78bfa' },
-  volcanoes: { label: 'Вулканы', short: 'Вулкан', glyph: '■', color: '#ef4444' },
-  seaLakeIce: { label: 'Лёд', short: 'Лёд', glyph: '◇', color: '#67e8f9' },
-  floods: { label: 'Наводнения', short: 'Наводн.', glyph: '▼', color: '#3b82f6' },
-  other: { label: 'Другое', short: 'Другое', glyph: '✱', color: '#94a3b8' },
-  news: { label: 'Новости', short: 'Новость', glyph: '○', color: '#38bdf8' },
+  earthquake: { label: 'Землетрясения', short: 'Землетр.', glyph: '●', color: 'var(--s1)' },
+  wildfires: { label: 'Пожары', short: 'Пожар', glyph: '▲', color: 'var(--s3)' },
+  severeStorms: { label: 'Штормы', short: 'Шторм', glyph: '◆', color: 'var(--s2)' },
+  volcanoes: { label: 'Вулканы', short: 'Вулкан', glyph: '■', color: 'var(--s5)' },
+  seaLakeIce: { label: 'Лёд', short: 'Лёд', glyph: '◇', color: 'var(--s7)' },
+  floods: { label: 'Наводнения', short: 'Наводн.', glyph: '▼', color: 'var(--s6)' },
+  other: { label: 'Другое', short: 'Другое', glyph: '✱', color: 'var(--ctl)' },
+  news: { label: 'Новости', short: 'Новость', glyph: '○', color: 'var(--fg-2)' },
 }
 const TYPE_ORDER = Object.keys(TYPES) as EvType[]
 
@@ -271,7 +271,7 @@ export default function Events() {
 
           {q.status === 'error' && <ErrorBox source="USGS earthquake feed" error={q.error} onRetry={q.reload} />}
           {e.status === 'error' && <ErrorBox source="NASA EONET" error={e.error} onRetry={e.reload} />}
-          {gRetrying && <div className="num border border-[var(--alt-warn)]/40 bg-[var(--alt-warn)]/5 px-3 py-2 text-[13px] text-[var(--alt-warn)]">GDELT пока не ответил ({gErr}). Повторяю запрос через несколько секунд — попытка {gTry + 1} из {G_TRIES}.</div>}
+          {gRetrying && <div className="num border-l-2 border-[var(--alt-warn)] px-3 py-2 text-[13px] text-[var(--alt-warn)]">GDELT пока не ответил ({gErr}). Повторяю запрос через несколько секунд — попытка {gTry + 1} из {G_TRIES}.</div>}
           {g.status === 'error' && !gRetrying && <ErrorBox source="GDELT DOC 2.0 API" error={gErr} onRetry={() => { setGTry(0); g.reload() }} />}
           {imp.status === 'error' && <ErrorBox source="справочник alt/impact-map.json" error={imp.error} onRetry={imp.reload} />}
           {[q, e, g].map((s, i) => <StaleNote key={i} st={s} />)}
@@ -279,7 +279,7 @@ export default function Events() {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Фильтр по типу">
             {TYPE_ORDER.filter((t) => counts[t] > 0 || t === 'news').map((t) => (
               <button key={t} type="button" aria-pressed={!off.has(t)} onClick={() => toggle(t)}
-                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] tracking-[0.04em] uppercase ' + (off.has(t) ? 'border-[var(--alt-line)] text-[var(--alt-fg-3)] opacity-60' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
+                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] ' + (off.has(t) ? 'border-[var(--alt-line)] text-[var(--alt-fg-3)] opacity-60' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
                 <span style={{ color: TYPES[t].color }}>{TYPES[t].glyph}</span>{TYPES[t].label}<span className="text-[var(--alt-fg-3)]">{counts[t]}</span>
               </button>
             ))}

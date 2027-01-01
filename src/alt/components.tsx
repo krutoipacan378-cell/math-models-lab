@@ -82,14 +82,14 @@ export function KpiTile({ label, value, change, changeLabel, spark, sub, tone = 
   label: ReactNode; value: ReactNode; change?: number | null; changeLabel?: string; spark?: number[]; sub?: ReactNode; tone?: 'updown' | 'neutral'
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 bg-[var(--alt-panel)] px-3 py-2.5">
+    <div className="flex min-w-0 flex-col gap-1 border-t border-[var(--alt-line)] pb-3 pt-2.5">
       <div className="alt-cap truncate">{label}</div>
       <div className="flex items-end justify-between gap-2">
-        <div className="num truncate text-[22px] leading-none font-medium tracking-tight text-[var(--alt-fg)]">{value}</div>
-        {spark && <Sparkline data={spark} width={78} height={22} tone={tone === 'neutral' ? 'accent' : 'auto'} />}
+        <div className="num truncate text-[22px] leading-none font-medium text-[var(--alt-fg)]">{value}</div>
+        {spark && <Sparkline data={spark} width={78} height={22} tone={tone === 'neutral' ? 'neutral' : 'auto'} />}
       </div>
       <div className="num flex items-center gap-2 text-[13px]">
-        {change !== undefined && <span className={tone === 'neutral' ? 'alt-acc' : toneCls(change)}>{change == null ? '—' : (change > 0 ? '▲ ' : change < 0 ? '▼ ' : '') + fmtPct(change, 1)}</span>}
+        {change !== undefined && <span className={tone === 'neutral' ? 'alt-flat' : toneCls(change)}>{change == null ? '—' : (change > 0 ? '▲ ' : change < 0 ? '▼ ' : '') + fmtPct(change, 1)}</span>}
         {changeLabel && <span className="text-[var(--alt-fg-3)]">{changeLabel}</span>}
         {sub && <span className="truncate text-[var(--alt-fg-3)]">{sub}</span>}
       </div>
@@ -168,7 +168,7 @@ export function SidePanel({ open, title, subtitle, onClose, children }: { open: 
             <div className="truncate text-[14px] font-medium text-[var(--alt-fg)]">{title}</div>
             {subtitle && <div className="alt-cap mt-1 truncate">{subtitle}</div>}
           </div>
-          <button type="button" className="alt-btn touch-hit" onClick={onClose} aria-label="Закрыть">✕ ESC</button>
+          <button type="button" className="alt-btn touch-hit" onClick={onClose} aria-label="Закрыть">Закрыть</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </aside>
@@ -192,7 +192,7 @@ export function Box({ title, right, children, className = '' }: { title?: ReactN
 /* ---------- состояния ---------- */
 export function ErrorBox({ source, error, onRetry }: { source: string; error?: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 border border-[var(--alt-down)]/40 bg-[var(--alt-down)]/5 px-3 py-3 text-[13px]">
+    <div className="flex flex-wrap items-center gap-3 border-l-2 border-[var(--alt-warn)] px-3 py-3 text-[13px]">
       <span className="alt-live off" />
       <span><b className="font-medium text-[var(--alt-fg)]">Источник недоступен</b><span className="text-[var(--alt-fg-2)]"> · {source}{error ? ` · ${error}` : ''}</span></span>
       <span className="text-[var(--alt-fg-3)]">Данные не показываются, чтобы не подменять их выдуманными.</span>
@@ -201,11 +201,11 @@ export function ErrorBox({ source, error, onRetry }: { source: string; error?: s
   )
 }
 export function Loading({ what }: { what: string }) {
-  return <div className="num px-3 py-6 text-center text-[13px] tracking-[0.1em] text-[var(--alt-fg-3)] uppercase">Загрузка · {what}…</div>
+  return <div className="num px-3 py-6 text-center text-[13px] italic text-[var(--alt-fg-3)]">Загрузка · {what}…</div>
 }
 export function StaleNote({ st }: { st: Pick<DataState<unknown>, 'stale' | 'staleReason' | 'fetchedAt'> }) {
   if (!st.stale) return null
-  return <div className="border border-[var(--alt-warn)]/40 bg-[var(--alt-warn)]/5 px-3 py-2 text-[13px] text-[var(--alt-warn)]">Источник сейчас недоступен ({st.staleReason}). Показана последняя сохранённая копия от {fmtUTC(st.fetchedAt)}.</div>
+  return <div className="border-l-2 border-[var(--alt-warn)] px-3 py-2 text-[13px] text-[var(--alt-warn)]">Источник сейчас недоступен ({st.staleReason}). Показана последняя сохранённая копия от {fmtUTC(st.fetchedAt)}.</div>
 }
 
 /* ---------- ключи ---------- */
@@ -243,12 +243,12 @@ export function SourceBar({ sources }: { sources: SourceInfo[] }) {
         <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1">
           <span className="flex items-center gap-1.5">
             <span className={'alt-live ' + (s.status === 'error' ? 'off' : s.status === 'stale' || s.status === 'planned' || s.status === 'loading' ? 'stale' : '')} />
-            <span className="alt-cap !tracking-[0.1em]">Источник</span>
+            <span className="alt-cap">Источник</span>
             {s.href ? <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-[var(--alt-fg-2)] hover:text-[var(--alt-accent)]">{s.name}</a> : <span className="text-[var(--alt-fg-2)]">{s.name}</span>}
           </span>
-          <span><span className="alt-cap !tracking-[0.1em]">Обновлено</span> <span className="text-[var(--alt-fg-2)]">{s.status === 'planned' ? 'нет данных' : fmtUTC(s.dataTime ?? s.fetchedAt ?? null)}</span></span>
-          <span><span className="alt-cap !tracking-[0.1em]">Задержка</span> <span className="text-[var(--alt-fg-2)]">{s.dataTime ? fmtDur(now - s.dataTime) : '—'}</span>{s.delayNote && <span> · {s.delayNote}</span>}</span>
-          {s.fetchedAt != null && s.dataTime != null && <span><span className="alt-cap !tracking-[0.1em]">Получено</span> <span className="text-[var(--alt-fg-2)]">{fmtUTC(s.fetchedAt)}</span></span>}
+          <span><span className="alt-cap">Обновлено</span> <span className="text-[var(--alt-fg-2)]">{s.status === 'planned' ? 'нет данных' : fmtUTC(s.dataTime ?? s.fetchedAt ?? null)}</span></span>
+          <span><span className="alt-cap">Задержка</span> <span className="text-[var(--alt-fg-2)]">{s.dataTime ? fmtDur(now - s.dataTime) : '—'}</span>{s.delayNote && <span> · {s.delayNote}</span>}</span>
+          {s.fetchedAt != null && s.dataTime != null && <span><span className="alt-cap">Получено</span> <span className="text-[var(--alt-fg-2)]">{fmtUTC(s.fetchedAt)}</span></span>}
         </div>
       ))}
     </footer>

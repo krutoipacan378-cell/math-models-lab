@@ -12,13 +12,13 @@ import type { MapPoint } from '../AltMap'
 const AltMap = lazy(() => import('../AltMap'))
 const DAY = 86400000, TTL = 6 * 3600000, RE = 6378.137, MU = 398600.4418
 const GROUPS = [
-  { id: 'stations', label: 'Станции', color: '#f5a524' },
-  { id: 'resource', label: 'Съёмка Земли', color: '#22c55e' },
-  { id: 'military', label: 'Военные', color: '#ef4444' },
-  { id: 'weather', label: 'Погода', color: '#38bdf8' },
-  { id: 'gps-ops', label: 'GPS', color: '#a78bfa' },
-  { id: 'geo', label: 'Геостационарные', color: '#f472b6' },
-  { id: 'starlink', label: 'Starlink', color: '#94a3b8' },
+  { id: 'stations', label: 'Станции', color: 'var(--s1)' },
+  { id: 'resource', label: 'Съёмка Земли', color: 'var(--s3)' },
+  { id: 'military', label: 'Военные', color: 'var(--bad)' },
+  { id: 'weather', label: 'Погода', color: 'var(--s2)' },
+  { id: 'gps-ops', label: 'GPS', color: 'var(--s5)' },
+  { id: 'geo', label: 'Геостационарные', color: 'var(--s7)' },
+  { id: 'starlink', label: 'Starlink', color: 'var(--ctl)' },
 ] as const
 type GroupId = (typeof GROUPS)[number]['id']
 const G = Object.fromEntries(GROUPS.map((g) => [g.id, g])) as Record<GroupId, (typeof GROUPS)[number]>
@@ -147,7 +147,7 @@ export default function Orbit() {
         ))}
       </div>
       {bad.map((g) => <ErrorBox key={g} source={`CelesTrak · ${G[g].label}`} error={loads[g]?.error} onRetry={() => load(g)} />)}
-      {stale.length > 0 && <div className="border border-[var(--alt-warn)]/40 px-3 py-2 text-[13px] text-[var(--alt-warn)]">CelesTrak сейчас не отвечает: {stale.map((g) => G[g].label).join(', ')} — из последней сохранённой копии.</div>}
+      {stale.length > 0 && <div className="border-l-2 border-[var(--alt-warn)] px-3 py-2 text-[13px] text-[var(--alt-warn)]">CelesTrak сейчас не отвечает: {stale.map((g) => G[g].label).join(', ')} — из последней сохранённой копии.</div>}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="alt-box min-w-0">

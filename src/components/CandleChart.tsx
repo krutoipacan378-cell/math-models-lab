@@ -198,7 +198,7 @@ export function CandleChart({ s, overlays = [], band, markers = [], levels = [],
           setHover({ i: idxAt(px), x: px, y: e.clientY - r.top })
         }} />
       {hi !== null && (
-        <div className="num pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap gap-x-3  bg-[var(--surface-solid)]/85 px-2 py-1 text-[13px] text-fg-2">
+        <div className="num pointer-events-none absolute left-3 top-2 z-10 flex flex-wrap gap-x-3 bg-[var(--surface-solid)]/85 px-2 py-1 text-[13px] text-fg-2">
           <span className="text-fg">{fmtDay(s.t[hi], 0)}</span>
           {!s.closeOnly && <><span>O {fmtP(s.o[hi])}</span><span>H {fmtP(s.h[hi])}</span><span>L {fmtP(s.l[hi])}</span></>}
           <span>C <b className="text-fg">{fmtP(s.c[hi])}</b></span>

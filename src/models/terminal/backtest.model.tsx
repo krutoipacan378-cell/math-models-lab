@@ -128,7 +128,7 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
   }, [R, n, i0, s.t, p.capital])
   return (
     <>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-1  border border-line bg-surface px-5 py-3">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-1 border-t border-line py-3">
         <div><div className="eyebrow text-fg-3">{ticker} · {def.label}{p.side === 'ls' && def.ls ? ' · лонг/шорт' : ''}<MetricInfo k="btStrat" /></div><div className="font-display text-[28px] leading-none">{name}</div></div>
         <div className="num text-[13px] text-fg-2">{dt(0)} — {dt(n - i0 - 1)} · {n - i0} дн. · капитал ${p.capital.toLocaleString('ru-RU')}</div>
         <div className="num ml-auto text-[13px] text-good">● {srcLine(s)}</div>
@@ -136,7 +136,7 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
       <div className="text-[13px] text-fg-2">{def.note}{p.side === 'ls' && !def.ls && key !== 'bh' ? ' Режим «лонг/шорт» к этой стратегии не применяется: она только покупает.' : ''}</div>
       <StatsCard items={[
         { label: <ML k="cagr">CAGR</ML>, value: pct(cs.cagr, 1), tone: cs.cagr >= 0 ? 'good' : 'bad', hint: `итого ${pct(cs.total, 1)}` },
-        { label: <ML k="sharpe">Sharpe</ML>, value: fmt(cs.sharpe, 2), tone: 'accent', hint: `B&H ${fmt(st.bh.sharpe, 2)}` },
+        { label: <ML k="sharpe">Sharpe</ML>, value: fmt(cs.sharpe, 2), hint: `B&H ${fmt(st.bh.sharpe, 2)}` },
         { label: <ML k="mdd">Max drawdown</ML>, value: pct(cs.mdd, 1), tone: 'bad', hint: `B&H ${pct(st.bh.mdd, 1)}` },
         { label: <ML k="vol">Волатильность</ML>, value: pct(cs.vol, 1), hint: `B&H ${pct(st.bh.vol, 1)}` },
         { label: <ML k="btTrades">Сделок</ML>, value: String(cur.trades.length), hint: cur.trades.some((t) => t.outI === null) ? 'последняя открыта' : 'все закрыты' },
@@ -159,15 +159,15 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
       <Panel title={<span>Сравнение всех стратегий · {ticker} · {dt(0)} — {dt(n - i0 - 1)}<MetricInfo k="btCompare" /></span>}>
         <div className="overflow-x-auto">
           <table className="w-full text-[13px] [&_td+td]:pl-3 [&_th+th]:pl-3 [&_td]:whitespace-nowrap">
-            <thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Стратегия</th><th className="text-left font-medium">Тип</th><th className="text-right font-medium">Итого</th><th className="text-right font-medium">CAGR</th><th className="text-right font-medium">Sharpe</th><th className="text-right font-medium">Волат.</th><th className="text-right font-medium">Max DD</th><th className="text-right font-medium">Сделок</th><th className="text-right font-medium">В рынке</th></tr></thead>
+            <thead><tr className="text-[13px] text-fg-3 italic"><th className="py-1 text-left font-medium">Стратегия</th><th className="text-left font-medium">Тип</th><th className="text-right font-medium">Итого</th><th className="text-right font-medium">CAGR</th><th className="text-right font-medium">Sharpe</th><th className="text-right font-medium">Волат.</th><th className="text-right font-medium">Max DD</th><th className="text-right font-medium">Сделок</th><th className="text-right font-medium">В рынке</th></tr></thead>
             <tbody>{R.defs.map((d) => { const x = st[d.key]; return (
-              <tr key={d.key} className={'border-t border-line ' + (d.key === key ? 'bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-semibold' : '')}><td className="py-1.5"><span style={{ color: colorOf(d.key) }}>■</span> {d.label}{d.key === bestSharpe && <span className="ml-1.5  bg-good/20 px-1 text-[13px] text-good">лучший Sharpe</span>}</td>
+              <tr key={d.key} className={'border-t border-line ' + (d.key === key ? 'bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-semibold' : '')}><td className="py-1.5"><span style={{ color: colorOf(d.key) }}>■</span> {d.label}{d.key === bestSharpe && <span className="ml-2 text-[13px] italic text-fg-2">лучший Sharpe</span>}</td>
                 <td className="text-fg-3">{d.group}{p.side === 'ls' && d.ls ? ' · L/S' : ''}</td>
                 <td className={'num text-right ' + (x.total >= 0 ? 'text-good' : 'text-bad')}>{pct(x.total, 1)}</td><td className="num text-right">{pct(x.cagr, 1)}</td>
                 <td className="num text-right">{fmt(x.sharpe, 2)}</td><td className="num text-right">{pct(x.vol, 0)}</td><td className="num text-right text-bad">{pct(x.mdd, 1)}</td><td className="num text-right">{R.res[d.key].trades.length}</td><td className="num text-right">{pct(exposure(d.key), 0)}</td></tr>) })}</tbody>
           </table>
         </div>
-        <div className="mt-3  border border-line bg-surface-2 px-3 py-2 text-[13px] text-fg-2" data-testid="bh-check">
+        <div className="mt-3 border-l border-line pl-3 py-2 text-[13px] text-fg-2" data-testid="bh-check">
           Сверка: изменение цены {ticker} за период <b className="num">{pct(priceRet, 2)}</b> = buy & hold без издержек <b className="num">{pct(rawRet, 2)}</b>; с комиссией {p.fee}% и проскальзыванием {p.slip}% — <b className="num">{pct(st.bh.total, 2)}</b>.
         </div>
       </Panel>
@@ -187,7 +187,7 @@ function Run({ s, p, name, ticker }: { s: Series; p: P; name: string; ticker: st
       </Panel>
       <Panel title={`Последние сделки (${Math.min(15, cur.trades.length)} из ${cur.trades.length})`}>
         {cur.trades.length ? (
-          <table className="w-full text-[13px]"><thead><tr className="text-[13px] uppercase tracking-[0.1em] text-fg-3"><th className="py-1 text-left font-medium">Сторона</th><th className="text-left font-medium">Вход</th><th className="text-right font-medium">Цена входа</th><th className="text-left pl-4 font-medium">Выход</th><th className="text-right font-medium">Цена выхода</th><th className="text-right font-medium">Результат</th></tr></thead>
+          <table className="w-full text-[13px]"><thead><tr className="text-[13px] text-fg-3 italic"><th className="py-1 text-left font-medium">Сторона</th><th className="text-left font-medium">Вход</th><th className="text-right font-medium">Цена входа</th><th className="text-left pl-4 font-medium">Выход</th><th className="text-right font-medium">Цена выхода</th><th className="text-right font-medium">Результат</th></tr></thead>
             <tbody>{cur.trades.slice(-15).reverse().map((t, i) => (
               <tr key={i} className="num border-t border-line"><td className={'py-1 ' + (t.side > 0 ? 'text-good' : 'text-bad')}>{t.side > 0 ? 'лонг' : 'шорт'}</td><td>{fmtDate(s.t[t.inI])}</td><td className="text-right">{fmt(t.inPx, 2)}</td><td className="pl-4">{t.outI !== null ? fmtDate(s.t[t.outI]) : <span className="text-fg-3">открыта</span>}</td><td className="text-right">{t.outPx !== null ? fmt(t.outPx, 2) : '—'}</td>
                 <td className={'text-right ' + (t.ret! >= 0 ? 'text-good' : 'text-bad')}>{pct(t.ret!, 1)}</td></tr>
@@ -215,8 +215,8 @@ function DividendBlock({ s, i0, capital, ticker }: { s: Series; i0: number; capi
         { label: <ML k="drip">Выигрыш реинвестирования</ML>, value: '$' + Math.round(D.drip[n - 1] - D.cash[n - 1]).toLocaleString('ru-RU'), hint: 'сложный процент' },
       ]} />
       <div className="mt-3 grid gap-4 xl:grid-cols-2">
-        <LineChartBox data={data} x="k" height={220} xFmt={dt} series={[{ key: 'drip', name: 'реинвестирование', color: 'var(--good)', width: 2 }, { key: 'cash', name: 'выплаты деньгами (цена + накопленные выплаты)', color: 'var(--s1)', width: 1.6 }]} refY={[{ v: capital, label: 'старт' }]} />
-        <LineChartBox data={D.income} x="y" height={220} xFmt={(v) => String(Math.round(v))} series={[{ key: 'cash', name: 'доход в год, $ (без реинвестирования)', color: 'var(--s1)', dot: true }, { key: 'drip', name: 'доход в год, $ (с реинвестированием)', color: 'var(--good)', dot: true }]} />
+        <LineChartBox data={data} x="k" height={220} xFmt={dt} series={[{ key: 'drip', name: 'реинвестирование', color: 'var(--good)', width: 2 }, { key: 'cash', name: 'выплаты деньгами (цена + накопленные выплаты)', color: 'var(--s2)', dash: true, width: 1.6 }]} refY={[{ v: capital, label: 'старт' }]} />
+        <LineChartBox data={D.income} x="y" height={220} xFmt={(v) => String(Math.round(v))} series={[{ key: 'cash', name: 'доход в год, $ (без реинвестирования)', color: 'var(--s2)', dash: true, dot: true }, { key: 'drip', name: 'доход в год, $ (с реинвестированием)', color: 'var(--good)', dot: true }]} />
       </div>
       <div className="mt-2 text-[13px] text-fg-3">Цена без дивидендной корректировки восстановлена из скорректированной цены Yahoo и выплат. Налоги на дивиденды не учитываются.</div>
     </Panel>

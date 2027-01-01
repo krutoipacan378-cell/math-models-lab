@@ -1,6 +1,6 @@
 import { FONT } from '../lib/font'
 import { useRef, useState } from 'react'
-import { drawAxes, makeScale, useCanvas, type View2D } from '../hooks/useCanvas'
+import { drawAxes, haloText, makeScale, useCanvas, type View2D } from '../hooks/useCanvas'
 import { resolveColor, usePalette, type Palette } from '../hooks/useTheme'
 import type { Bin } from '../lib/stats'
 import { fmt } from '../lib/format'
@@ -10,7 +10,7 @@ type Hover = { x: number; y: number; text: string[] } | null
 function HoverTip({ h }: { h: Hover }) {
   if (!h) return null
   return (
-    <div className="pointer-events-none absolute z-10  border border-line bg-surface px-2 py-1 text-[13px] " style={{ left: h.x + 12, top: h.y + 12 }}>
+    <div className="pointer-events-none absolute z-10 border border-line bg-surface px-2 py-1 text-[13px] " style={{ left: h.x + 12, top: h.y + 12 }}>
       {h.text.map((t, i) => <div key={i} className={'num ' + (i ? 'text-fg' : 'text-fg-3')}>{t}</div>)}
     </div>
   )
@@ -34,29 +34,39 @@ export function Histogram({ bins, height = 220, color, overlay, refLines = [], x
     let ymax = Math.max(...bins.map(val))
     if (overlay) ymax = Math.max(ymax, ...overlay.map((p) => p.y))
     const v: View2D = { x0: bins[0].x0, x1: bins[bins.length - 1].x1, y0: 0, y1: ymax * 1.08 || 1 }
-    const s = drawAxes(ctx, v, w, h, pal, { xLabel })
+    const s = drawAxes(ctx, v, w, h, pal)
     scaleRef.current = s
-    const c = resolveColor(color, pal.s[0])
+    const c = resolveColor(color, pal.model) // симуляция синяя; реальные данные передают color="var(--market)"
     for (const b of bins) {
       const x0 = s.sx(b.x0), x1 = s.sx(b.x1), y = s.sy(val(b))
       const bw = Math.max(1, x1 - x0 - (x1 - x0 > 4 ? 1.5 : 0))
-      ctx.fillStyle = shade && shade(b.x0, b.x1) ? pal.s[1] : c
-      ctx.globalAlpha = 0.85
+      const hot = shade?.(b.x0, b.x1)
+      ctx.fillStyle = hot ? pal.fg : c
+      ctx.globalAlpha = hot ? 0.9 : color ? 0.85 : 0.6
       ctx.fillRect(x0, y, bw, s.sy(0) - y)
     }
     ctx.globalAlpha = 1
     if (overlay && overlay.length) {
-      ctx.strokeStyle = pal.fg; ctx.lineWidth = 2; ctx.beginPath()
+      ctx.strokeStyle = color === 'var(--market)' ? pal.model : pal.fg; ctx.lineWidth = 2; ctx.beginPath() // столбцы и кривая всегда разного цвета
       overlay.forEach((p, i) => (i ? ctx.lineTo(s.sx(p.x), s.sy(p.y)) : ctx.moveTo(s.sx(p.x), s.sy(p.y))))
       ctx.stroke()
     }
     ctx.font = '13px ' + FONT
+    if (xLabel) { ctx.fillStyle = pal.fg2; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; haloText(ctx, xLabel, s.pad.l + s.iw - 4, s.pad.t + s.ih - 3, pal.surface); ctx.textBaseline = 'alphabetic' }
+    // подписи соседних линий не печатаются друг на друге: следующая уходит строкой ниже
+    const used: { x0: number; x1: number; row: number }[] = []
     for (const r of refLines) {
       if (r.v < v.x0 || r.v > v.x1) continue
       const x = s.sx(r.v)
       ctx.strokeStyle = resolveColor(r.color, pal.fg2); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5
       ctx.beginPath(); ctx.moveTo(x, s.pad.t); ctx.lineTo(x, s.pad.t + s.ih); ctx.stroke(); ctx.setLineDash([])
-      if (r.label) { ctx.fillStyle = pal.fg2; ctx.textAlign = 'left'; ctx.fillText(r.label, x + 4, s.pad.t + 12) }
+      if (r.label) {
+        const tw = ctx.measureText(r.label).width, flip = x + 6 + tw > s.pad.l + s.iw, a = flip ? x - 4 - tw : x + 4
+        let row = 0; while (used.some((u) => u.row === row && a < u.x1 + 6 && a + tw > u.x0 - 6)) row++
+        used.push({ x0: a, x1: a + tw, row })
+        ctx.fillStyle = pal.surface; ctx.globalAlpha = 0.75; ctx.fillRect(a - 2, s.pad.t + 1 + row * 16, tw + 4, 15); ctx.globalAlpha = 1
+        ctx.fillStyle = pal.fg2; ctx.textAlign = 'left'; ctx.fillText(r.label, a, s.pad.t + 13 + row * 16)
+      }
     }
   }, [bins, pal, overlay, refLines, color, density])
   return (

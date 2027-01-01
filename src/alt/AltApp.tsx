@@ -36,16 +36,16 @@ export default function AltApp({ sub }: { sub: string }) {
   const sec = SECTIONS.find((s) => s.id === sub)
   return (
     <div className="alt-root">
-      <div className="flex items-center gap-3 border-b border-[var(--alt-line)] px-3 py-2 md:px-5">
-        <span className="num text-[13px] font-semibold tracking-[0.14em] text-[var(--alt-fg)]">ALT<span className="alt-acc">/</span>DATA</span>
+      <div className="flex items-center gap-3 border-b border-[var(--alt-line)] px-[var(--gutter)] py-2">
+        <span className="num text-[13px] font-semibold text-[var(--alt-fg)]">ALT<span className="alt-acc">/</span>DATA</span>
         <span className="alt-cap hidden sm:inline">терминал альтернативных данных · только реальные публичные источники</span>
       </div>
-      <nav className="alt-tabs px-1 md:px-3" aria-label="Разделы Alt Data">
+      <nav className="alt-tabs px-[var(--gutter)]" aria-label="Разделы Alt Data">
         <a href="#/alt" className="alt-tab" aria-current={!sec ? 'page' : undefined}>Overview</a>
         {SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id} className="alt-tab" aria-current={sec?.id === s.id ? 'page' : undefined}>{s.label}{!s.ready && <span className="soon">soon</span>}</a>)}
       </nav>
-      {sec?.id !== 'orbit' && <div className="px-3 pt-3 md:px-5"><RefreshButton key={sec?.id ?? ''} alt /></div>}
-      <div className="px-3 py-3 md:px-5">
+      {sec?.id !== 'orbit' && <div className="px-[var(--gutter)] pt-4"><RefreshButton key={sec?.id ?? ''} alt /></div>}
+      <div className="px-[var(--gutter)] py-4">
         {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="Ships" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="Orbit" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="Attention" />}><AttentionScreen /></Suspense> : sec?.id === 'prediction' ? <Suspense fallback={<Loading what="Prediction" />}><PredictionScreen /></Suspense> : sec?.id === 'jets' ? <Suspense fallback={<Loading what="Jets" />}><JetsScreen /></Suspense> : sec?.id === 'power' ? <Suspense fallback={<Loading what="Power" />}><PowerScreen /></Suspense> : sec?.id === 'insiders' ? <Suspense fallback={<Loading what="Insiders" />}><InsidersScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="Positioning" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
       </div>
     </div>
@@ -56,7 +56,7 @@ export default function AltApp({ sub }: { sub: string }) {
 function ComingSoon({ s }: { s: Section }) {
   return (
     <>
-      <Box title={`${s.label} · ${s.title}`} right={<span className="num text-[13px] tracking-[0.12em] text-[var(--alt-warn)]">COMING SOON</span>}>
+      <Box title={`${s.label} · ${s.title}`} right={<span className="num text-[13px] text-[var(--alt-warn)]">COMING SOON</span>}>
         <div className="px-4 py-5">
           <div className="max-w-[640px] text-[13px] leading-relaxed text-[var(--alt-fg-2)]">{s.about}</div>
           <div className="alt-cap mt-4 mb-1.5">Планируемый источник</div>
@@ -76,7 +76,8 @@ type USGS = { metadata: { generated: number; title: string; count: number }; fea
 const USGS_URL = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson'
 const DAY = 86400000
 
-const magColor = (m: number) => (m >= 6 ? '#ef4444' : m >= 5 ? '#f97316' : m >= 4 ? '#f5a524' : '#38bdf8')
+/** сильнее толчок — ярче точка (размер на карте тоже растёт) */
+const magColor = (m: number) => (m >= 6 ? 'var(--fg)' : m >= 5 ? 'var(--fg-2)' : m >= 4 ? 'var(--fg-3)' : 'var(--ctl)')
 
 function Overview() {
   const q = useAltData<USGS, { gen: number; list: Quake[] }>(USGS_URL, 5 * 60000, (raw) => {
@@ -97,7 +98,7 @@ function Overview() {
   return (
     <div className="space-y-3">
       <div className="text-[13px] text-[var(--alt-fg-3)]">
-        Обзор проверяет основу раздела на живых данных без ключей: землетрясения USGS (карта, KPI, таблица, панель деталей) и рынки из дневных цен сайта. Разделы в меню выше появятся по очереди.
+        Обзор проверяет основу раздела на живых данных без ключей: землетрясения USGS (карта, KPI, таблица, панель деталей) и рынки из дневных цен сайта.
       </div>
       <QuakeBlock st={q} pick={pick} setPick={setPick} />
       <MarketsBlock />
@@ -128,7 +129,7 @@ function QuakeBlock({ st, pick, setPick }: { st: DataState<{ gen: number; list: 
   const points: MapPoint[] = useMemo(() => list.map((x) => ({ id: x.id, lon: x.lon, lat: x.lat, r: Math.max(2.5, (x.mag - 2) * 2.6), color: magColor(x.mag) })), [list])
   const cols: Col<Quake>[] = useMemo(() => [
     { key: 'time', label: 'Время UTC', get: (x) => x.time, render: (x) => fmtUTC(x.time, false).replace(' UTC', '') },
-    { key: 'mag', label: 'M', align: 'r', get: (x) => x.mag, render: (x) => <span style={{ color: magColor(x.mag) }}>{x.mag.toFixed(1)}</span> },
+    { key: 'mag', label: 'M', align: 'r', get: (x) => x.mag, render: (x) => <span className={x.mag >= 5 ? 'font-semibold' : ''}>{x.mag.toFixed(1)}</span> },
     { key: 'depth', label: 'Глуб., км', align: 'r', get: (x) => x.depth, render: (x) => x.depth.toFixed(0) },
     { key: 'place', label: 'Место', get: (x) => x.place, mono: false },
   ], [])
@@ -136,7 +137,7 @@ function QuakeBlock({ st, pick, setPick }: { st: DataState<{ gen: number; list: 
 
   return (
     <Box title="Монитор · землетрясения мира (живые данные)" right={<button type="button" className="alt-btn" onClick={st.reload}>Обновить</button>}>
-      <div className="p-2 sm:p-3">
+      <div className="py-2">
         {st.status === 'error' ? <ErrorBox source="USGS earthquake feed" error={st.error} onRetry={st.reload} /> : st.status === 'loading' || !k ? <Loading what="USGS" /> : (
           <div className="space-y-3">
             <StaleNote st={st} />
@@ -221,7 +222,7 @@ function MarketsBlock() {
   if (live.length) srcs.push({ name: 'Binance · дневные свечи крипты (' + live.map((r) => r.ticker).join(', ') + ')', href: 'https://www.binance.com', dataTime: lTime, delayNote: 'текущая дневная свеча, цена на момент загрузки', status: 'ok' })
   return (
     <Box title="Рынки · дневные цены (таблица со спарклайнами)">
-      <div className="p-2 sm:p-3">
+      <div className="py-2">
         {M.loading ? <Loading what="цены" /> : !rows.length ? <ErrorBox source="файлы цен сайта (Yahoo Finance)" error={M.error || 'нет данных'} /> : (
           <div className="alt-box"><DataTable rows={rows} cols={cols} rowKey={(r) => r.id} onRow={(r) => setPick(r.id)} selected={pick} initialSort={{ key: 'd1', dir: 'desc' }} /></div>
         )}
@@ -260,7 +261,7 @@ const LOADED_AT = Date.now()
 function KeysBlock() {
   return (
     <Box title="Ключи API · config.js">
-      <div className="p-2 sm:p-3">
+      <div className="py-2">
         <div className="alt-box overflow-x-auto">
           <table className="alt-table">
             <thead><tr><th>Ключ</th><th>Экран</th><th>Статус</th><th>Где получить бесплатно</th></tr></thead>

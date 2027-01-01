@@ -130,10 +130,11 @@ export default function Analyze({ sub }: { sub: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-[1180px] space-y-4 p-3 md:p-6">
-      <div>
-        <h1 className="text-[24px] font-semibold tracking-tight md:text-[30px]">Анализ</h1>
-        <p className="mt-1 max-w-[680px] text-[13px] text-fg-2">Выбери актив и нажми кнопку. Сайт возьмёт текущую цену, свечи и свежие новости, а потом посчитает оценку и уровни сделки.</p>
+    <div className="page-air space-y-6">
+      <div className="mb-10">
+        <div className="caps">Анализ</div>
+        <h1 className="display-1 mt-5">Цена, новости и правило <em>в одном разборе</em></h1>
+        <p className="mt-5 max-w-[62ch] text-[17px] leading-relaxed text-fg-2">Выбери актив и нажми кнопку. Сайт возьмёт текущую цену, свечи и свежие новости, а потом посчитает оценку и уровни сделки.</p>
       </div>
 
       <Panel>
@@ -142,7 +143,7 @@ export default function Analyze({ sub }: { sub: string }) {
             <input className={inputCls + ' !py-2.5 !text-[13px]'} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && found[0]) pick(found[0]); if (e.key === 'Escape') setQ('') }}
               placeholder={`Найти монету или акцию${all.length > BASE_TARGETS.length ? ` (${all.length})` : ''}: DOGE, PEPE, INTC…`} aria-label="Поиск актива" />
             {q.trim() && (
-              <div className="an-found absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto  border border-line bg-[var(--surface-solid)] py-1 ">
+              <div className="an-found absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto border border-line bg-[var(--surface-solid)] py-1 ">
                 {found.map((t) => <button key={t.id} type="button" onClick={() => pick(t)} className="flex w-full cursor-pointer items-center gap-3 px-3 py-2 text-left text-[13px] hover:bg-surface-2"><span className="num w-20 flex-none truncate text-fg">{t.ticker}</span><span className="truncate text-fg-2">{t.name === t.ticker ? '' : t.name}</span><span className="ml-auto flex-none text-[13px] text-fg-3">{t.crypto ? 'монета' : 'рынок'}</span></button>)}
                 {!found.length && <div className="px-3 py-2 text-[13px] text-fg-3">{listErr ? 'Полный список Binance не загрузился, доступны только активы ниже.' : 'Ничего не нашлось. Попробуй тикер.'}</div>}
               </div>
@@ -153,7 +154,7 @@ export default function Analyze({ sub }: { sub: string }) {
           <Button variant="primary" className="an-go !px-6 !py-2.5 !text-[13px]" disabled={!target || busy} onClick={start}>{busy ? 'Анализирую…' : `Анализ ${target?.ticker ?? ''}`}</Button>
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {BASE_TARGETS.slice().sort((a, b) => Number(b.crypto) - Number(a.crypto)).map((t) => <Button key={t.id} active={t.id === target?.id} onClick={() => pick(t)}>{t.reg!.name.replace(/ \(.*/, '')}</Button>)}
+          {BASE_TARGETS.slice().sort((a, b) => Number(b.crypto) - Number(a.crypto)).map((t) => <button key={t.id} type="button" className="chip" aria-pressed={t.id === target?.id} onClick={() => pick(t)}>{t.reg!.name.replace(/ \(.*/, '')}</button>)}
         </div>
         {sub && !target && <div className="mt-3"><Note tone="warn">{all.length > BASE_TARGETS.length || listErr ? `Актив «${sub}» не найден.` : 'Загружаю список активов…'}</Note></div>}
       </Panel>
@@ -214,7 +215,7 @@ function Verdict({ r }: { r: Result }) {
           <div className="mt-4 space-y-3">
             <p className="text-[13px] text-fg-2">Сигналы противоречат друг другу, ясного направления нет. Уровни, после пробоя которых картина изменится:</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              {[r.up, r.down].map((x) => <div key={x.side} className="num  border border-line p-3 text-[13px] text-fg-2"><div className={'mb-1 font-semibold ' + (x.side > 0 ? 'text-good' : 'text-bad')}>{x.side > 0 ? `Выше ${px(x.entry)} — лонг` : `Ниже ${px(x.entry)} — шорт`}</div>TP {px(x.tp)} · SL {px(x.sl)}</div>)}
+              {[r.up, r.down].map((x) => <div key={x.side} className="num border-t border-line py-1 text-[13px] text-fg-2"><div className={'mb-1 font-semibold ' + (x.side > 0 ? 'text-good' : 'text-bad')}>{x.side > 0 ? `Выше ${px(x.entry)} — лонг` : `Ниже ${px(x.entry)} — шорт`}</div>TP {px(x.tp)} · SL {px(x.sl)}</div>)}
             </div>
             <p className="text-[13px] text-fg-3">Эти уровни — границы последних 20 свечей. На истории они не проверены.</p>
           </div>
@@ -222,7 +223,7 @@ function Verdict({ r }: { r: Result }) {
         {r.rule === 'new' && <ul className="an-conds mt-3 space-y-1 text-[13px]">{r.conds.map((c) => <li key={c.text} className="flex gap-2"><span className={'num w-4 flex-none ' + (c.ok ? 'text-good' : 'text-bad')}>{c.ok ? '✓' : '✕'}</span><span className="text-fg-2">{c.text}</span></li>)}</ul>}
         <div className="mt-3 space-y-2">
           {p && r.rule === 'new' && r.newsBg < -0.3 && <Note tone="warn">Новостной фон сейчас плохой. На сигнал он не влияет, но риск выше обычного.</Note>}
-          {p && r.t.reg && BOOK.has(r.t.id) && p.side > 0 && <a href="#/m/aladdin" onClick={() => save('whatif', { id: r.t.id, side: 'buy' })} className="an-pf inline-block  border border-line bg-surface-2 px-3 py-1.5 text-[13px] text-fg hover:border-accent">Проверить эту сделку в моём портфеле</a>}
+          {p && r.t.reg && BOOK.has(r.t.id) && p.side > 0 && <a href="#/m/aladdin" onClick={() => save('whatif', { id: r.t.id, side: 'buy' })} className="an-pf btn">Проверить эту сделку в моём портфеле</a>}
           {hit && <Note tone="error">{hit}. Нажми «Анализ» ещё раз, эти уровни больше не действуют.</Note>}
           {r.earnings && <Note tone="warn">Скоро отчёт компании: {r.earnings.split('-').reverse().join('.')}. Цена может перепрыгнуть стоп.</Note>}
           {/^1(0+|M)[A-Z]/.test(r.t.ticker) && <Note>Контракт {r.t.ticker} — это сразу {r.t.ticker.match(/^1(0+|M)/)![0]} монет, цена указана за всю пачку.</Note>}
@@ -243,7 +244,7 @@ function Verdict({ r }: { r: Result }) {
             {r.parts.map((x) => (
               <li key={x.key}>
                 <div className="flex justify-between text-[13px]"><span>{x.name}</span><span className={'num ' + (x.pts > 0.5 ? 'text-good' : x.pts < -0.5 ? 'text-bad' : 'text-fg-3')}>{sg(x.pts, 0)} <span className="text-fg-3">из ±{x.max}</span></span></div>
-                <div className="relative mt-1 h-1.5  bg-surface-2"><span className="absolute inset-y-0 left-1/2 w-px bg-fg-3" /><span className={'absolute inset-y-0  ' + (x.pts >= 0 ? 'bg-good' : 'bg-bad')} style={{ left: x.pts >= 0 ? '50%' : `${50 - (Math.abs(x.pts) / x.max) * 50}%`, width: `${(Math.abs(x.pts) / x.max) * 50}%` }} /></div>
+                <div className="relative mt-1 h-1.5 bg-surface-2"><span className="absolute inset-y-0 left-1/2 w-px bg-fg-3" /><span className={'absolute inset-y-0  ' + (x.pts >= 0 ? 'bg-good' : 'bg-bad')} style={{ left: x.pts >= 0 ? '50%' : `${50 - (Math.abs(x.pts) / x.max) * 50}%`, width: `${(Math.abs(x.pts) / x.max) * 50}%` }} /></div>
                 <div className="mt-1 text-[13px] text-fg-3">{x.why}</div>
               </li>
             ))}
@@ -294,7 +295,7 @@ function History2({ bt, crypto }: { bt: Backtest; crypto: boolean }) {
       <Note tone={bad && a.n >= 30 ? 'error' : a.n < 30 ? 'warn' : 'info'}>
         {a.n ? <><b>На этом активе: {(a.win * 100).toFixed(0)}% сделок в плюс, средний итог {sg(a.avg, 2)} от суммы риска.</b> Сделок: {a.n}, период: {since} — сейчас.{a.n < 30 ? ' Их мало, вывод ненадёжный.' : ''}{bad && a.n >= 30 ? ' Здесь правило теряло деньги.' : ''}</> : 'На истории этого актива сделок по правилу не было.'}
       </Note>
-      <details className=" border border-line px-3 py-2 text-[13px] text-fg-2">
+      <details className="border-t border-line py-2 text-[13px] text-fg-2">
         <summary className="cursor-pointer text-fg">Насколько правилу можно верить</summary>
         {crypto ? <ul className="mt-2 list-disc space-y-1 pl-4">
           <li>20 монет, 2020–2026: 3116 сделок, 53% в плюс, в среднем +0,10 от суммы риска.</li>

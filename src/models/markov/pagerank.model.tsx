@@ -79,7 +79,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
           <div className="space-y-1.5">
             {order.map(([x, i]) => (
               <div key={i} className="grid grid-cols-[24px_1fr_64px] items-center gap-2 text-[13px]">
-                <span className="font-semibold" style={{ color: `var(--s${(i % 8) + 1})` }}>{L[i]}</span>
+                <span className="font-semibold">{L[i]}</span>
                 <div className="h-3 " style={{ width: (x / order[0][0]) * 100 + '%', background: `var(--s${(i % 8) + 1})` }} />
                 <span className="num text-right">{fmt(x, 4)}</span>
               </div>

@@ -142,9 +142,9 @@ function buildStories(items: Item[], R: Rules): Story[] {
 }
 
 const LEVEL: Record<Level, { label: string; color: string; bars: number }> = {
-  high: { label: 'Важная', color: '#ef4444', bars: 3 },
-  medium: { label: 'Средняя', color: '#f5a524', bars: 2 },
-  low: { label: 'Фон', color: '#5b6472', bars: 1 },
+  high: { label: 'Важная', color: 'var(--fg)', bars: 3 },
+  medium: { label: 'Средняя', color: 'var(--fg-2)', bars: 2 },
+  low: { label: 'Фон', color: 'var(--ctl)', bars: 1 },
 }
 const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16)
 /** время в списке: сегодня — ЧЧ:ММ, раньше — ДД.ММ и ЧЧ:ММ (всё в UTC) */
@@ -233,7 +233,7 @@ export default function News() {
     filtered.forEach((s) => s.regions.forEach((r) => { const o = by.get(r.name) ?? { r, n: 0, lv: 0 }; o.n++; o.lv = Math.max(o.lv, rank[s.level]); by.set(r.name, o) }))
     return [...by.values()].map(({ r, n, lv }) => {
       const [lon, lat] = r.center ?? [(r.bbox[0] + r.bbox[2]) / 2, (r.bbox[1] + r.bbox[3]) / 2]
-      return { id: 'r:' + r.name, lon, lat, r: 5 + 2.6 * Math.sqrt(n), color: lv === 2 ? LEVEL.high.color : lv === 1 ? LEVEL.medium.color : '#38bdf8', hollow: true }
+      return { id: 'r:' + r.name, lon, lat, r: 5 + 2.6 * Math.sqrt(n), color: lv === 2 ? LEVEL.high.color : lv === 1 ? LEVEL.medium.color : LEVEL.low.color, hollow: true }
     })
   }, [filtered, rules])
 
@@ -282,8 +282,8 @@ export default function News() {
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Темы">
             {rules.topics.filter((t) => topicCounts.get(t.id)).map((t) => (
               <button key={t.id} type="button" aria-pressed={topicSel.has(t.id)} onClick={() => toggleTopic(t.id)}
-                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] tracking-[0.04em] uppercase ' + (topicSel.has(t.id) ? 'border-[var(--alt-accent)] text-[var(--alt-fg)]' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
-                <span style={{ background: t.color }} className="inline-block h-2 w-2" />{t.label}<span className="text-[var(--alt-fg-3)]">{topicCounts.get(t.id)}</span>
+                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] ' + (topicSel.has(t.id) ? 'border-[var(--alt-accent)] text-[var(--alt-fg)]' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
+                {t.label}<span className="text-[var(--alt-fg-3)]">{topicCounts.get(t.id)}</span>
               </button>))}
             {(topicSel.size > 0 || region) && <button type="button" className="alt-btn" onClick={() => { setTopicSel(new Set()); setRegion(null) }}>Сбросить{region ? ` · ${region}` : ''}</button>}
           </div>
@@ -300,14 +300,14 @@ export default function News() {
               <div className="max-h-[640px] overflow-y-auto overscroll-contain" role="list">
                 {filtered.length ? filtered.slice(0, 300).map((s) => (
                   <button key={s.id} type="button" role="listitem" onClick={() => setPick(s.id)} aria-current={pick === s.id ? 'true' : undefined}
-                    className={'flex w-full items-start gap-2.5 border-b border-[var(--alt-line)] px-2.5 py-2 text-left hover:bg-[var(--alt-panel-2)] ' + (pick === s.id ? 'bg-[rgba(56,189,248,0.08)] shadow-[inset_2px_0_0_var(--alt-accent)]' : '')}>
+                    className={'flex w-full items-start gap-2.5 border-b border-[var(--alt-line)] px-2.5 py-2 text-left hover:bg-[var(--alt-panel-2)] ' + (pick === s.id ? 'bg-[var(--surface-2)] shadow-[inset_2px_0_0_var(--alt-accent)]' : '')}>
                     <span className="num w-[38px] shrink-0 pt-[1px] text-[13px] leading-tight text-[var(--alt-fg-3)]">{whenLabel(s.time, now)}</span>
                     <span className="pt-[2px]"><Bars level={s.level} /></span>
                     <span className="min-w-0 flex-1">
                       <span className={'block text-[13px] leading-snug ' + (s.level === 'high' ? 'text-[var(--alt-fg)] font-medium' : s.level === 'medium' ? 'text-[var(--alt-fg)]' : 'text-[var(--alt-fg-2)]')}>{show(s)}</span>
                       <span className="num mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-[var(--alt-fg-3)]">
                         <span>{s.feeds[0]}{s.feeds.length > 1 && <span className="alt-acc"> +{s.feeds.length - 1}</span>}</span>
-                        {s.topics.slice(0, 3).map((t) => <span key={t.id} style={{ color: t.color }}>■ {t.label}</span>)}
+                        {s.topics.slice(0, 3).map((t) => <span key={t.id} className="italic text-[var(--alt-fg-2)]">{t.label}</span>)}
                         {s.regions[0] && <span>◎ {s.regions[0].name}</span>}
                       </span>
                     </span>
@@ -325,7 +325,7 @@ export default function News() {
                   <AltMap points={points} onPick={(id) => setRegion(id.slice(2))} selected={region ? 'r:' + region : null} height="clamp(280px, 42vh, 400px)" zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.1} />
                 </Suspense>
                 <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">
-                  <span><span style={{ color: LEVEL.high.color }}>○</span> есть важные</span><span><span style={{ color: LEVEL.medium.color }}>○</span> средние</span><span><span className="alt-acc">○</span> фон</span>
+                  <span><span style={{ color: LEVEL.high.color }}>○</span> есть важные</span><span><span style={{ color: LEVEL.medium.color }}>○</span> средние</span><span><span style={{ color: LEVEL.low.color }}>○</span> фон</span>
                   <span>· размер = число сюжетов · место — по упоминанию страны/региона в заголовке · клик — фильтр по региону</span>
                 </div>
               </div>

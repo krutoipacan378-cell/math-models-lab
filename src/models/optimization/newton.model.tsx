@@ -115,7 +115,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
           <Panel title="Итерации" bodyClass="p-0" actions={<CsvButton rows={() => its.map((r) => ({ k: r.k, x: r.x, f: r.fx, df: r.dfx, x_next: r.next, step: r.err }))} />}>
             <div className="max-h-[260px] overflow-y-auto">
               <table className="w-full text-[13px]">
-                <thead className="sticky top-0 bg-surface text-left text-[13px] uppercase tracking-wide text-fg-3"><tr><th className="px-3 py-1.5 font-medium">k</th><th className="px-2 font-medium">x_k</th><th className="px-2 font-medium">f(x_k)</th><th className="px-3 text-right font-medium">|x_{'{k+1}'} − x_k|</th></tr></thead>
+                <thead className="sticky top-0 bg-surface text-left text-[13px] tracking-wide text-fg-3"><tr><th className="px-3 py-1.5 font-medium">k</th><th className="px-2 font-medium">x_k</th><th className="px-2 font-medium">f(x_k)</th><th className="px-3 text-right font-medium">|x_{'{k+1}'} − x_k|</th></tr></thead>
                 <tbody>{its.map((r, i) => (
                   <tr key={i} className={'border-t border-line ' + (i < shown + phase ? '' : 'opacity-35')}>
                     <td className="num px-3 py-1">{r.k}</td><td className="num px-2">{fmt(r.x, 12)}</td><td className="num px-2">{fmt(r.fx, 3)}</td><td className="num px-3 text-right">{fmt(r.err, 3)}</td>

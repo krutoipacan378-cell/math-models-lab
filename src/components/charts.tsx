@@ -1,4 +1,4 @@
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Scatter, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Scatter, LabelList, Tooltip, XAxis, YAxis } from 'recharts'
 import { fmt } from '../lib/format'
 import { Legend } from './ui'
 
@@ -12,7 +12,7 @@ const axisProps = { stroke: 'var(--line)', tick: { fill: 'var(--fg-3)', fontSize
 function TooltipBox({ active, payload, label, xLabel, xFmt }: any) {
   if (!active || !payload?.length) return null
   return (
-    <div className=" border border-line bg-surface px-2.5 py-1.5 text-[13px] ">
+    <div className="border-t border-line py-1.5 text-[13px]">
       <div className="num mb-0.5 text-fg-3">{xLabel ? xLabel + ' = ' : ''}{xFmt ? xFmt(label) : typeof label === 'number' ? fmt(label) : label}</div>
       {payload.filter((p: any) => p.value !== undefined && p.value !== null && !String(p.dataKey).startsWith('_')).map((p: any) => (
         <div key={p.dataKey} className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export function ScatterBox({ data, x, y, height = 260, xLabel, yLabel, color = '
           <Tooltip content={<TooltipBox />} isAnimationActive={false} />
           <Scatter data={data} fill={color} fillOpacity={0.5} isAnimationActive={false} shape="circle" />
           {line && <Line data={line} dataKey="y" stroke="var(--s2)" strokeWidth={2} dot={false} isAnimationActive={false} />}
-          {highlight && <Scatter data={highlight} fill="var(--s2)" stroke="var(--surface)" strokeWidth={2} isAnimationActive={false} />}
+          {highlight && <Scatter data={highlight.map((p) => ({ [x]: p.x, [y]: p.y, label: p.label }))} fill="var(--accent)" stroke="var(--bg)" strokeWidth={1.5} isAnimationActive={false}><LabelList dataKey="label" position="right" fill="var(--fg)" fontSize={13} /></Scatter>}
         </ComposedChart>
       </ResponsiveContainer>
     </div>

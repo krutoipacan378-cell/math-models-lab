@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 
 /** Анимация «во времени»: индекс кадра от 0 до n-1, Play/Pause, скорость. */
 export function usePlayback(n: number, opts: { fps?: number; autoplay?: boolean; loop?: boolean; start?: number } = {}) {
-  const { autoplay = false, loop = false } = opts
+  const { loop = false } = opts
+  // кто просил не двигать: сразу последний кадр, запуск только кнопкой
+  const autoplay = !!opts.autoplay && !matchMedia('(prefers-reduced-motion: reduce)').matches
   const [idx, setIdx] = useState(opts.start ?? (autoplay ? 0 : Math.max(0, n - 1)))
   const [playing, setPlaying] = useState(autoplay)
   const [speed, setSpeed] = useState(1)

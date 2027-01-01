@@ -52,7 +52,7 @@ export default function Power() {
     { key: 'm1', label: '28 дней', align: 'r', title: 'Последние 28 дней к тем же дням год назад; сильно зависит от погоды', get: (r) => r.m1, render: (r) => fmtPct(r.m1, 1) },
     { key: 'gas', label: 'Газ', align: 'r', title: 'Доля газа в выработке за 28 дней', get: (r) => r.gas, render: (r) => pct(r.gas) },
     { key: 'green', label: 'Ветер+солнце', align: 'r', title: 'Доля ветра и солнца в выработке за 28 дней', get: (r) => r.green, render: (r) => pct(r.green) },
-    { key: 'spark', label: '90 дн.', render: (r) => <Sparkline data={r.spark} tone="accent" fill={false} /> },
+    { key: 'spark', label: '90 дн.', render: (r) => <Sparkline data={r.spark} tone="neutral" fill={false} /> },
   ], [])
   return (
     <div className="space-y-3">
@@ -105,7 +105,7 @@ function RegionPanel({ r, hourTo, metric, setMetric }: { r: Region; hourTo: numb
         {r.mix.map((m) => (
           <button key={m.k} type="button" onClick={() => { setWeek(false); setMetric(m.k) }} className="pw-mix num flex w-full items-center gap-3 py-[3px] text-left text-[13px] hover:bg-[var(--alt-panel-2)]">
             <span className="w-[58px] shrink-0 text-[var(--alt-fg-2)]">{LABEL[m.k]}</span>
-            <span className="h-[8px] min-w-0 flex-1"><span className="block h-full  bg-[var(--alt-accent)]" style={{ width: `${max ? (m.share / max) * 100 : 0}%` }} /></span>
+            <span className="h-[8px] min-w-0 flex-1"><span className="block h-full bg-[var(--alt-fg-2)]" style={{ width: `${max ? (m.share / max) * 100 : 0}%` }} /></span>
             <span className="w-[42px] shrink-0 text-right text-[var(--alt-fg)]">{pct(m.share)}</span>
             <span className="w-[72px] shrink-0 whitespace-nowrap text-right text-[var(--alt-fg-3)]">{Number.isFinite(m.dpp) ? `${m.dpp > 0 ? '+' : ''}${m.dpp.toFixed(1)} п.п.` : '—'}</span>
           </button>

@@ -23,16 +23,16 @@
   --color-warn: var(--warn);
 }
 
-html { scroll-padding-top: calc(var(--head-h) + 16px); }
+html { scroll-padding: calc(var(--head-h) + 16px) 0 calc(var(--bot-h) + 16px); }
 html, body, #root { height: 100%; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-text); font-size: 16px; font-variant-numeric: lining-nums tabular-nums; -webkit-font-smoothing: antialiased; }
 em { font-style: italic; }
-:where(button, input, select, textarea) { font: inherit; }
+sub, sup { font-size: max(13px, 0.78em); }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 main:focus { outline: none; }
 .num { font-variant-numeric: lining-nums tabular-nums; }
 .font-display { font-weight: 400; letter-spacing: -0.012em; }
-.eyebrow { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; }
+.eyebrow { font-size: 14px; font-style: italic; }
 .link { text-decoration: underline; text-decoration-color: var(--ctl); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .link:hover { text-decoration-color: currentColor; }
 
@@ -44,6 +44,7 @@ main:focus { outline: none; }
 .theme-toggle { min-height: 44px; min-width: 64px; text-align: right; font-size: 15px; font-style: italic; color: var(--fg-2); cursor: pointer; }
 .theme-toggle:hover { color: var(--fg); }
 .page-air { max-width: var(--w-page); margin: 0 auto; padding: 48px var(--gutter) 64px; }
+@media (min-width: 768px) and (max-width: 900px) { .head, .topnav { gap: 12px; } .theme-toggle { min-width: 0; } }
 .page-dense { max-width: var(--w-dense); margin: 0 auto; padding: 32px var(--gutter) 48px; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; margin: 40px var(--gutter) 0; padding: 20px 0 32px; border-top: 1px solid var(--line); font-size: 14px; color: var(--fg-3); }
 .skip { position: fixed; left: 12px; top: -60px; z-index: 50; padding: 10px 14px; background: var(--fg); color: var(--bg); }
@@ -56,12 +57,16 @@ main:focus { outline: none; }
 /* ───────── Контролы ───────── */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 11px; border: 1px solid var(--ctl); border-radius: var(--r-ctl); background: transparent; color: var(--fg); font-size: 14px; line-height: 1.2; cursor: pointer; user-select: none; transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
 .btn:hover { border-color: var(--fg); }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn:disabled { border-color: var(--line); background: transparent; color: var(--fg-3); cursor: not-allowed; }
 .btn-main { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .btn-main:hover { background: var(--fg-2); border-color: var(--fg-2); }
 .btn-ghost { border-color: transparent; color: var(--fg-2); font-style: italic; }
 .btn-ghost:hover { border-color: transparent; color: var(--fg); }
 .btn-on { border-color: var(--accent); background: var(--accent-soft); }
+/* выбор из списка (активы, слои графика): слово без рамки, выбранное с чертой сверху */
+.chip { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 0; margin-right: 12px; font-size: 14px; line-height: 1.2; color: var(--fg-2); cursor: pointer; }
+.chip:hover, .chip[aria-pressed='true'] { color: var(--fg); }
+.chip[aria-pressed='true']::before { content: ''; position: absolute; left: 0; top: 1px; width: 20px; height: 1px; background: var(--accent); }
 /* второстепенный переключатель: курсив, активный пункт с короткой чертой сверху, как в навигации */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 0 16px; }
 .seg button { position: relative; min-height: 32px; padding: 4px 0; font-size: 14px; font-style: italic; color: var(--fg-2); cursor: pointer; }
@@ -78,7 +83,7 @@ input[type="range"]::-moz-range-track { height: 1px; background: var(--ctl); }
 input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; margin-top: -6px; background: var(--accent); border: 0; }
 input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); border: 0; }
 @media (pointer: coarse) {
-  .btn, .seg button, .field-dense, .alt-btn, .alt-seg button { min-height: 40px; }
+  .btn, .chip, .seg button, .field-dense, .alt-btn, .alt-seg button { min-height: 40px; }
   input[type="range"] { height: 36px; }
   input[type="range"]::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -10px; }
 }

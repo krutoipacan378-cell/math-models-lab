@@ -169,13 +169,13 @@ function PriceChart({ s, c }: { s: Series; c: Co }) {
   const hm = hover == null ? [] : marks.filter((m) => m.i === hover)
   return (
     <div ref={wrap} className="relative">
-      <div className="num flex flex-wrap gap-x-4 px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span><span className="alt-acc">━</span> цена, $</span><span><span className="alt-up">▲</span> покупали</span><span><span className="alt-down">▼</span> продавали</span></div>
+      <div className="num flex flex-wrap gap-x-4 px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span><span>━</span> цена, $</span><span><span className="alt-up">▲</span> покупали</span><span><span className="alt-down">▼</span> продавали</span></div>
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${c.name}: цена и сделки инсайдеров за год`}>
         {[lo, (lo + hi) / 2, hi].map((v) => <g key={v}><line x1={pl} x2={w - pr} y1={y(v)} y2={y(v)} stroke="var(--alt-line)" /><text x={pl - 5} y={y(v) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{v >= 100 ? v.toFixed(0) : v.toFixed(1)}</text></g>)}
         {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
-        <path d={px.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--alt-accent)" strokeWidth={1.6} />
+        <path d={px.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--market)" strokeWidth={1.6} />
         {marks.map((m) => <path key={m.i + m.kind} className="ins-mark" d={tri(m)} fill={m.kind === 'buy' ? 'var(--alt-up)' : 'var(--alt-down)'} fillOpacity={0.85} stroke="var(--alt-panel)" strokeWidth={1} />)}
-        {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={8} y2={H - 20} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(px[hover])} r={3.5} fill="var(--alt-accent)" /></>}
+        {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={8} y2={H - 20} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(px[hover])} r={3.5} fill="var(--market)" /></>}
       </svg>
       {hover != null && (
         <div className="ins-tip num pointer-events-none absolute top-8 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>

@@ -43,6 +43,9 @@ function ThemeToggle() {
   return <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} className="theme-toggle">{dark ? 'светлая' : 'тёмная'}<span className="sr-only"> тема</span></button>
 }
 
+/** Битый адрес вроде #/analyze/% не должен ронять страницу. */
+const decode = (s: string) => { try { return decodeURIComponent(s) } catch { return '' } }
+
 export default function App() {
   const route = useHashRoute()
   const modelId = route.startsWith('m/') ? route.slice(2).split(/[?/]/)[0] : undefined
@@ -65,7 +68,7 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         {model ? <ModelPage key={model.id} model={model} />
           : modelId ? <Models gone />
-          : tab === 'analyze' ? <Suspense fallback={wait}><Analyze sub={decodeURIComponent(sub)} /></Suspense>
+          : tab === 'analyze' ? <Suspense fallback={wait}><Analyze sub={decode(sub)} /></Suspense>
           : tab === 'alt' ? <Suspense fallback={wait}><AltApp sub={sub} /></Suspense>
           : tab === 'terminal' ? <TerminalHome />
           : tab === 'models' ? <Models />

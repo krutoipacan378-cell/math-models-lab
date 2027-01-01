@@ -57,6 +57,12 @@ export function niceTicks(a: number, b: number, n = 5): number[] {
   for (let t = Math.ceil(a / step) * step; t <= b + step * 1e-9; t += step) out.push(Math.abs(t) < step * 1e-9 ? 0 : t)
   return out
 }
+/** Подпись поверх данных: обводка цветом фона, чтобы буквы читались на столбцах и точках. */
+export function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, bg: string) {
+  ctx.save(); ctx.strokeStyle = bg; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.restore()
+  ctx.fillText(text, x, y)
+}
+
 export function drawAxes(ctx: CanvasRenderingContext2D, v: View2D, w: number, h: number, colors: { grid: string; fg3: string; line: string }, opts: { xLabel?: string; yLabel?: string; pad?: { l: number; r: number; t: number; b: number } } = {}) {
   const s = makeScale(v, w, h, opts.pad)
   ctx.save()
@@ -65,7 +71,8 @@ export function drawAxes(ctx: CanvasRenderingContext2D, v: View2D, w: number, h:
   ctx.strokeStyle = colors.grid
   ctx.fillStyle = colors.fg3
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'
-  const fmtT = (t: number) => (Math.abs(t) >= 1e4 || (Math.abs(t) < 1e-3 && t !== 0) ? t.toExponential(0) : String(+t.toPrecision(4)))
+  // крупные деления пишем как 20k и 1.2M: при toExponential(0) соседние деления получались одинаковыми
+  const fmtT = (t: number) => { const a = Math.abs(t); return a >= 1e9 ? t.toExponential(1) : a >= 1e6 ? +(t / 1e6).toPrecision(4) + 'M' : a >= 1e4 ? +(t / 1e3).toPrecision(4) + 'k' : a < 1e-3 && t !== 0 ? t.toExponential(1).replace('.0e', 'e') : String(+t.toPrecision(4)) }
   for (const t of niceTicks(v.x0, v.x1, Math.max(2, Math.floor(s.iw / 80)))) {
     const x = Math.round(s.sx(t)) + 0.5
     ctx.beginPath(); ctx.moveTo(x, s.pad.t); ctx.lineTo(x, s.pad.t + s.ih); ctx.stroke()

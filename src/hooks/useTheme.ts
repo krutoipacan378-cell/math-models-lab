@@ -7,6 +7,7 @@ const listeners = new Set<() => void>()
 let current: Theme = load<Theme>('theme', 'dark')
 function apply(t: Theme) {
   document.documentElement.classList.toggle('dark', t === 'dark')
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'dark' ? '#000000' : '#FFFFFF')
 }
 apply(current)
 

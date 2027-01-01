@@ -33,7 +33,7 @@ function NumberParam({ spec, value, onChange }: { spec: Extract<ParamSpec, { kin
       <div className="mb-0.5 flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1"><label className="text-[13px] text-fg-2" title={spec.hint}>{spec.label}{spec.unit && <span className="text-fg-3"> ({spec.unit})</span>}</label><InfoButton title={spec.label} d={spec.details} /></span>
         <input
-          className="num w-[70px]  border border-transparent bg-transparent px-1 py-0.5 text-right text-[13px] text-fg outline-none hover:border-line focus:border-accent focus:bg-surface-2"
+          className="num w-[70px] border border-transparent bg-transparent px-1 py-0.5 text-right text-[13px] text-fg outline-none hover:border-line focus:border-accent focus:bg-surface-2"
           value={draft ?? fmtVal(value, spec)}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => {
@@ -61,7 +61,7 @@ export function ParamPanel({ schema, params, onChange, onReset, presets, onPrese
     <div className="space-y-4">
       {presets.length > 0 && (
         <div>
-          <div className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-fg-3">Пресеты <InfoButton title="Пресеты" d={PRESETS_DETAILS} /></div>
+          <div className="mb-1.5 flex items-center gap-1.5 text-[13px] text-fg-3 italic">Пресеты <InfoButton title="Пресеты" d={PRESETS_DETAILS} /></div>
           <div className="flex flex-wrap gap-1.5">
             {presets.map((p) => (
               <Button key={p.name} active={activePreset?.name === p.name} onClick={() => onPreset(p)} title={p.note}>{p.name}</Button>
@@ -101,8 +101,8 @@ export function ParamPanel({ schema, params, onChange, onReset, presets, onPrese
         })}
       </div>
       {schema.some((s) => s.hidden && s.details) && (
-        <div className=" border border-line px-2.5 py-2">
-          <div className="mb-1 text-[13px] uppercase tracking-[0.08em] text-fg-3">Настройки на графике</div>
+        <div className="border-t border-line py-2">
+          <div className="mb-1 text-[13px] text-fg-3 italic">Настройки на графике</div>
           <div className="flex flex-wrap gap-x-3 gap-y-1">{schema.filter((s) => s.hidden && s.details).map((s) => <span key={s.key} className="flex items-center gap-1.5 text-[13px] text-fg-2">{s.label}<InfoButton title={s.label} d={s.details} /></span>)}</div>
         </div>
       )}

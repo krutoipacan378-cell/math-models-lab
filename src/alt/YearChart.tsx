@@ -35,18 +35,18 @@ export function YearChart({ a, b, raw, names, label, ticks, title, zero, fmt, un
   const step = w > 520 || ticks.length < 9 ? 1 : 3, h = hover, A = h == null ? null : a[h], B = h == null ? null : b[h]
   return (
     <div ref={wrap} className="relative">
-      <div className="num flex flex-wrap gap-x-4 px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span>{title}, {unit}{raw ? ' · среднее за 7 дней' : ''}</span><span><span className="alt-acc">━</span> {names[0]}</span><span><span className="text-[var(--alt-fg-3)]">╍</span> {names[1]}</span></div>
+      <div className="num flex flex-wrap gap-x-4 px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span>{title}, {unit}{raw ? ' · среднее за 7 дней' : ''}</span><span><span>━</span> {names[0]}</span><span><span className="text-[var(--alt-fg-3)]">╍</span> {names[1]}</span></div>
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${title}: ${names[0]} и ${names[1]}`}>
         {[0, 1, 2, 3].map((k) => { const v = lo + ((hi - lo) * k) / 3; return <g key={k}><line x1={pl} x2={w - pr} y1={y(v)} y2={y(v)} stroke="var(--alt-line)" /><text x={pl - 5} y={y(v) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{fmt(v)}</text></g> })}
         {ticks.filter((_, k) => k % step === 0).map((q) => <text key={q.i} x={x(q.i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{q.t}</text>)}
         <path d={line(b)} fill="none" stroke="var(--alt-fg-3)" strokeWidth={1.4} strokeDasharray="4 3" />
-        <path className="pw-line" d={line(a)} fill="none" stroke="var(--alt-accent)" strokeWidth={1.8} />
-        {h != null && <><line x1={x(h)} x2={x(h)} y1={8} y2={H - 22} stroke="var(--alt-fg-3)" />{A != null && <circle cx={x(h)} cy={y(A)} r={3.5} fill="var(--alt-accent)" />}</>}
+        <path className="pw-line" d={line(a)} fill="none" stroke="var(--market)" strokeWidth={1.8} />
+        {h != null && <><line x1={x(h)} x2={x(h)} y1={8} y2={H - 22} stroke="var(--alt-fg-3)" />{A != null && <circle cx={x(h)} cy={y(A)} r={3.5} fill="var(--market)" />}</>}
       </svg>
       {h != null && (
         <div className="pw-tip num pointer-events-none absolute top-9 w-[182px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(h) > w / 2 ? Math.max(0, x(h) - 192) : x(h) + 10 }}>
           <div className="text-[var(--alt-fg-3)]">{label(h)}</div>
-          <div><span className="alt-acc">■</span> {A == null ? 'нет данных' : `${fmt(A)} ${unit}`}</div>
+          <div><span>■</span> {A == null ? 'нет данных' : `${fmt(A)} ${unit}`}</div>
           <div className="text-[var(--alt-fg-2)]"><span className="text-[var(--alt-fg-3)]">■</span> {B == null ? 'нет данных' : `${fmt(B)} ${unit} · ${bName}`}</div>
           {A != null && B != null && B > 0 && <div>разница {fmtPct(A / B - 1, 1)}</div>}
           {raw?.[h] != null && <div className="text-[var(--alt-fg-3)]">за сам день {fmt(raw[h]!)} {unit}</div>}

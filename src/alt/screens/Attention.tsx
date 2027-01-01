@@ -131,7 +131,7 @@ function TopicPanel({ t }: { t: Topic }) {
   )
 }
 
-const VIEW = '#38bdf8', PRICE = '#f5a524'
+const VIEW = 'var(--s2)', PRICE = 'var(--market)'
 /** Просмотры и цена за год: два графика друг под другом с общей осью дат и общим наведением. */
 function Charts({ t, s }: { t: Topic; s: Series | null }) {
   const wrap = useRef<HTMLDivElement>(null)
