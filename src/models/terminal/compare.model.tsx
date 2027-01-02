@@ -3,12 +3,12 @@ import { defineModel, type ViewProps } from '../types'
 import { assetById } from '../../lib/assets'
 import { useSeriesMany, fmtDate, type Series } from '../../lib/marketData'
 import { rsi as rsiF, periodReturns, alignedReturns, riskMetrics, periodsPerYear, shiftDate } from '../../lib/ta'
-import { cmapGradient, corrCell } from '../../lib/colormaps'
 import { D } from '../../details/common'
 import { assetOptions } from './backtest.model'
 import { Panel, CsvButton, Note } from '../../components/ui'
 import { LineChartBox, seriesColor } from '../../components/charts'
 import { MetricInfo } from '../../components/MetricInfo'
+import { Cap, CorrTable, Sq, Wait } from './parts'
 import { mean, std } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
 
@@ -19,13 +19,13 @@ function View({ params: p }: ViewProps<P>) {
   const ids = useMemo(() => [...new Set(KEYS.map((k) => p[k]).filter((x) => x && x !== 'none'))], [p.a1, p.a2, p.a3, p.a4, p.a5]) // eslint-disable-line react-hooks/exhaustive-deps
   const M = useSeriesMany(ids)
   if (ids.length < 2) return <Note tone="warn">Выберите минимум 2 актива (до 5) в параметрах.</Note>
-  if (M.loading || !M.data) return <Panel><div className="py-8 text-center text-[13px] text-fg-3">Загрузка реальных цен: {ids.join(', ').toUpperCase()}…</div></Panel>
+  if (M.loading || !M.data) return <Wait>Загрузка реальных цен: {ids.join(', ').toUpperCase()}…</Wait>
   const ok = ids.filter((i) => M.data![i]), missing = ids.filter((i) => !M.data![i])
   return (
-    <>
+    <div className="tm">
       {missing.length > 0 && <Note tone="warn">Нет данных: {missing.map((i) => assetById(i)?.name ?? i).join(', ')} — исключены из сравнения.</Note>}
       {ok.length >= 2 ? <Body ids={ok} data={M.data as Record<string, Series>} p={p} /> : <Note tone="error">Для сравнения нужно минимум 2 актива с данными.</Note>}
-    </>
+    </div>
   )
 }
 
@@ -74,42 +74,33 @@ function Body({ ids, data, p }: { ids: string[]; data: Record<string, Series>; p
   ]
   return (
     <>
-      <Panel title={<span>Нормированные цены (=100 на {fmtDate(from)})<MetricInfo k="cmpNorm" /></span>} actions={<CsvButton rows={() => norm} />}>
-        <LineChartBox data={norm} x="n" height={340} logY={p.logY} xFmt={(v) => fmtDate(String(norm.find((r) => Number(r.n) >= v)?.date ?? ''))} refY={[{ v: 100, label: '' }]}
+      <Panel title={<Cap k="cmpNorm" sub={<>100 на {fmtDate(from)}</>}>Нормированные цены</Cap>} actions={<CsvButton rows={() => norm} />}>
+        <LineChartBox data={norm} x="n" height={420} logY={p.logY} xFmt={(v) => fmtDate(String(norm.find((r) => Number(r.n) >= v)?.date ?? ''))} refY={[{ v: 100, label: '' }]}
           series={ids.map((i, k) => ({ key: i, name: name(i), color: seriesColor(k), width: 1.8 }))} />
-        <div className="num mt-2 text-[13px] text-fg-3">Источники: {ids.map((i) => `${name(i)} — ${data[i].source.split(' (')[0]}, на ${fmtDate(data[i].last)}`).join(' · ')} · пропуски выходных у акций заполнены последней ценой.</div>
+        <div className="tm-src num mt-3">Источники: {ids.map((i) => `${name(i)} — ${data[i].source.split(' (')[0]}, на ${fmtDate(data[i].last)}`).join('; ')} Пропуски выходных у акций заполнены последней ценой.</div>
       </Panel>
-      <Panel title={`Метрики · ${fmtDate(from)} — ${fmtDate(lastDate)}`}>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-[13px]">
-            <thead><tr className="text-[13px] text-fg-3 italic"><th className="py-1 text-left font-medium">Метрика</th>{metrics.map((x, k) => <th key={x.id} className="px-2 text-right font-medium"><span style={{ color: seriesColor(k) }}>■</span> {name(x.id)}</th>)}</tr></thead>
+      <Panel title={<Cap sub={`${fmtDate(from)} — ${fmtDate(lastDate)}`}>Метрики</Cap>}>
+        <div className="tm-scroll">
+          <table className="tt">
+            <thead><tr><th>Метрика</th>{metrics.map((x, k) => <th key={x.id} className="r"><Sq c={seriesColor(k)} /><span className="font-semibold text-fg">{name(x.id)}</span></th>)}</tr></thead>
             <tbody>
-              <tr className="border-t border-line"><td className="py-1.5">Цена<MetricInfo k="price" /></td>{metrics.map((x) => <td key={x.id} className="num px-2 text-right">{fmtP(x.s.c[x.s.c.length - 1])}</td>)}</tr>
+              <tr><td>Цена<MetricInfo k="price" /></td>{metrics.map((x) => <td key={x.id} className="r">{fmtP(x.s.c[x.s.c.length - 1])}</td>)}</tr>
               {rows.map((r) => {
                 const vals = metrics.map(r.get), fin = vals.filter(Number.isFinite)
                 const best = r.better ? (r.better > 0 ? Math.max(...fin) : Math.min(...fin)) : NaN
                 return (
-                  <tr key={r.k} className="border-t border-line"><td className="py-1.5">{r.label}<MetricInfo k={r.info} /></td>
-                    {vals.map((v, k) => <td key={k} className={'num px-2 text-right ' + (v === best && fin.length > 1 ? 'font-semibold text-accent' : '')}>{Number.isFinite(v) ? r.f(v) : 'нет данных'}</td>)}</tr>
+                  <tr key={r.k}><td>{r.label}<MetricInfo k={r.info} /></td>
+                    {vals.map((v, k) => <td key={k} className="r">{Number.isFinite(v) ? v === best && fin.length > 1 ? <span className="tm-tag is-accent font-semibold!" title="Лучшее значение">{r.f(v)}</span> : r.f(v) : <span className="text-fg-3">нет данных</span>}</td>)}</tr>
                 )
               })}
             </tbody>
           </table>
         </div>
-        <div className="mt-2 text-[13px] text-fg-3">Лучшее значение в строке выделено. Крипта торгуется 365 дней в году, акции ~252 — годовые метрики пересчитаны для каждого актива отдельно. rf = {pct(p.rf, 2)}.</div>
+        <div className="tm-note">Лучшее значение в строке выделено. Крипта торгуется 365 дней в году, акции ~252 — годовые метрики пересчитаны для каждого актива отдельно. rf = {pct(p.rf, 2)}.</div>
       </Panel>
-      <Panel title={<span>Матрица корреляций дневных доходностей<MetricInfo k="cmpCorr" /></span>}>
-        <div className="overflow-x-auto">
-          <table className="mx-auto text-[13px]">
-            <thead><tr><th />{ids.map((i) => <th key={i} className="num px-2 pb-1 text-center text-[13px] font-medium text-fg-2">{name(i)}</th>)}</tr></thead>
-            <tbody>{ids.map((a, r) => (
-              <tr key={a}><td className="num pr-3 text-right text-[13px] text-fg-2">{name(a)}</td>
-                {ids.map((b, c) => { const v = corr.C[r][c]; return <td key={b} className="p-0.5"><div className="num flex h-12 w-16 items-center justify-center text-[13px]" style={corrCell(v)} title={`${name(a)} × ${name(b)}: ${v.toFixed(3)}`}>{v.toFixed(2)}</div></td> })}</tr>
-            ))}</tbody>
-          </table>
-        </div>
-        <div className="mx-auto mt-3 flex max-w-[360px] items-center gap-2 text-[13px] text-fg-3"><span>−1</span><div className="h-2 flex-1 rounded-full" style={{ background: cmapGradient('diverge') }} /><span>+1</span></div>
-        <div className="mt-2 text-center text-[13px] text-fg-3">По {corr.n} общим торговым дням (у крипты и акций общие — только будни).</div>
+      <Panel title={<Cap k="cmpCorr" sub="дневные доходности">Матрица корреляций</Cap>}>
+        <CorrTable names={ids.map(name)} C={corr.C} title={(i, j) => `${name(ids[i])} × ${name(ids[j])}: ${corr.C[i][j].toFixed(3)}`} />
+        <div className="tm-note mx-auto! text-center">По {corr.n} общим торговым дням (у крипты и акций общие — только будни).</div>
       </Panel>
     </>
   )

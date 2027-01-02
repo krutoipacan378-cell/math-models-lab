@@ -5,7 +5,8 @@ import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
 import { Button, CsvButton, Panel, StatsCard } from '../../components/ui'
 import { ConvergenceChart, LineChartBox } from '../../components/charts'
-import { CanvasPlot } from '../../components/CanvasCharts'
+import { CanvasPlot, Marks } from '../../components/CanvasCharts'
+import { haloText } from '../../hooks/useCanvas'
 import { Steps } from '../../components/Formula'
 import { makeRng } from '../../lib/rng'
 import { nctPdf, nctSf, tInv, tPdf } from '../../lib/stats'
@@ -48,13 +49,17 @@ function View({ params: p, setParam }: ViewProps<P>) {
         { label: 'Размер эффекта d', value: fmt((p.mu - p.mu0) / p.sigma, 3), hint: 'Коэн: (μ − μ₀)/σ' },
       ]} />
       <Panel title="Распределения t при H₀ и при H₁" actions={<Button onClick={() => setParam('seed', p.seed + 1)}>Новая выборка</Button>}>
+        <Marks items={[{ label: `H₀: t ~ t(${df})`, color: 'var(--fg)' }, { label: `H₁: нецентральное t, δ = ${fmt(delta, 3)}`, color: 'var(--s7)', kind: 'dash' }, { label: 'α — ошибка I рода', color: 'var(--bad)', kind: 'bar' }, { label: 'β — ошибка II рода', color: 'var(--s7)', kind: 'band' }, { label: 'p-value (площадь хвоста за t набл.)', color: 'var(--s3)', kind: 'bar' }]} />
         <CanvasPlot view={{ x0: lo, x1: hi, y0: 0, y1: ymax }} height={320} xLabel="t" deps={[p, smp.t]}
           onPointer={(t) => [`t = ${fmt(t, 3)}`, `H₀: ${fmt(tPdf(t, df), 4)}`, `H₁: ${fmt(nctPdf(t, df, delta), 4)}`]}
           draw={(ctx, sc, pal) => {
             const N = 400, xs = Array.from({ length: N + 1 }, (_, i) => lo + ((hi - lo) * i) / N)
             const fill = (f: (t: number) => number, cond: (t: number) => boolean, color: string, alpha: number) => {
               ctx.fillStyle = color; ctx.globalAlpha = alpha
-              for (let i = 0; i < N; i++) { const t = (xs[i] + xs[i + 1]) / 2; if (!cond(t)) continue; const y = f(t); ctx.fillRect(sc.sx(xs[i]), sc.sy(y), sc.sx(xs[i + 1]) - sc.sx(xs[i]) + 0.5, sc.sy(0) - sc.sy(y)) }
+              // одним контуром на каждый сплошной участок: полоски рядом давали бы видимые швы
+              ctx.beginPath()
+              for (let i = 0; i < N; i++) { const t = (xs[i] + xs[i + 1]) / 2; if (!cond(t)) continue; const y = f(t), px0 = Math.round(sc.sx(xs[i])), px1 = Math.round(sc.sx(xs[i + 1])); if (px1 > px0) ctx.rect(px0, sc.sy(y), px1 - px0, sc.sy(0) - sc.sy(y)) }
+              ctx.fill()
               ctx.globalAlpha = 1
             }
             const H0 = (t: number) => tPdf(t, df), H1 = (t: number) => nctPdf(t, df, delta)
@@ -64,16 +69,9 @@ function View({ params: p, setParam }: ViewProps<P>) {
             const line = (f: (t: number) => number, color: string, dash: number[]) => { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.setLineDash(dash); ctx.beginPath(); xs.forEach((t, i) => (i ? ctx.lineTo(sc.sx(t), sc.sy(f(t))) : ctx.moveTo(sc.sx(t), sc.sy(f(t))))); ctx.stroke(); ctx.setLineDash([]) }
             line(H0, pal.fg, []); line(H1, pal.s[6], [6, 4])
             ctx.strokeStyle = pal.s[2]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sc.sx(smp.t), sc.sy(0)); ctx.lineTo(sc.sx(smp.t), sc.sy(ymax)); ctx.stroke()
-            ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; ctx.fillText('t набл.', sc.sx(smp.t) + 4, sc.sy(ymax) + 12)
+            ctx.fillStyle = pal.fg; ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; haloText(ctx, 't набл.', sc.sx(smp.t) + 8, sc.sy(ymax) + 13, pal.surface)
           }} />
-        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-fg-2">
-          <span>━ H₀: t ~ t({df})</span><span>╍ H₁: нецентральное t, δ = {fmt(delta, 3)}</span>
-          <span><span className="mr-1 inline-block h-2 w-3 opacity-60" style={{ background: 'var(--bad)' }} />α — ошибка I рода</span>
-          <span><span className="mr-1 inline-block h-2 w-3 opacity-40" style={{ background: 'var(--s7)' }} />β — ошибка II рода</span>
-          <span><span className="mr-1 inline-block h-2 w-3" style={{ background: 'var(--s3)' }} />p-value (площадь хвоста за t набл.)</span>
-        </div>
       </Panel>
-      <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Мощность теста от размера выборки" actions={<CsvButton rows={() => curve} />}>
           <LineChartBox data={curve} x="n" height={240} xLabel="n" yDomain={[0, 1]} series={[{ key: 'power', name: 'мощность' }]} refY={[{ v: 0.8, label: '80%' }, { v: p.alpha, label: 'α', color: 'var(--bad)' }]} refX={[{ v: p.n, label: `n = ${p.n}`, color: 'var(--accent)' }]} xFmt={(v) => String(Math.round(v))} />
         </Panel>
@@ -86,10 +84,9 @@ function View({ params: p, setParam }: ViewProps<P>) {
             { title: 'Решение', text: reject ? `p = ${fmt(pv, 4)} < α = ${p.alpha} → отвергаем $H_0$.${p.mu === p.mu0 ? ' Но $H_0$ на самом деле верна — это **ошибка I рода**.' : ''}` : `p = ${fmt(pv, 4)} ≥ α = ${p.alpha} → нет оснований отвергнуть $H_0$.${p.mu !== p.mu0 ? ' Но эффект на самом деле есть — это **ошибка II рода**.' : ''}` },
           ]} />
         </Panel>
-      </div>
       <Panel title="Проверка симуляцией: доля отвергнутых H₀ в повторных экспериментах">
         <RunControls sim={sim} />
-        <div className="mt-3 grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="mt-4 grid items-start gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
           <StatsCard cols={1} items={[{ label: p.mu === p.mu0 ? 'Частота ошибки I рода' : 'Эмпирическая мощность', value: s ? pct(s.rate, 2) : '—', hint: `теория: ${pct(p.mu === p.mu0 ? p.alpha : power, 2)}`, tone: 'accent' }]} />
           <ConvergenceChart history={s?.history ?? []} exact={p.mu === p.mu0 ? p.alpha : power} label="доля отвержений" height={180} />
         </div>

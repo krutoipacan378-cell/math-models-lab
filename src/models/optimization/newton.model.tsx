@@ -7,6 +7,7 @@ import { PlaybackBar } from '../../components/PlaybackBar'
 import { CsvButton, Note, Panel, StatsCard } from '../../components/ui'
 import { CanvasPlot } from '../../components/CanvasCharts'
 import { LineChartBox } from '../../components/charts'
+import { haloText } from '../../hooks/useCanvas'
 import { Tex } from '../../components/Formula'
 import { fmt } from '../../lib/format'
 
@@ -76,14 +77,14 @@ function View({ params: p, setParams }: ViewProps<P>) {
     <>
       <Panel><PlaybackBar pb={pb} n={its.length * 2 + 1} label={`итерация ${Math.min(shown + phase, its.length)} из ${its.length}`} /></Panel>
       <StatsCard items={[
-        { label: 'Найденный корень', value: ok ? fmt(root, 12) : 'не сошлось', tone: ok ? 'accent' : 'bad', hint: ok ? `f(x) = ${fmt(c.f(root), 2)}` : 'попробуйте другой x₀' },
+        { label: 'Найденный корень', value: ok ? <span className="text-[19px]">{fmt(root, 12)}</span> : 'не сошлось', tone: ok ? 'accent' : 'bad', hint: ok ? `f(x) = ${fmt(c.f(root), 2)}` : 'попробуйте другой x₀' },
         { label: 'Итераций Ньютона', value: String(its.length), hint: 'до |f| < 1e−15 или лимита' },
         { label: 'Бисекция на [xmin, xmax]', value: bis ? `${bis.k} шагов` : 'нет смены знака', hint: bis ? `до точности 1e−12 → ${fmt(bis.root, 10)}` : undefined },
         { label: 'Порядок сходимости', value: (() => { const o = its.map((r) => r.order).filter((v): v is number => v !== null); return o.length ? fmt(o[o.length - 1], 3) : '—' })(), hint: 'теория: 2 для простого корня' },
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel title="Касательные Ньютона (клик — новый x₀)">
-          <div className="mb-2 text-[13px] text-fg-2"><Tex tex={`f(x) = ${c.tex},\\qquad f'(x) = ${c.dtex}`} /></div>
+          <div className="fplate mb-4 overflow-x-auto"><Tex tex={`f(x) = ${c.tex},\\qquad f'(x) = ${c.dtex}`} /></div>
           <CanvasPlot view={{ x0: p.xmin, x1: p.xmax, y0: curve.y0, y1: curve.y1 }} height={380} deps={[curve, its, pb.idx]} xLabel="x" yLabel="f(x)" cursor="crosshair"
             onClick={(x) => setParams({ x0: +x.toFixed(3) })}
             draw={(ctx, sc, pal) => {
@@ -105,29 +106,27 @@ function View({ params: p, setParams }: ViewProps<P>) {
                 ctx.beginPath(); ctx.moveTo(sc.sx(r.x), sc.sy(0)); ctx.lineTo(sc.sx(r.x), sc.sy(r.fx)); ctx.stroke(); ctx.setLineDash([])
                 ctx.fillStyle = pal.s[0]; ctx.beginPath(); ctx.arc(sc.sx(r.x), sc.sy(r.fx), 4, 0, 7); ctx.fill()
                 ctx.fillStyle = pal.s[1]; ctx.beginPath(); ctx.arc(sc.sx(r.next), sc.sy(0), 4, 0, 7); ctx.fill()
-                if (current) { ctx.fillStyle = pal.fg; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(`x${i + 1}`, sc.sx(r.next), sc.sy(0) + 16) }
+                if (current) { ctx.fillStyle = pal.fg; ctx.font = '13px ' + FONT; ctx.textAlign = 'center'; haloText(ctx, `x${i + 1}`, sc.sx(r.next), sc.sy(0) + 20, pal.surface) }
               }
               ctx.globalAlpha = 1
               ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(sc.sx(p.x0), sc.sy(0), 4, 0, 7); ctx.fill()
             }} />
         </Panel>
-        <div className="flex flex-col gap-4">
-          <Panel title="Итерации" bodyClass="p-0" actions={<CsvButton rows={() => its.map((r) => ({ k: r.k, x: r.x, f: r.fx, df: r.dfx, x_next: r.next, step: r.err }))} />}>
-            <div className="max-h-[260px] overflow-y-auto">
-              <table className="w-full text-[13px]">
-                <thead className="sticky top-0 bg-surface text-left text-[13px] tracking-wide text-fg-3"><tr><th className="px-3 py-1.5 font-medium">k</th><th className="px-2 font-medium">x_k</th><th className="px-2 font-medium">f(x_k)</th><th className="px-3 text-right font-medium">|x_{'{k+1}'} − x_k|</th></tr></thead>
+          <Panel title="Размер шага (лог. шкала)">
+            <LineChartBox data={errRows} x="k" height={408} logY xLabel="итерация" series={[{ key: 'err', name: '|Δx|', color: 'var(--s1)', dot: true }]} legend={false} />
+          </Panel>
+      </div>
+          <Panel title="Итерации" actions={<CsvButton rows={() => its.map((r) => ({ k: r.k, x: r.x, f: r.fx, df: r.dfx, x_next: r.next, step: r.err }))} />}>
+            <div className="max-h-[320px] overflow-auto">
+              <table className="lt">
+                <thead className="sticky top-0 bg-surface"><tr><th>k</th><th className="r">x<sub>k</sub></th><th className="r">f(x<sub>k</sub>)</th><th className="r">|x<sub>k+1</sub> − x<sub>k</sub>|</th></tr></thead>
                 <tbody>{its.map((r, i) => (
-                  <tr key={i} className={'border-t border-line ' + (i < shown + phase ? '' : 'opacity-35')}>
-                    <td className="num px-3 py-1">{r.k}</td><td className="num px-2">{fmt(r.x, 12)}</td><td className="num px-2">{fmt(r.fx, 3)}</td><td className="num px-3 text-right">{fmt(r.err, 3)}</td>
+                  <tr key={i} className={i < shown + phase ? undefined : 'opacity-45'}>
+                    <td>{r.k}</td><td className="r">{fmt(r.x, 12)}</td><td className="r">{fmt(r.fx, 3)}</td><td className="r">{fmt(r.err, 3)}</td>
                   </tr>))}</tbody>
               </table>
             </div>
           </Panel>
-          <Panel title="Размер шага (лог. шкала)">
-            <LineChartBox data={errRows} x="k" height={180} logY xLabel="итерация" series={[{ key: 'err', name: '|Δx|', color: 'var(--s1)', dot: true }]} legend={false} />
-          </Panel>
-        </div>
-      </div>
     </>
   )
 }

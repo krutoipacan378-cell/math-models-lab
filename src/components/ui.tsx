@@ -6,12 +6,12 @@ export function Panel({ title, actions, children, className = '', bodyClass = ''
   return (
     <section className={'panel min-w-0 ' + className}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 pt-3">
-          <h3 className="min-w-0 text-[17px] font-normal leading-snug">{title}</h3>
-          <div className="flex flex-wrap items-center gap-1.5">{actions}</div>
+        <header className="panel-h">
+          <h3>{title}</h3>
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">{actions}</div>
         </header>
       )}
-      <div className={'pb-5 pt-3 ' + bodyClass}>{children}</div>
+      <div className={'panel-b ' + bodyClass}>{children}</div>
     </section>
   )
 }
@@ -33,12 +33,12 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
 export type Stat = { label: ReactNode; value: ReactNode; hint?: ReactNode; tone?: 'accent' | 'good' | 'bad' }
 export function StatsCard({ items, cols }: { items: Stat[]; cols?: number }) {
   return (
-    <div className="grid gap-x-6" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, max(${cols ? 100 / cols - 3 + '%' : '140px'}, 132px)), 1fr))` }}>
+    <div className="card stats" style={{ gridTemplateColumns: cols === 1 ? '1fr' : `repeat(auto-fit, minmax(min(100%, max(${cols ? 100 / cols - 3 + '%' : '150px'}, 140px)), 1fr))` }}>
       {items.map((s, i) => (
-        <div key={i} data-stat className="border-t border-line pb-4 pt-2.5">
-          <div className="text-[14px] italic leading-snug text-fg-2">{s.label}</div>
-          <div className={'num mt-1 text-[24px] leading-tight ' + (s.tone === 'accent' ? 'text-accent' : s.tone === 'good' ? 'text-good' : s.tone === 'bad' ? 'text-bad' : 'text-fg')}>{s.value}</div>
-          {s.hint && <div className="num mt-0.5 text-[13px] text-fg-3">{s.hint}</div>}
+        <div key={i} data-stat>
+          <div className="text-[13.5px] leading-snug text-fg-2">{s.label}</div>
+          <div className={'num mt-1.5 text-[23px] font-semibold leading-tight tracking-[-0.02em] ' + (s.tone === 'accent' ? 'text-accent' : s.tone === 'good' ? 'text-good' : s.tone === 'bad' ? 'text-bad' : 'text-fg')}>{s.value}</div>
+          {s.hint && <div className="num mt-1 text-[13px] leading-snug text-fg-3">{s.hint}</div>}
         </div>
       ))}
     </div>
@@ -76,8 +76,8 @@ export function Legend({ items }: { items: { label: ReactNode; color: string; da
 }
 
 export function Note({ children, tone = 'info' }: { children: ReactNode; tone?: 'info' | 'warn' | 'error' }) {
-  const c = tone === 'info' ? 'border-line text-fg-2' : tone === 'warn' ? 'border-warn text-fg' : 'border-warn text-warn'
-  return <div className={'border-l-2 py-1 pl-3 text-[14px] leading-relaxed ' + c}>{children}</div>
+  const c = tone === 'info' ? 'border-line bg-surface-2 text-fg-2' : tone === 'warn' ? 'border-[color-mix(in_srgb,var(--warn)_40%,var(--line))] bg-[var(--warn-soft)] text-fg' : 'border-[color-mix(in_srgb,var(--bad)_40%,var(--line))] bg-bad-soft text-fg'
+  return <div className={'rounded-xl border px-3.5 py-2.5 text-[14px] leading-relaxed ' + c}>{children}</div>
 }
 
 export function Field({ label, children, hint }: { label: ReactNode; children: ReactNode; hint?: ReactNode }) {

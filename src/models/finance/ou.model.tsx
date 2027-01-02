@@ -37,16 +37,16 @@ function View({ params: p }: ViewProps<P>) {
       </div>
       <Panel title="Насколько точно оцениваются параметры? (много независимых рядов)">
         <RunControls sim={sim} extra={<CsvButton rows={() => (s?.history ?? []).map((h: any) => ({ n: h.n, mean_theta_hat: h.est, true_theta: p.theta }))} />} />
-        <div className="mt-3"><StatsCard items={[
+        <div className="mt-4"><StatsCard items={[
           { label: 'Среднее θ̂', value: s ? fmt(s.theta, 4) : '—', hint: s ? `смещение ${fmt(s.theta - p.theta, 3)}` : undefined, tone: 'accent' },
           { label: 'Разброс θ̂ (sd)', value: s ? fmt(s.thetaSd, 4) : '—' },
           { label: 'Среднее μ̂', value: s ? fmt(s.mu, 4) : '—', hint: s ? `sd ${fmt(s.muSd, 3)}` : undefined },
           { label: 'Среднее σ̂', value: s ? fmt(s.sigma, 4) : '—' },
         ]} /></div>
-        <div className="mt-3 grid gap-4 lg:grid-cols-3">
-          <div><div className="mb-1 text-[13px] text-fg-3">Распределение θ̂</div><Histogram bins={s?.hTheta ?? []} height={200} refLines={[{ v: p.theta, label: 'θ' }]} /></div>
-          <div><div className="mb-1 text-[13px] text-fg-3">Распределение μ̂</div><Histogram bins={s?.hMu ?? []} height={200} refLines={[{ v: p.mu, label: 'μ' }]} color="var(--s3)" /></div>
-          <div><div className="mb-1 text-[13px] text-fg-3">Среднее θ̂ vs истинное θ</div><ConvergenceChart history={s?.history ?? []} exact={p.theta} height={176} label="среднее θ̂" /></div>
+        <div className="mt-5 grid gap-6 lg:grid-cols-3">
+          <div><div className="sub">Распределение θ̂</div><Histogram bins={s?.hTheta ?? []} height={220} refLines={[{ v: p.theta, label: 'θ' }]} /></div>
+          <div><div className="sub">Распределение μ̂</div><Histogram bins={s?.hMu ?? []} height={220} refLines={[{ v: p.mu, label: 'μ' }]} color="var(--s3)" /></div>
+          <div><div className="sub">Среднее θ̂ vs истинное θ</div><ConvergenceChart history={s?.history ?? []} exact={p.theta} height={190} label="среднее θ̂" /></div>
         </div>
       </Panel>
     </>

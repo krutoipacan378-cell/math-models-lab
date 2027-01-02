@@ -9,6 +9,7 @@ const fits = new Map<string, Garch>()
 self.onmessage = async (e: MessageEvent<Req>) => {
   const q = e.data, t0 = performance.now(), post = self as unknown as Worker
   try {
+    if ((q as { explain?: boolean }).explain) { const m = await import('./ergodic'); post.postMessage({ id: q.id, explain: await m.explain(q.asset, q.r, q.t, q.base) }); return }
     const key = q.asset + q.r.length + ':' + q.r[q.r.length - 1]
     const garch = q.garch ?? fits.get(key) ?? fitGarch(q.r.slice(-1000), q.drift); fits.set(key, garch)
     let paths: Float32Array, device: string | undefined

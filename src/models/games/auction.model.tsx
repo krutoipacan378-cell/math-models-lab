@@ -37,9 +37,9 @@ function View({ params: p }: ViewProps<P>) {
             ]} legend />
         </Panel>
         <Panel title="Распределение дохода продавца">
-          <div className="mb-1"><Legend items={[{ label: 'первая цена', color: 'var(--s1)' }, { label: 'вторая цена', color: 'var(--s2)' }]} /></div>
-          <Histogram bins={s?.hF ?? []} height={130} color="var(--s1)" xLabel="" refLines={[{ v: s?.fpa ?? 0, label: 'среднее' }]} />
-          <Histogram bins={s?.hS ?? []} height={130} color="var(--s2)" xLabel="доход" refLines={[{ v: s?.spa ?? 0, label: 'среднее' }]} />
+          <div className="mb-2"><Legend items={[{ label: 'первая цена', color: 'var(--s1)' }, { label: 'вторая цена', color: 'var(--s2)' }]} /></div>
+          <Histogram bins={s?.hF ?? []} height={138} color="var(--s1)" xLabel="" refLines={[{ v: s?.fpa ?? 0, label: 'среднее' }]} />
+          <Histogram bins={s?.hS ?? []} height={156} color="var(--s2)" xLabel="доход" refLines={[{ v: s?.spa ?? 0, label: 'среднее' }]} />
         </Panel>
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
@@ -47,7 +47,7 @@ function View({ params: p }: ViewProps<P>) {
         <Panel title="Сходимость: вторая цена"><ConvergenceChart history={s?.histS ?? []} exact={revTheory} label="доход" height={200} /></Panel>
       </div>
       <Panel title="Ожидаемый доход vs резервная цена (теория)">
-        <LineChartBox data={revR} x="r" height={200} xLabel="резервная цена r" yLabel="E[доход]" series={[{ key: 'rev', name: 'доход', color: 'var(--s1)' }]}
+        <LineChartBox data={revR} x="r" height={250} xLabel="резервная цена r" yLabel="E[доход]" series={[{ key: 'rev', name: 'доход', color: 'var(--s1)' }]}
           refX={[{ v: 0.5, label: 'оптимум r* = 1/2' }, { v: p.r, color: 'var(--fg-3)', label: 'текущая' }]} />
       </Panel>
     </>

@@ -2,7 +2,7 @@
  * Alt Data → Ships: трафик через ключевые проливы.
  *  • IMF PortWatch (без ключа): публичный ArcGIS REST — слои PortWatch_chokepoints_database (список проливов)
  *    и Daily_Chokepoints_Data (суда в день по типам). Данные по спутниковому AIS, публикуются раз в неделю с задержкой в несколько дней.
- *  • Живые суда: aisstream.io запрещает подключение прямо из браузера (только через свой сервер) и закрывается 31.12.2026,
+ *  • Живые суда: aisstream.io запрещает подключение прямо из браузера (только через свой сервер) и закрылся 31.12.2026,
  *    поэтому на статическом сайте живой слой не подключён — карта говорит это прямо, без подмены данных.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
@@ -35,11 +35,11 @@ const zoomOf = (en: string) => RU.find(([re]) => re.test(en))?.[2] ?? 7
 
 /* ---------- типы судов (как в PortWatch) ---------- */
 const TYPES = [
-  { k: 'tanker', label: 'Танкеры', color: 'var(--fg-2)' },
-  { k: 'container', label: 'Контейнеровозы', color: 'var(--fg-2)' },
-  { k: 'bulk', label: 'Балкеры (сухогрузы)', color: 'var(--fg-2)' },
-  { k: 'gen', label: 'Ген. грузы', color: 'var(--fg-2)' },
-  { k: 'roro', label: 'Ро-ро (автомобили, техника)', color: 'var(--fg-2)' },
+  { k: 'tanker', label: 'Танкеры', color: 'var(--s1)' },
+  { k: 'container', label: 'Контейнеровозы', color: 'var(--s1)' },
+  { k: 'bulk', label: 'Балкеры (сухогрузы)', color: 'var(--s1)' },
+  { k: 'gen', label: 'Ген. грузы', color: 'var(--s1)' },
+  { k: 'roro', label: 'Ро-ро (автомобили, техника)', color: 'var(--s1)' },
 ] as const
 type TypeKey = (typeof TYPES)[number]['k']
 
@@ -137,7 +137,7 @@ export default function Ships() {
   })), [stats])
 
   const cols: Col<Stat>[] = useMemo(() => [
-    { key: 'name', label: 'Пролив', mono: false, get: (s) => s.name, render: (s) => <span className="block max-w-[150px] truncate" title={s.en}>{s.name}</span> },
+    { key: 'name', label: 'Пролив', mono: false, get: (s) => s.name, render: (s) => <span className="block max-w-[190px] truncate" title={s.en}>{s.name}</span> },
     { key: 'last', label: 'Судов/день', align: 'r', title: 'Транзиты за последний день в данных', get: (s) => s.last },
     { key: 'avg7', label: '7д ср.', align: 'r', title: 'Среднее за последние 7 дней', get: (s) => s.avg7, render: (s) => (s.avg7 == null ? '—' : s.avg7.toFixed(0)) },
     { key: 'dev', label: 'к году', align: 'r', title: 'Среднее за 7 дней к среднему за 365 дней', get: (s) => s.dev, render: (s) => <span className={toneCls(s.dev)}>{fmtPct(s.dev, 0)}</span> },
@@ -156,17 +156,17 @@ export default function Ships() {
   const loading = ch.status === 'loading' || daily.status === 'loading'
   const src: SourceInfo[] = [
     { name: 'IMF PortWatch · Daily Chokepoints Data (ArcGIS REST)', href: 'https://portwatch.imf.org/pages/chokepoints', dataTime: lastDate ? Date.parse(lastDate + 'T23:59:59Z') : null, fetchedAt: daily.fetchedAt, delayNote: 'суточные транзиты по спутниковому AIS; IMF публикует раз в неделю, задержка обычно 4–10 дней', status: daily.status === 'error' ? 'error' : daily.stale ? 'stale' : daily.status === 'loading' ? 'loading' : 'ok' },
-    { name: 'Живые позиции судов (aisstream.io)', href: 'https://aisstream.io/documentation', dataTime: null, delayNote: 'не подключено: сервис запрещает прямое подключение из браузера и закрывается 31.12.2026', status: 'planned' },
+    { name: 'Живые позиции судов (aisstream.io)', href: 'https://aisstream.io/documentation', dataTime: null, delayNote: 'не подключено: сервис запрещает прямое подключение из браузера и закрылся 31.12.2026', status: 'planned' },
   ]
 
-  const aisOverlay = (
-    <div className="pointer-events-none absolute bottom-9 left-2 z-[2] max-w-[min(330px,62%)] border border-[var(--alt-line-2)] bg-[var(--bg)] px-2.5 py-1.5 text-[13px] leading-snug text-[var(--alt-fg-2)]">
-      <span className="text-[var(--alt-warn)]">Живые суда не подключены.</span> aisstream.io не разрешает подключение прямо из браузера и закрывается 31.12.2026. Точки — проливы PortWatch.
-    </div>
-  )
+  const legend = <>
+    <span><i className="alt-dot text-[var(--bad)]" />ниже среднего за год на 15%+</span><span><i className="alt-dot text-[var(--fg-3)]" />около нормы</span><span><i className="alt-dot text-[var(--fg)]" />выше на 15%+</span>
+    <p>Размер: судов в день, среднее за 7 дней. Нажми на точку, чтобы приблизить пролив.</p>
+    <p><b className="font-medium text-[var(--warn)]">Живые суда не подключены.</b> aisstream.io не разрешает подключение прямо из браузера и закрылся 31.12.2026. Точки: проливы PortWatch.</p>
+  </>
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="alt-grid-kpi">
         <KpiTile label="Судов в зоне видимости" value="—" sub="нужен живой AIS (см. карту)" />
         <KpiTile label="Танкеров" value="—" sub="нужен живой AIS" />
@@ -178,22 +178,19 @@ export default function Ships() {
       {daily.status === 'error' && <ErrorBox source="IMF PortWatch · суточные данные" error={daily.error} onRetry={daily.reload} />}
       {daily.stale && <StaleNote st={daily} />}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,430px)_minmax(0,1fr)_minmax(0,380px)]">
-        <Box title="Проливы · PortWatch" className="order-2 xl:order-1">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+        <Box title="Проливы, PortWatch" className="order-3 xl:col-span-2">
           {loading && !stats.length ? <Loading what="PortWatch" /> : (
             <DataTable rows={stats} cols={cols} rowKey={(s) => s.id} onRow={(s) => choose(s.id)} selected={pick} initialSort={{ key: 'avg7', dir: 'desc' }} maxHeight={620} />
           )}
         </Box>
-        <div className="alt-box order-1 min-w-0 xl:order-2">
+        <div className="alt-box order-1 min-w-0">
           <Suspense fallback={<div style={{ height: 620 }}><Loading what="карта" /></div>}>
             <AltMap points={points} onPick={(id) => choose(id)} selected={pick} height="clamp(320px, 62vh, 660px)" baseKey="alt:basemap:ships" defaultBase="sat" focus={focus}
-              zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.1} overlay={aisOverlay} />
+              zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.1} legend={legend} />
           </Suspense>
-          <div className="num flex flex-wrap gap-x-3 gap-y-1 px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">
-            <span><span style={{ color: 'var(--bad)' }}>●</span> ниже среднего за год на 15%+</span><span><span style={{ color: 'var(--fg-3)' }}>●</span> около нормы</span><span><span style={{ color: 'var(--fg)' }}>●</span> выше на 15%+</span><span>· размер — судов в день (7д ср.) · клик — зум и панель справа</span>
-          </div>
         </div>
-        <div className="order-3 min-w-0">{sel ? <ChokePanel s={sel} /> : <Box title="Пролив"><div className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">{loading ? 'Загрузка…' : 'Выберите пролив в таблице или на карте.'}</div></Box>}</div>
+        <div className="order-2 min-w-0">{sel ? <ChokePanel s={sel} /> : <Box title="Пролив"><div className="px-[var(--alt-pad)] py-6 text-[13px] text-[var(--alt-fg-3)]">{loading ? 'Загрузка…' : 'Выберите пролив в таблице или на карте.'}</div></Box>}</div>
       </div>
       <SourceBar sources={src} />
     </div>
@@ -208,24 +205,24 @@ function ChokePanel({ s }: { s: Stat }) {
   const sum7 = TYPES.reduce((a, t) => a + s.types7[t.k], 0)
   const maxT = Math.max(1, ...TYPES.map((t) => s.types7[t.k]))
   return (
-    <Box title={<span>{s.name} <span className="text-[var(--alt-fg-3)]">· {s.en}</span></span>}>
-      <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
-        <div className="border-r border-[var(--alt-line)] px-3 py-2.5"><div className="alt-cap">Судов {s.lastDate ? s.lastDate.slice(8, 10) + '.' + s.lastDate.slice(5, 7) : ''}</div><div className="num mt-1 text-[22px] leading-none text-[var(--alt-fg)]">{s.last ?? '—'}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">последний день в данных</div></div>
-        <div className="border-r border-[var(--alt-line)] px-3 py-2.5"><div className="alt-cap">Среднее 1 год</div><div className="num mt-1 text-[22px] leading-none text-[var(--alt-fg)]">{s.avg365 == null ? '—' : s.avg365.toFixed(1)}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">7д ср.: {s.avg7 == null ? '—' : s.avg7.toFixed(1)}</div></div>
-        <div className="px-3 py-2.5"><div className="alt-cap">Отклонение</div><div className={'num mt-1 text-[26px] leading-none font-medium ' + toneCls(s.dev)}>{fmtPct(s.dev, 0)}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">7 дней к году · день: <span className={toneCls(lastDev)}>{fmtPct(lastDev, 0)}</span></div></div>
+    <Box title={<span>{s.name} <span className="font-normal text-fg-3">{s.en}</span></span>}>
+      <div className="alt-three">
+        <div><div className="alt-cap">Судов {s.lastDate ? s.lastDate.slice(8, 10) + '.' + s.lastDate.slice(5, 7) : ''}</div><div className="num mt-1.5 text-[22px] font-semibold tracking-[-0.02em] leading-tight text-[var(--alt-fg)]">{s.last ?? '—'}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">последний день в данных</div></div>
+        <div><div className="alt-cap">Среднее 1 год</div><div className="num mt-1.5 text-[22px] font-semibold tracking-[-0.02em] leading-tight text-[var(--alt-fg)]">{s.avg365 == null ? '—' : s.avg365.toFixed(1)}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">7д ср.: {s.avg7 == null ? '—' : s.avg7.toFixed(1)}</div></div>
+        <div><div className="alt-cap">Отклонение</div><div className={'num mt-1.5 text-[20px] font-semibold tracking-[-0.02em] leading-tight ' + toneCls(s.dev)}>{fmtPct(s.dev, 0)}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">7 дней к году · день: <span className={toneCls(lastDev)}>{fmtPct(lastDev, 0)}</span></div></div>
       </div>
-      <div className="px-3 pt-2.5"><div className="alt-cap">Судов в день · 365 дней</div></div>
+      <div className="px-[var(--alt-pad)] pb-1"><div className="alt-sub mb-0!">Судов в день за 365 дней</div></div>
       <DayChart dates={yr.dates} values={yr.total} ma={ma7} avg={s.avg365} />
-      <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
-        <div className="alt-cap mb-2">По типам · последние 7 дней ({sum7} транзитов)</div>
+      <div className="alt-sec">
+        <div className="alt-sub">По типам за последние 7 дней ({sum7} транзитов)</div>
         {TYPES.map((t) => {
           const v = s.types7[t.k], share = sum7 ? v / sum7 : 0, d = share - s.typesYearShare[t.k]
           return (
-            <div key={t.k} className="mb-1.5 grid grid-cols-[112px_minmax(0,1fr)_74px] items-center gap-2 text-[13px]">
+            <div key={t.k} className="grid grid-cols-[minmax(0,1fr)_minmax(0,90px)_70px] items-center gap-x-3 gap-y-0.5 border-t border-[var(--grid)] py-2 text-[14px] first-of-type:border-t-0">
               <span className="truncate text-[var(--alt-fg-2)]" title={t.label}>{t.label}</span>
-              <span className="h-[10px] bg-[var(--alt-panel-2)]"><span className="block h-full" style={{ width: `${(v / maxT) * 100}%`, background: t.color, opacity: 0.85 }} /></span>
+              <span className="alt-bar"><span style={{ width: `${(v / maxT) * 100}%`, background: t.color, opacity: 0.85 }} /></span>
               <span className="num text-right text-[var(--alt-fg)]">{v} <span className="text-[13px] text-[var(--alt-fg-3)]">{(share * 100).toFixed(0)}%</span></span>
-              <span className="col-span-3 -mt-1 pl-[120px] text-[13px] text-[var(--alt-fg-3)] num">доля за год {(s.typesYearShare[t.k] * 100).toFixed(0)}% · сейчас <span className={toneCls(Math.abs(d) < 0.005 ? 0 : d)}>{d >= 0 ? '+' : ''}{(d * 100).toFixed(0)} п.п.</span></span>
+              <span className="col-span-3 text-[13px] text-[var(--alt-fg-3)] num">доля за год {(s.typesYearShare[t.k] * 100).toFixed(0)}% · сейчас <span className={toneCls(Math.abs(d) < 0.005 ? 0 : d)}>{d >= 0 ? '+' : ''}{(d * 100).toFixed(0)} п.п.</span></span>
             </div>
           )
         })}
@@ -242,9 +239,9 @@ function DayChart({ dates, values, ma, avg }: { dates: string[]; values: number[
   const [w, setW] = useState(360)
   const [hover, setHover] = useState<number | null>(null)
   useEffect(() => { const el = wrap.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth); return () => ro.disconnect() }, [])
-  const H = 150, pl = 30, pr = 8, pt = 8, pb = 18
+  const H = 190, pl = 48, pr = 18, pt = 8, pb = 18
   const n = values.length
-  if (n < 2) return <div ref={wrap} className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">Мало данных для графика</div>
+  if (n < 2) return <div ref={wrap} className="px-[var(--alt-pad)] py-6 text-[13px] text-[var(--alt-fg-3)]">Мало данных для графика</div>
   const hi = Math.max(1, ...values) * 1.08
   const x = (i: number) => pl + (i / (n - 1)) * (w - pl - pr), y = (v: number) => pt + (1 - v / hi) * (H - pt - pb)
   const path = (a: number[]) => a.map((v, i) => (Number.isFinite(v) ? `${i && Number.isFinite(a[i - 1]) ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}` : '')).join('')
@@ -252,9 +249,9 @@ function DayChart({ dates, values, ma, avg }: { dates: string[]; values: number[
   const months = dates.map((d, i) => ({ d, i })).filter(({ d }, i) => i > 0 && d.slice(8, 10) === '01').filter((_, j, a) => a.length <= 6 || j % 2 === 0)
   const onMove = (e: PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - r.left - pl) / (w - pl - pr)) * (n - 1)); setHover(Math.max(0, Math.min(n - 1, i))) }
   return (
-    <div ref={wrap} className="relative px-1">
+    <div ref={wrap} className="relative">
       <svg width={w} height={H} onPointerMove={onMove} onPointerLeave={() => setHover(null)} className="block touch-none select-none">
-        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="var(--alt-line)" /><text x={pl - 4} y={y(t) + 3} textAnchor="end" fontSize={13} fill="var(--alt-fg-3)" className="num">{t}</text></g>)}
+        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke="var(--grid)" /><text x={pl - 8} y={y(t) + 4} textAnchor="end" fontSize={13} fill="var(--alt-fg-3)" className="num">{t}</text></g>)}
         {months.map(({ d, i }) => <text key={d} x={x(i)} y={H - 4} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
         {avg != null && <><line x1={pl} x2={w - pr} y1={y(avg)} y2={y(avg)} stroke="var(--alt-fg-3)" strokeDasharray="3 3" /><text x={w - pr} y={y(avg) - 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)">ср. за год</text></>}
         <path d={path(values)} fill="none" stroke="var(--market)" strokeOpacity={0.35} strokeWidth={1} />
@@ -262,11 +259,11 @@ function DayChart({ dates, values, ma, avg }: { dates: string[]; values: number[
         {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(values[hover])} r={3} fill="var(--market)" stroke="var(--alt-bg)" strokeWidth={2} /></>}
       </svg>
       {hover != null && (
-        <div className="num pointer-events-none absolute top-1 border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1 text-[13px] text-[var(--alt-fg)]" style={{ left: Math.min(w - 130, Math.max(0, x(hover) + 8)) }}>
+        <div className="num pointer-events-none absolute top-1 alt-tip" style={{ left: Math.min(w - 130, Math.max(0, x(hover) + 8)) }}>
           {dates[hover]} · {values[hover]} суд.<br /><span className="text-[var(--alt-fg-3)]">7д ср. {Number.isFinite(ma[hover]) ? ma[hover].toFixed(1) : '—'}</span>
         </div>
       )}
-      <div className="num flex gap-3 px-2 pb-1 text-[13px] text-[var(--alt-fg-3)]"><span><span>━</span> 7д среднее</span><span><span className="opacity-40">━</span> по дням</span><span>┄ среднее за год</span></div>
+      <div className="num flex flex-wrap gap-x-4 px-[var(--alt-pad)] pb-3 pt-1 text-[13px] text-[var(--alt-fg-3)]"><span><i className="alt-key text-[var(--market)]" />7д среднее</span><span><i className="alt-key text-[var(--market)] opacity-40" />по дням</span><span><i className="alt-key is-dash text-fg-3" />среднее за год</span></div>
     </div>
   )
 }

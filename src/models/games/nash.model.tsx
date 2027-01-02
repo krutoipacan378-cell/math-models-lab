@@ -4,7 +4,7 @@ import { defineModel, type ViewProps } from '../types'
 import { bestResponses, dominance, findNash, iesds, parseBimatrix, serializeBimatrix, type Bimatrix } from './nash.compute'
 import { Button, CsvButton, Note, Panel, StatsCard } from '../../components/ui'
 import { Steps, type Step } from '../../components/Formula'
-import { CanvasPlot } from '../../components/CanvasCharts'
+import { CanvasPlot, Marks } from '../../components/CanvasCharts'
 import { fmt } from '../../lib/format'
 
 type P = { payoffs: string; names1: string; names2: string }
@@ -22,26 +22,25 @@ function MatrixEditor({ g, names1, names2, onChange, br }: { g: Bimatrix; names1
     next[M][i][j] = x
     onChange(next)
   }
-  const cell = 'num w-12  border border-line bg-surface-2 px-1 py-1 text-center text-[13px] outline-none focus:border-accent'
+  const cell = 'mx-in w-[52px]! text-[15px]!'
   return (
     <div className="overflow-x-auto">
-      <table className="border-separate border-spacing-1.5">
+      <table className="mx">
         <thead>
-          <tr><th /><th colSpan={g.A[0].length} className="pb-1 text-[13px] font-normal text-fg-3">Игрок 2 (столбцы) — выигрыш справа</th></tr>
-          <tr><th className="text-[13px] font-normal text-fg-3">Игрок 1 ↓</th>{g.A[0].map((_, j) => <th key={j} className="text-[13px] font-medium" style={{ color: 'var(--s2)' }}>{names2[j] ?? `C${j + 1}`}</th>)}</tr>
+          <tr><th /><th colSpan={g.A[0].length} className="is-dim pb-1">Игрок 2 (столбцы) — выигрыш справа</th></tr>
+          <tr><th className="is-dim text-left">Игрок 1</th>{g.A[0].map((_, j) => <th key={j} style={{ color: 'var(--s2)' }}>{names2[j] ?? `C${j + 1}`}</th>)}</tr>
         </thead>
         <tbody>
           {g.A.map((row, i) => (
             <tr key={i}>
-              <th className="pr-2 text-right text-[13px] font-medium" style={{ color: 'var(--s1)' }}>{names1[i] ?? `R${i + 1}`}</th>
+              <th className="text-left" style={{ color: 'var(--s1)' }}>{names1[i] ?? `R${i + 1}`}</th>
               {row.map((a, j) => {
                 const nash = br.br1[j].includes(i) && br.br2[i].includes(j)
                 return (
-                  <td key={j} className={' border p-1.5 ' + (nash ? 'border-accent bg-[var(--accent-soft)]' : 'border-line')}>
-                    <div className="flex items-center gap-1">
+                  <td key={j} className={'rounded-xl border p-1.5 ' + (nash ? 'border-accent bg-[var(--accent-soft)] shadow-[0_0_22px_-8px_var(--accent)]' : 'border-line')}>
+                    <div className="flex items-center justify-center gap-1">
                       <input key={'a' + a} defaultValue={a} className={cell + (br.br1[j].includes(i) ? ' underline decoration-2 underline-offset-4' : '')} style={{ color: 'var(--s1)' }} onBlur={(e) => set('A', i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
-                      <span className="text-fg-3">,</span>
-                      <input key={'b' + g.B[i][j]} defaultValue={g.B[i][j]} className={cell + (br.br2[i].includes(j) ? ' underline decoration-2 underline-offset-4' : '')} style={{ color: 'var(--s2)' }} onBlur={(e) => set('B', i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+                                            <input key={'b' + g.B[i][j]} defaultValue={g.B[i][j]} className={cell + (br.br2[i].includes(j) ? ' underline decoration-2 underline-offset-4' : '')} style={{ color: 'var(--s2)' }} onBlur={(e) => set('B', i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
                     </div>
                   </td>
                 )
@@ -50,7 +49,7 @@ function MatrixEditor({ g, names1, names2, onChange, br }: { g: Bimatrix; names1
           ))}
         </tbody>
       </table>
-      <div className="mt-1 text-[13px] text-fg-3">Подчёркнуто — лучший ответ игрока; рамкой выделены чистые равновесия Нэша.</div>
+      <div className="cap">Подчёркнуто — лучший ответ игрока; рамкой выделены чистые равновесия Нэша.</div>
     </div>
   )
 }
@@ -130,8 +129,11 @@ function View({ params, setParam }: ViewProps<P>) {
     { title: 'Итог', text: eqs.length ? `Всего равновесий: ${eqs.length} (${pureEqs.length} чистых, ${mixedEqs.length} смешанных). По теореме Нэша у любой конечной игры есть хотя бы одно; у невырожденной игры их число нечётно.` : 'Равновесий не найдено — игра вырождена (бесконечно много равновесий). Попробуйте слегка изменить выигрыши.' },
   ]
 
+  const small = m === 2 && n === 2
   return (
     <>
+      <div className={'grid items-start gap-4 ' + (small ? 'xl:grid-cols-2' : '')}>
+      <div className="grid gap-4">
       <Panel title="Платёжная матрица" actions={<>
         <Button active={m === 2} onClick={() => resize(2)}>2×2</Button>
         <Button active={m === 3} onClick={() => resize(3)}>3×3</Button>
@@ -143,18 +145,18 @@ function View({ params, setParam }: ViewProps<P>) {
         { label: 'Равновесий', value: eqs.length, tone: 'accent' },
         { label: 'Чистых', value: pureEqs.length },
         { label: 'Смешанных', value: mixedEqs.length },
-        ...eqs.slice(0, 3).map((e, i) => ({ label: `NE ${i + 1}: p* | q*`, value: <span className="text-[13px]">{vec(e.p)} | {vec(e.q)}</span>, hint: `выигрыши ${frac(e.u1)}; ${frac(e.u2)}` })),
+        ...eqs.slice(0, 3).map((e, i) => ({ label: `NE ${i + 1}: p* | q*`, value: <span className="text-[16px]">{vec(e.p)} | {vec(e.q)}</span>, hint: `выигрыши ${frac(e.u1)}; ${frac(e.u2)}` })),
       ]} />
-      <div className={'grid gap-4 ' + (m === 2 && n === 2 ? 'xl:grid-cols-2' : '')}>
-        <Panel title="Пошаговый расчёт"><Steps steps={steps} /></Panel>
-        {m === 2 && n === 2 && (
+      </div>
+        {small && (
           <Panel title="Кривые лучших ответов">
-            <div className="mb-1 flex gap-4 text-[13px] text-fg-2"><span style={{ color: 'var(--s1)' }}>━ BR игрока 1: p*(q)</span><span style={{ color: 'var(--s2)' }}>╍ BR игрока 2: q*(p)</span><span>● равновесия</span></div>
+            <Marks items={[{ label: 'BR игрока 1: p*(q)', color: 'var(--s1)' }, { label: 'BR игрока 2: q*(p)', color: 'var(--s2)', kind: 'dash' }, { label: 'равновесия', color: 'var(--fg)', kind: 'dot' }]} />
             <BRDiagram g={g} eqs={eqs} />
-            <div className="mt-1 text-[13px] text-fg-3">Равновесия — точки пересечения кривых лучших ответов.</div>
+            <p className="cap">Равновесия — точки пересечения кривых лучших ответов.</p>
           </Panel>
         )}
       </div>
+      <Panel title="Пошаговый расчёт"><Steps steps={steps} /></Panel>
     </>
   )
 }

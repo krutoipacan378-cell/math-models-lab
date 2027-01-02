@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { FONT } from '../lib/font'
 
 /** Canvas с учётом devicePixelRatio и ресайза. draw вызывается с размерами в CSS-пикселях. */
 export function useCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, deps: unknown[]) {
@@ -59,35 +60,42 @@ export function niceTicks(a: number, b: number, n = 5): number[] {
 }
 /** Подпись поверх данных: обводка цветом фона, чтобы буквы читались на столбцах и точках. */
 export function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, bg: string) {
-  ctx.save(); ctx.strokeStyle = bg; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.restore()
+  ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = bg; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(text, x, y); ctx.restore()
   ctx.fillText(text, x, y)
 }
+/** Цвет #RRGGBB с прозрачностью (для градиентов). */
+export const withAlpha = (c: string, a: number) => (/^#[0-9a-f]{6}$/i.test(c) ? c + Math.round(Math.min(1, Math.max(0, a)) * 255).toString(16).padStart(2, '0') : c)
+/** Столбик со скруглённым верхом. */
+export function barPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 4) {
+  const k = Math.max(0, Math.min(r, w / 2, h)); ctx.beginPath(); ctx.roundRect(x, y, w, h, [k, k, 0, 0])
+}
 
-export function drawAxes(ctx: CanvasRenderingContext2D, v: View2D, w: number, h: number, colors: { grid: string; fg3: string; line: string }, opts: { xLabel?: string; yLabel?: string; pad?: { l: number; r: number; t: number; b: number } } = {}) {
-  const s = makeScale(v, w, h, opts.pad)
+// крупные деления пишем как 20k и 1.2M: при toExponential(0) соседние деления получались одинаковыми
+const fmtT = (t: number) => { const a = Math.abs(t); return a >= 1e9 ? t.toExponential(1) : a >= 1e6 ? +(t / 1e6).toPrecision(4) + 'M' : a >= 1e4 ? +(t / 1e3).toPrecision(4) + 'k' : a < 1e-3 && t !== 0 ? t.toExponential(1).replace('.0e', 'e') : String(+t.toPrecision(4)) }
+
+/** Оси без рамки: тихая сетка, одна базовая линия. Название оси X стоит под делениями, оси Y над ними. */
+export function drawAxes(ctx: CanvasRenderingContext2D, v: View2D, w: number, h: number, colors: { grid: string; fg3: string; line: string }, opts: { xLabel?: string; yLabel?: string; /** без вертикальных делений (гистограммы) */ calm?: boolean; pad?: { l: number; r: number; t: number; b: number } } = {}) {
   ctx.save()
-  ctx.font = '13px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-mono')
-  ctx.lineWidth = 1
-  ctx.strokeStyle = colors.grid
-  ctx.fillStyle = colors.fg3
+  ctx.font = '13px ' + FONT
+  const t = opts.yLabel ? 28 : 10, b = opts.xLabel ? 44 : 26, yt = niceTicks(v.y0, v.y1, Math.max(2, Math.floor((h - t - b) / 50)))
+  const s = makeScale(v, w, h, opts.pad ?? { l: Math.ceil(Math.max(20, ...yt.map((q) => ctx.measureText(fmtT(q)).width))) + 12, r: 12, t, b })
+  const base = s.pad.t + s.ih, hline = (y: number) => { ctx.beginPath(); ctx.moveTo(s.pad.l, y); ctx.lineTo(s.pad.l + s.iw, y); ctx.stroke() }
+  ctx.lineWidth = 1; ctx.strokeStyle = colors.grid; ctx.fillStyle = colors.fg3
   ctx.textAlign = 'center'; ctx.textBaseline = 'top'
-  // крупные деления пишем как 20k и 1.2M: при toExponential(0) соседние деления получались одинаковыми
-  const fmtT = (t: number) => { const a = Math.abs(t); return a >= 1e9 ? t.toExponential(1) : a >= 1e6 ? +(t / 1e6).toPrecision(4) + 'M' : a >= 1e4 ? +(t / 1e3).toPrecision(4) + 'k' : a < 1e-3 && t !== 0 ? t.toExponential(1).replace('.0e', 'e') : String(+t.toPrecision(4)) }
-  for (const t of niceTicks(v.x0, v.x1, Math.max(2, Math.floor(s.iw / 80)))) {
-    const x = Math.round(s.sx(t)) + 0.5
-    ctx.beginPath(); ctx.moveTo(x, s.pad.t); ctx.lineTo(x, s.pad.t + s.ih); ctx.stroke()
-    ctx.fillText(fmtT(t), x, s.pad.t + s.ih + 5)
+  for (const q of niceTicks(v.x0, v.x1, Math.max(2, Math.floor(s.iw / 80)))) {
+    const x = Math.round(s.sx(q)) + 0.5, tw = ctx.measureText(fmtT(q)).width / 2
+    if (!opts.calm) { ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(x, s.pad.t); ctx.lineTo(x, base); ctx.stroke(); ctx.globalAlpha = 1 }
+    ctx.fillText(fmtT(q), Math.min(x, w - tw - 1), base + 8)
   }
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'
-  for (const t of niceTicks(v.y0, v.y1, Math.max(2, Math.floor(s.ih / 50)))) {
-    const y = Math.round(s.sy(t)) + 0.5
-    ctx.beginPath(); ctx.moveTo(s.pad.l, y); ctx.lineTo(s.pad.l + s.iw, y); ctx.stroke()
-    ctx.fillText(fmtT(t), s.pad.l - 5, y)
+  for (const q of opts.pad ? niceTicks(v.y0, v.y1, Math.max(2, Math.floor(s.ih / 50))) : yt) {
+    const y = Math.round(s.sy(q)) + 0.5
+    hline(y); ctx.fillText(fmtT(q), s.pad.l - 9, y)
   }
-  ctx.strokeStyle = colors.line
-  ctx.strokeRect(s.pad.l + 0.5, s.pad.t + 0.5, s.iw, s.ih)
-  if (opts.xLabel) { ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(opts.xLabel, s.pad.l + s.iw - 4, s.pad.t + s.ih - 3) }
-  if (opts.yLabel) { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(opts.yLabel, s.pad.l + 4, s.pad.t + 3) }
+  ctx.strokeStyle = colors.line; hline(Math.round(base) + 0.5)
+  if (v.y0 < 0 && v.y1 > 0) hline(Math.round(s.sy(0)) + 0.5)
+  if (opts.xLabel) { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(opts.xLabel, s.pad.l + s.iw / 2, h - 1) }
+  if (opts.yLabel) { ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(opts.yLabel, 2, 2) }
   ctx.restore()
   return s
 }

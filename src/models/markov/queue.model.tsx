@@ -18,7 +18,7 @@ function View({ params: p }: ViewProps<P>) {
     <>
       {!th.stable && <Note tone="error">ρ = λ/(c·μ) = {fmt(th.rho, 3)} ≥ 1: очередь нестабильна и растёт бесконечно. Симуляция покажет рост, формул стационарного режима нет.</Note>}
       <Panel><RunControls sim={sim} extra={<CsvButton rows={() => (s?.history ?? []).map((h: any) => ({ customers: h.n, L_estimate: h.est, L_exact: th.stable ? th.L : '' }))} />} /></Panel>
-      <StatsCard items={[
+      <StatsCard cols={3} items={[
         { label: 'L — ср. число в системе', value: s ? fmt(s.L, 4) : '—', hint: th.stable ? `формула: ${fmt(th.L, 4)}` : undefined, tone: 'accent' },
         { label: 'W — ср. время в системе', value: s ? fmt(s.W, 4) : '—', hint: th.stable ? `формула: ${fmt(th.W, 4)}` : undefined },
         { label: 'Wq — ср. ожидание', value: s ? fmt(s.Wq, 4) : '—', hint: th.stable ? `формула: ${fmt(th.Wq, 4)}` : undefined },
@@ -30,7 +30,7 @@ function View({ params: p }: ViewProps<P>) {
         <Panel title="Число клиентов в системе (первые 400 прибытий)">
           <LineChartBox data={s?.trace ?? []} x="t" height={260} xLabel="время" series={[{ key: 'N', name: 'N(t)', step: true, area: true, width: 1.5 }]} refY={th.stable ? [{ v: th.L, label: 'L' }, { v: p.c, label: 'серверов', color: 'var(--s2)' }] : []} />
         </Panel>
-        <Panel title="Сходимость L к формуле"><ConvergenceChart history={s?.history ?? []} exact={th.stable ? th.L : null} label="L (оценка)" height={236} /></Panel>
+        <Panel title="Сходимость L к формуле"><ConvergenceChart history={s?.history ?? []} exact={th.stable ? th.L : null} label="L (оценка)" height={232} /></Panel>
       </div>
       <Panel title="Распределение времени в системе">
         <Histogram bins={s?.hist ?? []} height={200} overlay={overlay} overlayLabel="Exp(μ − λ) для M/M/1" xLabel="время в системе" refLines={th.stable ? [{ v: th.W, label: 'W' }] : []} />

@@ -86,7 +86,7 @@ export function useFile<T>(name: string | null): Load<T> {
 
 /* ───────── подписи ───────── */
 export const money = (v: number) => (v >= 1000 ? v.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2).replace('.', ',') : v.toPrecision(4).replace('.', ','))
-export const pc = (x: number, d = 1) => (x * 100).toFixed(d).replace('.', ',').replace('-', '−') + ' %'
+export const pc = (x: number, d = 1) => (x * 100).toFixed(d).replace('.', ',').replace('-', '−') + '\u00a0%'
 export const spc = (x: number, d = 2) => (x > 0 ? '+' : '') + pc(x, d)
 export const days = (n: number) => { const a = n % 10, b = n % 100; return `${n} ${a === 1 && b !== 11 ? 'день' : a > 1 && a < 5 && (b < 12 || b > 14) ? 'дня' : 'дней'}` }
 export const hName = (m: Mode, H: number) => (m.kind === 'crypto' ? '2 часа' : H === 1 ? '1 торговый день' : `${H} торговых дней`)

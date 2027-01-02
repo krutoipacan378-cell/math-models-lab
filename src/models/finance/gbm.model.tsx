@@ -54,7 +54,8 @@ function View({ params: p }: ViewProps<P>) {
                 ctx.stroke(); ctx.setLineDash([])
               }
               curve((t) => q(t, normInv(0.05)), pal.fg2, [5, 4]); curve((t) => q(t, normInv(0.95)), pal.fg2, [5, 4]); curve((t) => q(t, 0), pal.fg2, [2, 3])
-              curve((t) => p.S0 * Math.exp(p.mu * t), pal.s[1], [])
+              ctx.shadowColor = pal.surface; ctx.shadowBlur = 6
+              curve((t) => p.S0 * Math.exp(p.mu * t), pal.fg, []); ctx.shadowBlur = 0
             }} />
         </Panel>
         <Panel title="Распределение финальной цены">

@@ -4,7 +4,7 @@ import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
 import { CsvButton, Panel, StatsCard } from '../../components/ui'
 import { ConvergenceChart } from '../../components/charts'
-import { CanvasPlot, Histogram } from '../../components/CanvasCharts'
+import { CanvasPlot, Histogram, Marks } from '../../components/CanvasCharts'
 import { ruinExact } from './ruin.compute'
 import { fmt, pct } from '../../lib/format'
 
@@ -32,20 +32,20 @@ function View({ params: p }: ViewProps<P>) {
       ]} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title="Траектории капитала (первые 40 игр)">
+          <Marks items={[{ label: 'дошёл до цели', color: 'var(--s1)' }, { label: 'разорился', color: 'var(--s2)' }]} />
           <CanvasPlot view={{ x0: 0, x1: maxLen, y0: 0, y1: p.target }} height={300} xLabel="ход" yLabel="капитал" deps={[sim.done]}
             draw={(ctx, sc, pal) => {
               ctx.strokeStyle = pal.bad; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(sc.sx(0), sc.sy(0)); ctx.lineTo(sc.sx(maxLen), sc.sy(0)); ctx.stroke()
               ctx.strokeStyle = pal.good; ctx.beginPath(); ctx.moveTo(sc.sx(0), sc.sy(p.target)); ctx.lineTo(sc.sx(maxLen), sc.sy(p.target)); ctx.stroke(); ctx.setLineDash([])
               paths.current.forEach((path) => {
                 const ruined = path[path.length - 1] <= 0
-                ctx.strokeStyle = ruined ? pal.s[1] : pal.s[0]; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.2
+                ctx.strokeStyle = ruined ? pal.s[1] : pal.s[0]; ctx.globalAlpha = 0.42; ctx.lineWidth = 1.2; ctx.lineJoin = 'round'
                 ctx.beginPath(); path.forEach((v, i) => (i ? ctx.lineTo(sc.sx(i), sc.sy(v)) : ctx.moveTo(sc.sx(i), sc.sy(v)))); ctx.stroke()
               })
               ctx.globalAlpha = 1
             }} />
-          <div className="mt-1 flex gap-4 text-[13px] text-fg-2"><span style={{ color: 'var(--s1)' }}>━ дошёл до цели</span><span style={{ color: 'var(--s2)' }}>━ разорился</span></div>
         </Panel>
-        <Panel title="Сходимость вероятности разорения"><ConvergenceChart history={s?.history ?? []} exact={ex.ruin} label="P(разорение)" /></Panel>
+        <Panel title="Сходимость вероятности разорения"><ConvergenceChart history={s?.history ?? []} exact={ex.ruin} label="P(разорение)" height={300} /></Panel>
       </div>
       <Panel title="Распределение длительности игры">
         <Histogram bins={s?.durHist ?? []} height={200} xLabel="число ходов до конца" refLines={[{ v: ex.duration, label: 'E[T]' }]} />

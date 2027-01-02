@@ -6,6 +6,9 @@ type State = { results: Record<string, AIResult>; stage: 'idle' | 'loading' | 'r
 let state: State = { results: {}, stage: 'idle', loaded: 0, total: 0, model: '', error: '', enabled: false }
 const subs = new Set<() => void>()
 const set = (p: Partial<State>) => { state = { ...state, ...p }; subs.forEach((f) => f()) }
+/** Сообщения воркера идут сотнями в секунду: копим их и перерисовываем экран не чаще трёх раз в секунду, иначе страница замирает. */
+let late: Partial<State> = {}, timer = 0
+const setLate = (p: Partial<State>) => { late = { ...late, ...p }; timer ||= window.setTimeout(() => { const x = late; late = {}; timer = 0; set(x) }, 350) }
 /** Текущее состояние без подписки (для пошагового анализа по кнопке). */
 export const newsAIState = () => state
 export const useNewsAI = () => useSyncExternalStore((cb) => { subs.add(cb); return () => subs.delete(cb) }, () => state)
@@ -41,10 +44,10 @@ function spawn() {
   worker = new Worker(new URL('./newsAI.worker.ts', import.meta.url), { type: 'module' })
   worker.onmessage = (e: MessageEvent) => {
     const m = e.data
-    if (m.type === 'progress') set({ loaded: m.loaded, total: m.total, model: m.model })
+    if (m.type === 'progress') setLate({ loaded: m.loaded, total: m.total, model: m.model })
     else if (m.type === 'stage') set({ stage: m.stage })
     else if (m.type === 'error') set({ stage: 'error', error: m.message })
-    else if (m.type === 'result') { const v: AIResult = { ru: m.ru, probs: m.probs }; set({ results: { ...state.results, [m.id]: v } }); cachePut(m.id, v) }
+    else if (m.type === 'result') { const v: AIResult = { ru: m.ru, probs: m.probs }; setLate({ results: { ...state.results, ...late.results, [m.id]: v } }); cachePut(m.id, v) }
   }
   return worker
 }
@@ -59,7 +62,7 @@ export async function requestAnalysis(items: { id: string; title: string }[]) {
   if (!fresh.length) return
   fresh.forEach((i) => asked.add(i.id))
   const cached = await cacheGet(fresh.map((i) => i.id))
-  if (Object.keys(cached).length) set({ results: { ...state.results, ...cached } })
+  if (Object.keys(cached).length) set({ results: { ...state.results, ...late.results, ...cached } })
   const rest = fresh.filter((i) => !cached[i.id])
   if (rest.length && state.enabled) spawn().postMessage({ type: 'analyze', items: rest })
   else rest.forEach((i) => asked.delete(i.id))

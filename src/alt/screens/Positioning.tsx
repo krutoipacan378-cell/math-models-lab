@@ -52,7 +52,7 @@ function build(rows: Row[]): Market[] {
       net: spec[L], netOi: spec[L] / oi[L], chg, chgOi: chg / oi[L], idx: hi > lo ? ((spec[L] - lo) / (hi - lo)) * 100 : NaN, lo, hi }]
   })
 }
-const CHIP = 'pos-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'pos-chip chip num'
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmtNum(Math.abs(v), 0)
 const ruDate = (d: string) => `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
 
@@ -83,7 +83,7 @@ export default function Positioning() {
   ], [])
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="alt-grid-kpi">
         <KpiTile label="Ближе всего к максимуму за 3 года" value={top?.name ?? '—'} sub={top && `индекс ${top.idx.toFixed(0)} · нетто ${signed(top.net)}`} />
         <KpiTile label="Ближе всего к минимуму за 3 года" value={bottom?.name ?? '—'} sub={bottom && `индекс ${bottom.idx.toFixed(0)} · нетто ${signed(bottom.net)}`} />
@@ -94,15 +94,15 @@ export default function Positioning() {
       <StaleNote st={st} />
 
       {st.status !== 'error' && (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <Box title="Крупные спекулянты · нетто-позиции" className="order-2 xl:order-1">
-            <div className="flex flex-wrap gap-1.5 border-b border-[var(--alt-line)] px-3 py-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <Box title="Крупные спекулянты: нетто-позиции" className="order-2 xl:order-1">
+            <div className="alt-chips">
               <button type="button" className={CHIP} aria-pressed={!group} onClick={() => setGroup(null)}>Все</button>
               {GROUPS.map((g) => <button key={g} type="button" className={CHIP} aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>{g}</button>)}
             </div>
             {!all.length ? <Loading what="CFTC" /> : <DataTable rows={rows} cols={cols} rowKey={(m) => m.code} onRow={(m) => choose(m.code)} selected={sel?.code} initialSort={{ key: 'idx', dir: 'desc' }} maxHeight={640} />}
           </Box>
-          <div ref={panel} className="order-1 min-w-0 scroll-mt-28 xl:order-2">{sel ? <MarketPanel m={sel} /> : <Box title="Рынок"><Loading what="CFTC" /></Box>}</div>
+          <div ref={panel} className="order-1 min-w-0 alt-anchor xl:order-2">{sel ? <MarketPanel m={sel} /> : <Box title="Рынок"><Loading what="CFTC" /></Box>}</div>
         </div>
       )}
       <SourceBar sources={[{ name: 'CFTC Commitments of Traders · legacy, только фьючерсы', href: 'https://publicreporting.cftc.gov/d/6dca-aqww', dataTime: last ? Date.parse(last + 'T21:00:00Z') : null, fetchedAt: st.fetchedAt,
@@ -116,7 +116,7 @@ function IdxBar({ v }: { v: number }) {
   if (!Number.isFinite(v)) return <>—</>
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="relative hidden h-[3px] w-[52px] bg-[var(--alt-line-2)] sm:inline-block"><span className="absolute top-[-3px] h-[9px] w-[3px] bg-[var(--market)]" style={{ left: `calc(${v}% - 1.5px)` }} /></span>
+      <span className="relative hidden h-[4px] w-[52px] rounded-full bg-surface-3 sm:inline-block"><span className="absolute top-[-3px] h-[10px] w-[4px] rounded-full bg-[var(--market)]" style={{ left: `calc(${v}% - 1.5px)` }} /></span>
       <span className="inline-block w-[24px] text-right">{v.toFixed(0)}</span>
     </span>
   )
@@ -124,17 +124,17 @@ function IdxBar({ v }: { v: number }) {
 
 function MarketPanel({ m }: { m: Market }) {
   return (
-    <Box title={`${m.name} · ${m.group}`}>
-      <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
+    <Box title={<>{m.name} <span className="font-normal text-fg-3">{m.group}</span></>}>
+      <div className="alt-three">
         {([['Нетто спекулянтов', signed(m.net), toneCls(m.net), `${fmtPct(m.netOi, 1)} от ОИ`], ['За неделю', signed(m.chg), toneCls(m.chg), `${fmtPct(m.chgOi, 1)} от ОИ`], ['Индекс 3 года', Number.isFinite(m.idx) ? m.idx.toFixed(0) : '—', 'text-[var(--alt-fg)]', 'из 100']] as const).map(([k, v, cls, sub], i) => (
-          <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className={'num mt-1 text-[18px] leading-none sm:text-[22px] ' + cls}>{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
+          <div key={k}>
+            <div className="alt-cap">{k}</div><div className={'num mt-1.5 text-[18px] font-semibold tracking-[-0.02em] leading-tight sm:text-[22px] ' + cls}>{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
           </div>
         ))}
       </div>
-      <div className="alt-cap px-3 pt-2.5">Нетто-позиции, контрактов · {m.dates.length} недель</div>
+      <div className="alt-cap px-[var(--alt-pad)] pt-2.5">Нетто-позиции, контрактов, {m.dates.length} недель</div>
       <NetChart m={m} />
-      <div className="border-t border-[var(--alt-line)]">
+      <div className="border-t border-line pt-1">
         <KV rows={[
           ['Спекулянты', `лонг ${fmtNum(m.long, 0)} · шорт ${fmtNum(m.short, 0)}`],
           ['Хеджеры', `лонг ${fmtNum(m.cLong, 0)} · шорт ${fmtNum(m.cShort, 0)}`],
@@ -142,7 +142,7 @@ function MarketPanel({ m }: { m: Market }) {
           ['Диапазон 3 года', `${signed(m.lo)} … ${signed(m.hi)}`],
         ]} />
       </div>
-      <div className="px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
+      <div className="px-[var(--alt-pad)] py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
         Индекс показывает, где позиция спекулянтов внутри своего диапазона за 3 года: 100 — максимум, 0 — минимум. Это не прогноз цены: крайние значения могут держаться месяцами.
         {m.group === 'Облигации' && ' Большие шорты по Treasuries часто связаны с арбитражем «облигация против фьючерса», а не со ставкой на падение.'} Не является инвестиционной рекомендацией.
       </div>
@@ -156,7 +156,7 @@ function NetChart({ m }: { m: Market }) {
   const [w, setW] = useState(360), [hover, setHover] = useState<number | null>(null)
   useEffect(() => { const el = wrap.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth); return () => ro.disconnect() }, [])
   useEffect(() => setHover(null), [m.code])
-  const H = 230, pl = 56, pr = 10, pt = 10, pb = 20, n = m.dates.length
+  const H = 270, pl = 74, pr = 18, pt = 10, pb = 20, n = m.dates.length
   const v = [...m.spec, ...m.comm, 0], lo0 = Math.min(...v), hi0 = Math.max(...v), padY = (hi0 - lo0 || 1) * 0.06, lo = lo0 - padY, hi = hi0 + padY
   const x = (i: number) => pl + (i / (n - 1)) * (w - pl - pr), y = (a: number) => pt + (1 - (a - lo) / (hi - lo)) * (H - pt - pb)
   const path = (a: number[]) => a.map((q, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`).join('')
@@ -168,18 +168,18 @@ function NetChart({ m }: { m: Market }) {
   return (
     <div ref={wrap} className="relative">
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${m.name}: нетто-позиции спекулянтов и хеджеров`}>
-        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke={Math.abs(t) < step / 1e6 ? 'var(--alt-fg-3)' : 'var(--alt-line)'} /><text x={pl - 5} y={y(t) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(t)}</text></g>)}
-        {years.map(({ d, i }) => <g key={d}><line x1={x(i)} x2={x(i)} y1={pt} y2={H - pb} stroke="var(--alt-line)" /><text x={x(i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(0, 4)}</text></g>)}
-        <path d={path(m.comm)} fill="none" stroke="var(--s3)" strokeWidth={1.75} strokeDasharray="6 3" /><path d={path(m.spec)} fill="none" stroke="var(--s1)" strokeWidth={2} />
+        {ticks.map((t) => <g key={t}><line x1={pl} x2={w - pr} y1={y(t)} y2={y(t)} stroke={Math.abs(t) < step / 1e6 ? 'var(--alt-fg-3)' : 'var(--alt-line)'} /><text x={pl - 8} y={y(t) + 4} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(t)}</text></g>)}
+        {years.map(({ d, i }) => <g key={d}><line x1={x(i)} x2={x(i)} y1={pt} y2={H - pb} stroke="var(--grid)" /><text x={x(i)} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(0, 4)}</text></g>)}
+        <path d={path(m.comm)} fill="none" stroke="var(--s3)" strokeWidth={2} strokeLinejoin="round" strokeDasharray="6 3" /><path d={path(m.spec)} fill="none" stroke="var(--s1)" strokeWidth={2} />
         {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={pt} y2={H - pb} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(m.comm[hover])} r={3.5} fill="var(--s3)" /><circle cx={x(hover)} cy={y(m.spec[hover])} r={3.5} fill="var(--s1)" /></>}
       </svg>
       {hover != null && (
-        <div className="alt-pos-tip num pointer-events-none absolute top-2 w-[176px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
+        <div className="alt-pos-tip num pointer-events-none absolute top-2 w-[176px] alt-tip" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 186) : x(hover) + 10 }}>
           <div className="text-[var(--alt-fg-3)]">{ruDate(m.dates[hover])}</div>
           <div><span style={{ color: 'var(--s1)' }}>■</span> спекулянты {signed(m.spec[hover])}</div><div><span style={{ color: 'var(--s3)' }}>■</span> хеджеры {signed(m.comm[hover])}</div>
         </div>
       )}
-      <div className="num flex gap-4 px-3 pb-2 text-[13px] text-[var(--alt-fg-2)]"><span><span style={{ color: 'var(--s1)' }}>━</span> крупные спекулянты</span><span><span style={{ color: 'var(--s3)' }}>╍</span> хеджеры</span></div>
+      <div className="num flex flex-wrap gap-x-5 px-[var(--alt-pad)] pb-3 text-[13px] text-[var(--alt-fg-2)]"><span><i className="alt-key" style={{ color: 'var(--s1)' }} />крупные спекулянты</span><span><i className="alt-key is-dash" style={{ color: 'var(--s3)' }} />хеджеры</span></div>
     </div>
   )
 }

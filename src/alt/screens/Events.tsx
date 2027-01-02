@@ -249,13 +249,13 @@ export default function Events() {
   ]
 
   return (
-    <div className="space-y-3">
-      <Box title="Events · живая карта мировых событий" right={<><span className="num hidden text-[13px] text-[var(--alt-fg-3)] sm:inline">автообновление 5 мин</span><button type="button" className="alt-btn" onClick={reloadAll}>Обновить</button></>}>
-        <div className="space-y-3 p-2 sm:p-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <Box title="Живая карта мировых событий" right={<><span className="num hidden text-[13px] text-[var(--alt-fg-3)] sm:inline">автообновление 5 мин</span><button type="button" className="alt-btn" onClick={reloadAll}>Обновить</button></>}>
+        <div className="alt-b grid grid-cols-[minmax(0,1fr)] gap-3.5">
           <form onSubmit={submit} className="flex flex-wrap items-center gap-2">
             <label className="alt-cap shrink-0" htmlFor="ev-q">Новости GDELT</label>
             <input id="ev-q" value={draft} onChange={(x) => setDraft(x.target.value)} spellCheck={false}
-              className="num min-w-0 flex-1 basis-[260px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" placeholder={DEFAULT_Q} />
+              className="num min-w-0 flex-1 basis-[260px] field field-dense" placeholder={DEFAULT_Q} />
             <button type="submit" className="alt-btn">Искать</button>
             {query !== DEFAULT_Q && <button type="button" className="alt-btn" onClick={() => { setDraft(DEFAULT_Q); setQuery(DEFAULT_Q); try { localStorage.removeItem(LSQ) } catch { /* ок */ } }}>Сброс</button>}
           </form>
@@ -263,7 +263,7 @@ export default function Events() {
           {loadingAll ? <Loading what="USGS и NASA EONET" /> : (
             <div className="alt-grid-kpi">
               <KpiTile label="Событий за 24 ч" value={k.total} spark={k.hourly} tone="neutral" sub={`землетр. ${k.q24} · EONET ${k.e24} · новости ${k.n24}`} />
-              <KpiTile label="Сильнейшее землетрясение 24 ч" value={k.top ? 'M ' + (k.top.power ?? 0).toFixed(1) : q.status === 'error' ? 'нет данных' : '—'} sub={k.top ? `${fmtDur(now - k.top.time)} назад · ${k.top.place}` : undefined} />
+              <KpiTile label="Сильнейшее землетрясение 24 ч" value={k.top ? 'M\u00A0' + (k.top.power ?? 0).toFixed(1) : q.status === 'error' ? 'нет данных' : '—'} sub={k.top ? `${fmtDur(now - k.top.time)} назад · ${k.top.place}` : undefined} />
               <KpiTile label="Активные пожары / штормы" value={e.status === 'error' ? 'нет данных' : `${k.fires} / ${k.storms}`} sub={`EONET, открытые · вулканы ${k.volc}`} />
               <KpiTile label="Новости GDELT за 24 ч" value={gRetrying || g.status === 'loading' ? '…' : g.status === 'error' ? 'нет данных' : k.newsAll} sub={g.status === 'ok' ? `на карте ${k.newsOnMap} (≈ по упоминанию региона)` : gRetrying ? `повтор ${gTry + 1}/${G_TRIES}` : undefined} />
             </div>
@@ -271,40 +271,35 @@ export default function Events() {
 
           {q.status === 'error' && <ErrorBox source="USGS earthquake feed" error={q.error} onRetry={q.reload} />}
           {e.status === 'error' && <ErrorBox source="NASA EONET" error={e.error} onRetry={e.reload} />}
-          {gRetrying && <div className="num border-l-2 border-[var(--alt-warn)] px-3 py-2 text-[13px] text-[var(--alt-warn)]">GDELT пока не ответил ({gErr}). Повторяю запрос через несколько секунд — попытка {gTry + 1} из {G_TRIES}.</div>}
+          {gRetrying && <div className="num alt-warnbox">GDELT пока не ответил ({gErr}). Повторяю запрос через несколько секунд — попытка {gTry + 1} из {G_TRIES}.</div>}
           {g.status === 'error' && !gRetrying && <ErrorBox source="GDELT DOC 2.0 API" error={gErr} onRetry={() => { setGTry(0); g.reload() }} />}
           {imp.status === 'error' && <ErrorBox source="справочник alt/impact-map.json" error={imp.error} onRetry={imp.reload} />}
           {[q, e, g].map((s, i) => <StaleNote key={i} st={s} />)}
 
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Фильтр по типу">
+          <div className="alt-chips is-bare" role="group" aria-label="Фильтр по типу">
             {TYPE_ORDER.filter((t) => counts[t] > 0 || t === 'news').map((t) => (
               <button key={t} type="button" aria-pressed={!off.has(t)} onClick={() => toggle(t)}
-                className={'num flex items-center gap-1.5 border px-2 py-1 text-[13px] ' + (off.has(t) ? 'border-[var(--alt-line)] text-[var(--alt-fg-3)] opacity-60' : 'border-[var(--alt-line-2)] text-[var(--alt-fg-2)]')}>
+                className="chip num">
                 <span style={{ color: TYPES[t].color }}>{TYPES[t].glyph}</span>{TYPES[t].label}<span className="text-[var(--alt-fg-3)]">{counts[t]}</span>
               </button>
             ))}
           </div>
 
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
-            <div className="alt-box order-2 xl:order-1">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+            <div className="order-2 min-w-0 overflow-hidden rounded-xl border border-line xl:order-1">
               <DataTable rows={shown} cols={cols} rowKey={(x) => x.id} onRow={(x) => setPick(x.id)} selected={pick} initialSort={{ key: 'time', dir: 'desc' }} maxHeight={540} empty={loadingAll ? 'Загрузка…' : 'Нет событий по выбранным фильтрам'} />
             </div>
-            <div className="alt-box order-1 xl:order-2">
+            <div className="order-1 min-w-0 overflow-hidden rounded-xl border border-line xl:order-2">
               <Suspense fallback={<div style={{ height: 540 }}><Loading what="карта" /></div>}>
-                <AltMap points={points} onPick={setPick} selected={mapSel} height="clamp(320px, 60vh, 540px)" zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.2} />
+                <AltMap points={points} onPick={setPick} selected={mapSel} height="clamp(320px, 60vh, 540px)" zoom={typeof window !== 'undefined' && window.innerWidth < 640 ? 0.3 : 1.2} legend={<>{TYPE_ORDER.filter((t) => counts[t] > 0).map((t) => <span key={t}><i className={'alt-dot ' + (t === 'news' ? 'is-ring' : '')} style={{ color: TYPES[t].color }} />{TYPES[t].label.toLowerCase()}</span>)}<p>Размер точки землетрясения: магнитуда. Кольцо: новости, привязанные к региону по упоминанию в заголовке (координат у GDELT DOC нет).</p></>} />
               </Suspense>
             </div>
-          </div>
-          <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--alt-fg-3)]">
-            {TYPE_ORDER.filter((t) => counts[t] > 0).map((t) => <span key={t}><span style={{ color: TYPES[t].color }}>{TYPES[t].glyph}</span> {TYPES[t].label.toLowerCase()}</span>)}
-            <span>· размер точки землетрясения = магнитуда</span>
-            <span>· кольцо = новости, привязанные к региону по упоминанию в заголовке (координат у GDELT DOC нет)</span>
           </div>
           <div className="text-[13px] leading-relaxed text-[var(--alt-fg-3)]">
             GDELT GEO 2.0 API (новости с координатами) сейчас отключён — сервер GDELT отвечает 404. Поэтому новости берутся из GDELT DOC 2.0 API: это настоящие статьи, но без координат.
           </div>
         </div>
-        <div className="px-2 pb-2 sm:px-3"><SourceBar sources={sources} /></div>
+        <div className="px-[var(--alt-pad)] pb-4"><SourceBar sources={sources} /></div>
       </Box>
 
       <SidePanel open={!!sel || !!cl} onClose={close}
@@ -340,11 +335,11 @@ function EventDetails({ ev, impact, impStatus }: { ev: Ev; impact: ImpactMap | n
   return (
     <div>
       <KV rows={rows} />
-      <div className="flex flex-wrap gap-2 px-3 py-3">
-        {ev.quake && ext(ev.quake.url, <span className="alt-btn inline-block">Карточка события на USGS ↗</span>)}
-        {ev.natural && ev.natural.sources.map((s) => <span key={s.url}>{ext(s.url, <span className="alt-btn inline-block">Источник {s.id} ↗</span>)}</span>)}
-        {ev.natural && ext(ev.natural.link, <span className="alt-btn inline-block">Запись EONET ↗</span>)}
-        {ev.article && ext(ev.article.url, <span className="alt-btn inline-block">Открыть статью ↗</span>)}
+      <div className="flex flex-wrap gap-2 px-[var(--alt-pad)] py-3">
+        {ev.quake && ext(ev.quake.url, <span className="alt-btn inline-block">Карточка события на USGS</span>)}
+        {ev.natural && ev.natural.sources.map((s) => <span key={s.url}>{ext(s.url, <span className="alt-btn inline-block">Источник {s.id}</span>)}</span>)}
+        {ev.natural && ext(ev.natural.link, <span className="alt-btn inline-block">Запись EONET</span>)}
+        {ev.article && ext(ev.article.url, <span className="alt-btn inline-block">Открыть статью</span>)}
       </div>
       <ImpactBlock ev={ev} regs={regs} impact={impact} impStatus={impStatus} />
     </div>
@@ -358,8 +353,8 @@ function ClusterDetails({ c, impact, onPick }: { c: { region: ImpactRegion; item
     <div>
       <div className="border-b border-[var(--alt-line)]">
         {items.map((a) => (
-          <button key={a.id} type="button" onClick={() => onPick(a.id)} className="block w-full border-t border-[var(--alt-line)] px-3 py-2 text-left hover:bg-[var(--alt-panel-2)]">
-            <div className="text-[13px] leading-snug text-[var(--alt-fg)]">{a.title}</div>
+          <button key={a.id} type="button" onClick={() => onPick(a.id)} className="block w-full border-t border-[var(--alt-line)] px-[var(--alt-pad)] py-2 text-left hover:bg-[var(--alt-panel-2)]">
+            <div className="text-[14.5px] leading-snug text-fg">{a.title}</div>
             <div className="num mt-0.5 text-[13px] text-[var(--alt-fg-3)]">{shortTime(a.time)} UTC · {a.article?.domain}</div>
           </button>
         ))}
@@ -372,16 +367,16 @@ function ClusterDetails({ c, impact, onPick }: { c: { region: ImpactRegion; item
 function ImpactBlock({ ev, regs, impact, impStatus }: { ev: Ev; regs: ImpactRegion[]; impact: ImpactMap | null; impStatus: string }) {
   const rows = impactOf(impact, ev, regs)
   return (
-    <div className="border-t border-[var(--alt-line-2)] px-3 py-3">
-      <div className="alt-cap mb-2">Что может задеть на рынке</div>
+    <div className="alt-sec">
+      <div className="alt-sub">Что может задеть на рынке</div>
       {impStatus === 'error' ? <div className="text-[13px] text-[var(--alt-down)]">Справочник alt/impact-map.json недоступен.</div>
         : !impact ? <div className="text-[13px] text-[var(--alt-fg-3)]">Загрузка справочника…</div>
         : !rows.length ? <div className="text-[13px] text-[var(--alt-fg-3)]">Для этого типа события и места в справочнике нет записей.</div>
         : (
-          <table className="alt-table" style={{ fontSize: 13 }}>
-            <thead><tr><th style={{ cursor: 'default' }}>Актив</th><th style={{ cursor: 'default' }}>Почему</th></tr></thead>
+          <table className="alt-table is-plain">
+            <thead><tr><th>Актив</th><th>Почему</th></tr></thead>
             <tbody>{rows.map((r) => (
-              <tr key={r.asset} style={{ cursor: 'default' }}>
+              <tr key={r.asset}>
                 <td className="align-top !whitespace-normal text-[var(--alt-fg)]">{r.asset}</td>
                 <td className="align-top !whitespace-normal text-[var(--alt-fg-2)]">{r.why}<div className="num mt-0.5 text-[13px] text-[var(--alt-fg-3)]">{r.from}</div></td>
               </tr>))}</tbody>

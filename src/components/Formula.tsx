@@ -1,5 +1,5 @@
 import katex from 'katex'
-import { Fragment, useMemo } from 'react'
+import { Fragment, useLayoutEffect, useMemo, useRef } from 'react'
 import type { Explanation as Ex } from '../models/types'
 
 export function Tex({ tex, display = false, className = '' }: { tex: string; display?: boolean; className?: string }) {
@@ -7,12 +7,26 @@ export function Tex({ tex, display = false, className = '' }: { tex: string; dis
   return <span className={className} dangerouslySetInnerHTML={{ __html: html }} />
 }
 
-/** Блок с формулой (KaTeX, display mode) и необязательной подписью. */
+/** Длинная формула чуть уменьшается, чтобы влезть в плашку целиком (не мельче 13 px); дальше прокрутка. */
+function FitTex({ tex }: { tex: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    const fit = () => { const d = el.querySelector<HTMLElement>('.katex-display'); if (!d) return; el.style.fontSize = ''; const k = d.clientWidth / d.scrollWidth; if (k < 1) el.style.fontSize = Math.max(0.7, k * 0.985) * 100 + '%' }
+    fit(); const ro = new ResizeObserver(fit); ro.observe(el.parentElement!)
+    /* шрифты KaTeX догружаются позже первого замера */
+    document.fonts?.addEventListener('loadingdone', fit)
+    return () => { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', fit) }
+  }, [tex])
+  return <div ref={ref}><Tex tex={tex} display /></div>
+}
+
+/** Плашка с формулой (KaTeX, display mode) и необязательной подписью. */
 export function FormulaBlock({ tex, caption }: { tex: string; caption?: string }) {
   return (
-    <div className="border-l border-line pl-3 py-1.5">
-      {caption && <div className="text-[13px] text-fg-3">{caption}</div>}
-      <Tex tex={tex} display />
+    <div className="fplate">
+      {caption && <p className="mb-1 text-[13px] leading-snug text-fg-3">{caption}</p>}
+      <FitTex tex={tex} />
     </div>
   )
 }
@@ -24,29 +38,22 @@ export function RichText({ text, className = '' }: { text: string; className?: s
     <span className={className}>
       {parts.map((p, i) => p.startsWith('$') && p.endsWith('$') && p.length > 1
         ? <Tex key={i} tex={p.slice(1, -1)} />
-        : p.startsWith('**') ? <strong key={i} className="text-fg">{p.slice(2, -2)}</strong>
+        : p.startsWith('**') ? <strong key={i} className="font-semibold text-fg">{p.slice(2, -2)}</strong>
           : <Fragment key={i}>{p}</Fragment>)}
     </span>
   )
 }
 
+const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <section className="min-w-0"><h4>{title}</h4>{children}</section>
+)
 export function ExplanationBlock({ ex }: { ex: Ex }) {
-  const Sec = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div>
-      <h4 className="mb-1.5 text-[13px] text-accent italic">{title}</h4>
-      <div className="text-[13.5px] leading-relaxed text-fg-2">{children}</div>
-    </div>
-  )
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
-      <div className="space-y-4">
-        <Sec title="Что моделируем"><Paragraphs text={ex.what} /></Sec>
-        <Sec title="Что смотреть на графике"><Paragraphs text={ex.watch} /></Sec>
-        <Sec title="Где применяется"><Paragraphs text={ex.applications} /></Sec>
-      </div>
-      <Sec title="Ключевые формулы">
-        <div className="space-y-2">{ex.formulas.map((f, i) => <FormulaBlock key={i} tex={f.tex} caption={f.caption} />)}</div>
-      </Sec>
+    <div className="expl">
+      <Sec title="Что моделируем"><Paragraphs text={ex.what} /></Sec>
+      <Sec title="Ключевые формулы"><div className="grid gap-2">{ex.formulas.map((f, i) => <FormulaBlock key={i} tex={f.tex} caption={f.caption} />)}</div></Sec>
+      <Sec title="Что смотреть на графике"><Paragraphs text={ex.watch} /></Sec>
+      <Sec title="Где применяется"><Paragraphs text={ex.applications} /></Sec>
     </div>
   )
 }
@@ -58,14 +65,14 @@ export type Step = { title: string; text?: string; tex?: string }
 /** Пошаговое объяснение расчёта для аналитических моделей. */
 export function Steps({ steps }: { steps: Step[] }) {
   return (
-    <ol className="space-y-2.5">
+    <ol className="steps">
       {steps.map((s, i) => (
-        <li key={i} className="flex gap-3">
-          <span className="num mt-0.5 flex h-5 w-5 flex-none items-center justify-center border border-line text-[13px] text-fg-3">{i + 1}</span>
-          <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-2">
+        <li key={i}>
+          <span className="num" aria-hidden>{i + 1}</span>
+          <div className="min-w-0 flex-1">
             <div className="font-medium text-fg">{s.title}</div>
-            {s.text && <div><RichText text={s.text} /></div>}
-            {s.tex && <div className="overflow-x-auto"><Tex tex={s.tex} display /></div>}
+            {s.text && <div className="mt-0.5"><RichText text={s.text} /></div>}
+            {s.tex && <div className="fplate mt-2"><FitTex tex={s.tex} /></div>}
           </div>
         </li>
       ))}

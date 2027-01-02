@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
@@ -45,16 +45,16 @@ function View({ params: p }: ViewProps<P>) {
         { label: 'Шум', value: pct(p.noise, 1), hint: 'вероятность ошибки хода' },
         { label: 'Взаимное C / взаимное D', value: `${p.R} / ${p.Pp}`, hint: `T = ${p.T}, S = ${p.S}` },
       ]} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div className="grid gap-4 min-[1700px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <Panel title="Таблица очков (средний выигрыш за раунд)">
-          <table className="w-full text-[13px]">
+          <table className="lt">
             <tbody>
               {(order.length ? order : active.map((_, i) => [NaN, i])).map(([t, i]: number[], k: number) => (
-                <tr key={i} className="border-t border-line first:border-0">
-                  <td className="num w-6 py-1.5 text-fg-3">{k + 1}</td>
-                  <td className="py-1.5" title={active[i].desc}><span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: `var(--s${(STRATS.indexOf(active[i]) % 8) + 1})` }} />{active[i].name}</td>
-                  <td className="w-[40%]"><div className="h-2 bg-accent" style={{ width: Number.isFinite(t) ? ((t - minV) / (maxV - minV)) * 100 + '%' : 0 }} /></td>
-                  <td className="num w-16 text-right">{fmt(t, 3)}</td>
+                <tr key={i} className={k ? undefined : '[&>td]:border-0'}>
+                  <td className="w-6 text-fg-3!">{k + 1}</td>
+                  <td className="whitespace-nowrap" title={active[i].desc}><i className="key" style={{ background: `var(--s${(STRATS.indexOf(active[i]) % 8) + 1})` }} />{active[i].name}</td>
+                  <td className="w-[34%]"><i className="track" style={{ '--w': Number.isFinite(t) ? ((t - minV) / (maxV - minV)) * 100 + '%' : '0%' } as CSSProperties} /></td>
+                  <td className="r w-14">{fmt(t, 3)}</td>
                 </tr>
               ))}
             </tbody>
@@ -62,11 +62,11 @@ function View({ params: p }: ViewProps<P>) {
         </Panel>
         <Panel title="Кто против кого: выигрыш строки против столбца">
           <div className="overflow-x-auto">
-            <table className="num border-separate border-spacing-[2px] text-[13px]">
-              <thead><tr><th />{active.map((a) => <th key={a.id} className="px-1 pb-1 text-center text-[13px] font-normal text-fg-3" title={a.name}>{({ tft: 'TFT', alld: 'AllD', allc: 'AllC', random: 'Rnd', grim: 'Grim', pavlov: 'WSLS', tf2t: 'TF2T', gtft: 'GTFT' } as Record<string, string>)[a.id] ?? a.id}</th>)}</tr></thead>
+            <table className="mx" style={{ borderSpacing: 3, margin: -3 }}>
+              <thead><tr><th />{active.map((a) => <th key={a.id} className="is-dim" title={a.name}>{({ tft: 'TFT', alld: 'AllD', allc: 'AllC', random: 'Rnd', grim: 'Grim', pavlov: 'WSLS', tf2t: 'TF2T', gtft: 'GTFT' } as Record<string, string>)[a.id] ?? a.id}</th>)}</tr></thead>
               <tbody>{active.map((a, i) => (
-                <tr key={a.id}><th className="whitespace-nowrap pr-2 text-right font-sans font-normal text-fg-2">{a.name}</th>
-                  {active.map((b, j) => <td key={b.id} className="h-7 min-w-[3.25rem] px-1.5 text-center text-fg" style={{ background: s ? heat(s.mat[i][j]) : 'var(--surface-2)' }} title={s ? `${a.name} vs ${b.name}: ${fmt(s.mat[i][j], 3)}, сотрудничество ${pct(s.coop[i][j], 0)}` : ''}>{s ? fmt(s.mat[i][j], 2) : ''}</td>)}</tr>
+                <tr key={a.id}><th className="pl-0! pr-2! text-left font-normal!">{a.name}</th>
+                  {active.map((b, j) => <td key={b.id} className="num h-9 min-w-[50px] rounded-lg px-1 text-center text-[13.5px] font-medium text-fg" style={{ background: s ? heat(s.mat[i][j]) : 'var(--surface-2)' }} title={s ? `${a.name} vs ${b.name}: ${fmt(s.mat[i][j], 3)}, сотрудничество ${pct(s.coop[i][j], 0)}` : ''}>{s ? fmt(s.mat[i][j], 2) : ''}</td>)}</tr>
               ))}</tbody>
             </table>
           </div>
@@ -78,12 +78,12 @@ function View({ params: p }: ViewProps<P>) {
         </Panel>
         <Panel title={`Пример матча: ${name(p.demoA)} vs ${name(p.demoB)} (40 раундов)`}>
           {[demo.movesI, demo.movesJ].map((mv, r) => (
-            <div key={r} className="mb-2">
-              <div className="mb-1 text-[13px] text-fg-3">{r ? name(p.demoB) : name(p.demoA)}</div>
-              <div className="flex flex-wrap gap-0.5">{mv.map((m, i) => <span key={i} className="num flex h-5 w-5 items-center justify-center text-[13px]" style={{ background: m ? 'var(--fg)' : 'var(--surface-2)', color: m ? 'var(--bg)' : 'var(--fg)' }}>{m ? 'C' : 'D'}</span>)}</div>
+            <div key={r} className="mb-5">
+              <div className="sub">{r ? name(p.demoB) : name(p.demoA)}</div>
+              <div className="flex flex-wrap gap-1">{mv.map((m, i) => <span key={i} className="flex h-[26px] w-[26px] items-center justify-center rounded-[7px] text-[13px] font-semibold" style={{ background: m ? 'var(--accent-soft)' : 'var(--bad-soft)', color: m ? 'var(--accent)' : 'var(--bad)' }}>{m ? 'C' : 'D'}</span>)}</div>
             </div>
           ))}
-          <div className="text-[13px] text-fg-3">Выигрыш за раунд: {fmt(demo.a, 3)} vs {fmt(demo.b, 3)}. C — сотрудничество, D — предательство.</div>
+          <div className="cap">Выигрыш за раунд: {fmt(demo.a, 3)} vs {fmt(demo.b, 3)}. C — сотрудничество, D — предательство.</div>
         </Panel>
       </div>
     </>

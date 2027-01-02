@@ -5,7 +5,7 @@ import { NEWS_TARGETS, ensureAssetNews, timeAgo, useNews } from '../../lib/news'
 import { NewsImpact } from '../../components/NewsImpact'
 import { defineModel, type ViewProps } from '../types'
 import { Surface3D } from '../../components/Surface3D'
-import { Button, CsvButton, Note, Panel, StatsCard } from '../../components/ui'
+import { Button, CsvButton, Note, Panel } from '../../components/ui'
 import { ASSETS, FACTORS } from './portfolio.model'
 import { LineChartBox } from '../../components/charts'
 import { Histogram } from '../../components/CanvasCharts'
@@ -14,6 +14,7 @@ import { exKurtosis, histogram, mean, normPdf, quantile, skewness, std } from '.
 import { fmt, pct } from '../../lib/format'
 import { ML } from '../../components/MetricInfo'
 import { RealAnalysis } from './assetReal'
+import { Bar, Cap, Stats } from './parts'
 import { useSeries } from '../../lib/marketData'
 
 type P = { mode: string; profile: string; years: number; horizon: number; method: string; rf: number; seed: number }
@@ -80,11 +81,11 @@ function View(props: ViewProps<P>) {
   const S = useSeries(p.mode === 'demo' ? null : a.id) // кэшируется: тот же запрос, что в RealAnalysis
   if (p.mode === 'demo') return <DemoView {...props} />
   return (
-    <>
+    <div className="tm">
       <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
       <RealAnalysis a={a} p={p} kw={kw} />
       <Lazy minHeight={400}><AssetNews id={a.id} name={a.name} /><NewsImpact asset={a.id} name={a.name} kw={kw} series={S.data} /></Lazy>
-    </>
+    </div>
   )
 }
 
@@ -164,41 +165,42 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
   const overlay = bins.map((b) => ({ x: b.x, y: normPdf(b.x, mu, sd) }))
   const tone = (v: number) => (v >= 0 ? 'good' : 'bad') as 'good' | 'bad'
   return (
-    <>
+    <div className="tm">
       <AssetPicker value={p.profile} onPick={(id) => setParam('profile', id)} />
-      <div className=" border-2 border-dashed border-[var(--s4)] px-4 py-2 text-[13px]"><b>Режим «Демо»</b> — {real?.id === p.profile ? 'загружены цены из Binance/CSV, остальное как раньше.' : 'синтетические данные (откалиброванная модель), не реальные цены.'} Реальные данные — переключатель «Режим данных» → «Реальные данные».</div>
-      <div className="flex flex-wrap items-end gap-x-6 gap-y-2 border-t border-line py-4">
-        <div>
-          <div className="eyebrow text-fg-3">{pr.ticker} · {pr.cls}</div>
-          <div className="font-display text-[34px] leading-none">{pr.name}</div>
-        </div>
-        <div className="num text-[28px] leading-none">{S0.toFixed(2)}</div>
-        <div className={'num text-[14px] ' + (M.cagr >= 0 ? 'text-good' : 'text-bad')}>{M.cagr >= 0 ? '▲' : '▼'} {pct(M.cagr, 2)} CAGR · {fmt(hist.ast.length / TD, 2)} л.</div>
-        <div className="ml-auto flex flex-col items-end gap-2">
-          <div className="flex flex-wrap gap-2">
-            {pr.binance && <Button variant="primary" onClick={loadBinance} disabled={loading}>{loading ? 'Загрузка…' : 'Реальные цены · Binance'}</Button>}
-            <label className="inline-flex cursor-pointer items-center border border-line bg-surface-2 px-2.5 py-1.5 text-[13px] font-medium hover:border-fg-3">CSV (Yahoo Finance)<input type="file" accept=".csv" className="hidden" onChange={(e) => e.target.files?.[0] && loadCsv(e.target.files[0])} /></label>
-            {real?.id === p.profile && <Button variant="ghost" onClick={() => setReal(null)}>× модель</Button>}
+      <Note tone="warn"><b>Режим «Демо»</b> — {real?.id === p.profile ? 'загружены цены из Binance/CSV, остальное как раньше.' : 'синтетические данные (откалиброванная модель), не реальные цены.'} Реальные данные — переключатель «Режим данных» → «Реальные данные».</Note>
+      <section className="card tm-head">
+        <div className="tm-head-row">
+          <div>
+            <div className="tm-kick">{pr.ticker}, {pr.cls}</div>
+            <h2 className="tm-name">{pr.name}</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2"><span className="tm-price">{S0.toFixed(2)}</span><span className={'pill ' + (M.cagr >= 0 ? 'is-good' : 'is-bad')}>{pct(M.cagr, 2)} CAGR</span><span className="text-[14px] text-fg-2">за {fmt(hist.ast.length / TD, 2)} л.</span></div>
           </div>
-          <div className="num text-[13px] text-fg-3">{real?.id === p.profile ? <span className="text-good">● {hist.source}</span> : '○ откалиброванная модель (синтетика)'} · σ {pct(M.vol, 1)}</div>
+          <div className="flex flex-col gap-3 sm:items-end">
+            <div className="flex flex-wrap gap-2">
+              {pr.binance && <Button variant="primary" onClick={loadBinance} disabled={loading}>{loading ? 'Загрузка…' : 'Реальные цены Binance'}</Button>}
+              <label className="btn">CSV (Yahoo Finance)<input type="file" accept=".csv" className="sr-only" onChange={(e) => e.target.files?.[0] && loadCsv(e.target.files[0])} /></label>
+              {real?.id === p.profile && <Button variant="ghost" onClick={() => setReal(null)}>Вернуть модель</Button>}
+            </div>
+            <div className="tm-src num flex items-center gap-2"><i className={'dot' + (real?.id === p.profile ? ' is-good' : '')} />{real?.id === p.profile ? hist.source : 'откалиброванная модель (синтетика)'}, σ {pct(M.vol, 1)}</div>
+          </div>
         </div>
-      </div>
+      </section>
       {err && <Note tone="error">{err}</Note>}
       {fa && (
-        <Panel title="Факторные экспозиции (модель Терминала)">
-          <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-4">
+        <Panel title={<Cap sub="модель Терминала">Факторные экспозиции</Cap>}>
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {FACTORS.map((f, k) => fa.B[k] !== 0 && (
-              <div key={f} className="flex items-center gap-2 text-[13px]"><span className="w-16 text-fg-2">{f}</span>
-                <div className="h-1.5 flex-1 rounded-full bg-surface-2"><div className="h-1.5 bg-accent" style={{ width: Math.min(100, Math.abs(fa.B[k]) / 2 * 100) + '%', opacity: fa.B[k] < 0 ? 0.5 : 1 }} /></div>
-                <span className="num w-10 text-right">{fmt(fa.B[k], 2)}</span></div>
+              <div key={f} className="flex items-center gap-3 text-[14px]"><span className="w-16 text-fg-2">{f}</span>
+                <span className="flex-1"><Bar x={Math.abs(fa.B[k]) / 2} c={fa.B[k] < 0 ? 'var(--bad)' : undefined} /></span>
+                <span className="num w-11 text-right font-semibold">{fmt(fa.B[k], 2)}</span></div>
             ))}
-            <div className="flex items-center gap-2 text-[13px]"><span className="w-16 text-fg-2">Специф.</span><span className="num ml-auto">σ {pct(fa.idio, 0)}</span></div>
+            <div className="flex items-center gap-3 text-[14px]"><span className="w-16 text-fg-2">Специф.</span><span className="num ml-auto font-semibold">σ {pct(fa.idio, 0)}</span></div>
           </div>
         </Panel>
       )}
       <AssetNews id={p.profile} name={pr.name} />
       <NewsImpact asset={p.profile} name={pr.name} kw={newsKw(p.profile, pr.name)} />
-      <StatsCard items={[
+      <Stats items={[
         { label: <ML k="sharpe">Sharpe</ML>, value: fmt(M.sharpe, 3) },
         { label: <ML k="sortino">Sortino</ML>, value: fmt(M.sortino, 3) },
         { label: <ML k="mdd">Max drawdown</ML>, value: pct(M.mdd, 1), tone: 'bad', hint: `Calmar ${fmt(M.calmar, 2)}` },
@@ -210,20 +212,20 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
         <LineChartBox data={series} x="t" height={280} xLabel="годы" logY
           series={[{ key: 'asset', name: pr.name, color: 'var(--market)', width: 2 }, ...(hist.noBench ? [] : [{ key: 'market', name: real?.id === p.profile ? 'BTC (индекс)' : 'рынок (индекс 100)', color: 'var(--fg-3)', width: 1.5 }])]} />
       </Panel>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="tm-2">
         <Panel title="Просадки (underwater)">
           <LineChartBox data={series} x="t" height={200} xLabel="годы" series={[{ key: 'dd', name: 'просадка', color: 'var(--bad)', area: true, width: 1.5 }]} legend={false} />
         </Panel>
-        <Panel title="Скользящая волатильность · 63 дня (кластеры GARCH)">
+        <Panel title={<Cap sub="63 дня, кластеры GARCH">Скользящая волатильность</Cap>}>
           <LineChartBox data={series} x="t" height={200} xLabel="годы" series={[{ key: 'vol', name: 'σ годовая', color: 'var(--s1)', width: 1.5 }]} legend={false} refY={[{ v: M.vol, label: 'средняя' }]} />
         </Panel>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <Panel title={`Прогнозное распределение цены · 3D · ${p.horizon} дней`}>
+      <div className="tm-a">
+        <Panel title={<Cap sub={`3D, ${p.horizon} дней`}>Прогнозное распределение цены</Cap>}>
           <Surface3D xs={fc.xs} ys={fc.ts} z={fc.z} height={440} xLabel="цена" yLabel="дней вперёд" zLabel="плотность" xFmt={(v) => fmt(v, 3)} yFmt={(v) => String(Math.round(v))} zFmt={(v) => fmt(v, 3)} initial={{ yaw: -0.5, pitch: 0.55 }} />
         </Panel>
-        <div className="space-y-4">
-          <StatsCard cols={2} items={[
+        <div className="tm-col">
+          <Stats items={[
             { label: <ML k="fcMedian">Медиана через {p.horizon}д</ML>, value: (fc.median).toFixed(2), tone: 'accent', hint: pct(fc.median / S0 - 1, 1) },
             { label: <ML k="fcLoss">P(убыток)</ML>, value: pct(fc.pLoss, 1), tone: 'bad' },
             { label: <ML k="fcQ">Квантиль 5%</ML>, value: (fc.p05).toFixed(2), hint: pct(fc.p05 / S0 - 1, 1) },
@@ -235,14 +237,14 @@ function DemoView({ params: p, setParam }: ViewProps<P>) {
           </Panel>
         </div>
       </div>
-      <Panel title="Эволюция распределения доходностей · 3D · окно 63 дня">
+      <Panel title={<Cap sub="3D, окно 63 дня">Эволюция распределения доходностей</Cap>}>
         <Surface3D xs={rolling.xs} ys={rolling.ys} z={rolling.z} height={420} xLabel="дневная доходность" yLabel="годы истории" zLabel="плотность" xFmt={(v) => pct(v, 0)} yFmt={(v) => fmt(v, 2)} zFmt={(v) => fmt(v, 3)} initial={{ yaw: -0.6, pitch: 0.6 }} />
-        <div className="mt-1 text-[13px] text-fg-3">Узкий высокий пик — спокойный рынок; низкий широкий «холм» — кризисный режим высокой волатильности.</div>
+        <div className="tm-note">Узкий высокий пик — спокойный рынок; низкий широкий «холм» — кризисный режим высокой волатильности.</div>
       </Panel>
       <Panel title="Распределение дневных доходностей vs нормальное">
         <Histogram bins={bins} height={220} color="var(--s1)" overlay={overlay} overlayLabel="нормальное с теми же μ, σ" xLabel="дневная доходность" refLines={[{ v: -M.var99, label: 'VaR 99%' }]} />
       </Panel>
-    </>
+    </div>
   )
 }
 
@@ -253,30 +255,29 @@ function AssetPicker({ value, onPick }: { value: string; onPick: (id: string) =>
   const list = REGISTRY.filter((a) => (g === 'all' || a.group === g) && (!ql || a.name.toLowerCase().includes(ql) || a.ticker.toLowerCase().includes(ql) || a.id.includes(ql)))
   const groups = (['all', 'stock', 'crypto', 'commodity', 'index', 'bond'] as const)
   return (
-    <div className="border-t border-line py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тикер или название: NVDA, золото, sol…" aria-label="Поиск актива"
-          className="num w-full max-w-[300px] border border-line bg-bg px-2.5 py-1.5 text-[13px] outline-none placeholder:text-fg-3 focus:border-accent"
+    <section className="card p-3.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Тикер или название: NVDA, золото, sol…" aria-label="Поиск актива"
+          className="field field-dense min-w-0 flex-1 basis-[240px]"
           onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) onPick(list[0].id) }} />
-        <div className="flex flex-wrap gap-1">
-          {groups.map((k) => (
-            <button key={k} type="button" onClick={() => setG(k)} aria-pressed={g === k} className="chip">
-              {k === 'all' ? 'Все' : GROUP_LABEL[k]} <span className="num text-fg-3">{k === 'all' ? REGISTRY.length : REGISTRY.filter((a) => a.group === k).length}</span>
-            </button>
-          ))}
-        </div>
-        <a href={'#/analyze/' + value} className="btn btn-main ml-auto">Анализ: вход, TP и SL</a>
+        <a href={'#/analyze/' + value} className="btn btn-main">Анализ: вход, TP и SL</a>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-1.5 sm:max-h-[132px] sm:overflow-y-auto sm:overscroll-contain">
-        {list.map((a) => (
-          <button key={a.id} type="button" onClick={() => onPick(a.id)} title={a.cls}
-            aria-pressed={a.id === value} className="chip num">
-            {a.ticker.split(' ')[0]} <span className="font-sans text-fg-3">{a.name}</span>
+      <div className="seg mt-2.5">
+        {groups.map((k) => (
+          <button key={k} type="button" onClick={() => setG(k)} aria-pressed={g === k}>
+            {k === 'all' ? 'Все' : GROUP_LABEL[k]} <span className="num ml-0.5 text-fg-3">{k === 'all' ? REGISTRY.length : REGISTRY.filter((a) => a.group === k).length}</span>
           </button>
         ))}
-        {!list.length && <span className="text-[13px] text-fg-3">Ничего не найдено</span>}
       </div>
-    </div>
+      <div className="as-list mt-2.5">
+        {list.map((a) => (
+          <button key={a.id} type="button" onClick={() => onPick(a.id)} title={a.cls} aria-pressed={a.id === value} className="chip">
+            <b className="font-semibold text-fg">{a.ticker.split(' ')[0]}</b><span className="text-fg-3">{a.name}</span>
+          </button>
+        ))}
+        {!list.length && <span className="text-[14px] text-fg-3">Ничего не найдено</span>}
+      </div>
+    </section>
   )
 }
 
@@ -293,20 +294,19 @@ function AssetNews({ id, name }: { id: string; name: string }) {
   const all = news.items.filter((n) => n.asset === id), items = all.slice(0, more ? 60 : 10)
   const scanning = news.running && (!target || NEWS_TARGETS.indexOf(target) >= news.done)
   return (
-    <Panel title={`Новости · ${name}`} actions={<span className="num text-[13px] tracking-[0.1em] text-fg-3">{scanning ? 'СКАНИРОВАНИЕ…' : `${all.length} · YAHOO · GDELT · HN`}</span>}>
-      {items.length ? (
-        <ul className="divide-y divide-line">
+    <Panel title={<Cap sub={name}>Новости</Cap>} actions={<span className="num text-[13px] text-fg-3">{scanning ? 'Сканирование…' : `${all.length}, источники Yahoo, GDELT, HN`}</span>}>
+      {items.length ? <>
+        <ul className="tm-news is-2">
           {items.map((n, i) => (
-            <li key={i}><a href={n.url} target="_blank" rel="noopener noreferrer" className="flex items-baseline gap-3 py-2 text-[13px] hover:text-accent">
-              <span className="num w-12 flex-none text-[13px] text-fg-3">{timeAgo(n.time)}</span>
-              <span className="min-w-0 flex-1">{n.title}{n.summary && <span className="mt-0.5 block text-[13px] text-fg-3">{n.summary}</span>}</span>
-              <span className="num hidden flex-none text-[13px] text-fg-3 sm:inline">{n.source}</span>
+            <li key={i}><a href={n.url} target="_blank" rel="noopener noreferrer">
+              <span className="m"><span>{timeAgo(n.time)}</span><span>{n.source}</span></span>
+              <span className="h">{n.title}</span>{n.summary && <span className="s">{n.summary}</span>}
             </a></li>
           ))}
-          {all.length > 10 && <li><button type="button" onClick={() => setMore(!more)} className="py-2 text-[13px] text-accent hover:underline">{more ? 'Свернуть' : `Показать все ${all.length}`}</button></li>}
         </ul>
-      ) : (
-        <div className="py-2 text-[13px] text-fg-3">{scanning ? 'Сканер ещё обходит источники — новости появятся здесь автоматически.' : 'Свежих новостей по активу не найдено (или источники недоступны).'}</div>
+        {all.length > 10 && <button type="button" onClick={() => setMore(!more)} className="btn mt-1">{more ? 'Свернуть' : `Показать все ${all.length}`}</button>}
+      </> : (
+        <div className="tm-wait">{scanning ? 'Сканер ещё обходит источники — новости появятся здесь автоматически.' : 'Свежих новостей по активу не найдено (или источники недоступны).'}</div>
       )}
     </Panel>
   )

@@ -4,7 +4,7 @@
  * калькулятор ребалансировки, корреляции, стресс-тесты, прогноз, дивидендный доход и новости по позициям.
  * Только факты и расчёты. Не является инвестиционной рекомендацией.
  */
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { assetById, GROUP_LABEL } from '../../lib/assets'
 import { useSeriesMany, useFundamentals, fmtDate, type Series, type Fundamentals } from '../../lib/marketData'
@@ -15,11 +15,11 @@ import { divStats, rawPrices, hasDivs } from '../../lib/strategies'
 import { REAL_STRESS } from './portfolioReal'
 import { DATA_ASSETS } from './backtest.model'
 import { useNews, timeAgo } from '../../lib/news'
-import { corrCell } from '../../lib/colormaps'
 import { D } from '../../details/common'
-import { Panel, StatsCard, Segmented, NumInput, inputCls, CsvButton } from '../../components/ui'
+import { Panel, Segmented, NumInput, Note, inputCls, CsvButton } from '../../components/ui'
 import { LineChartBox, ScatterBox } from '../../components/charts'
 import { MetricInfo, ML } from '../../components/MetricInfo'
+import { Bar, Cap, CorrTable, H, serie, Sq, Stats, Th, Wait } from './parts'
 import { quantile, mean } from '../../lib/stats'
 import { makeRng } from '../../lib/rng'
 import { fmt, pct } from '../../lib/format'
@@ -31,7 +31,6 @@ type Pos = { id: string; amount: number; cost: number | null }
 const usd = (v: number, d = 0) => (!Number.isFinite(v) ? '—' : (v < 0 ? '−$' : '$') + Math.abs(v).toLocaleString('ru-RU', { maximumFractionDigits: d, minimumFractionDigits: d }))
 const sgn = (v: number, d = 1) => (!Number.isFinite(v) ? '—' : (v >= 0 ? '+' : '') + (v * 100).toFixed(d) + '%')
 const tone = (v: number) => (!Number.isFinite(v) ? '' : v >= 0 ? 'text-good' : 'text-bad')
-const Th = ({ children, r }: { children?: ReactNode; r?: boolean }) => <th className={`py-1 pr-3 font-medium ${r ? 'text-right' : 'text-left'}`}>{children}</th>
 const tk = (id: string) => assetById(id)?.ticker.split(' ')[0] ?? id.toUpperCase()
 
 export function parseHoldings(txt: string): Pos[] {
@@ -53,13 +52,14 @@ function View({ params: p, setParam }: ViewProps<P>) {
   const M = useSeriesMany(ids)
   const F = useFundamentals()
   return (
-    <>
+    <div className="tm al">
+      {/* в разметке таблица ввода первая (не пересоздаётся при загрузке), на экране первой стоит сводка: order в terminal.css */}
       <Editor pos={pos} onChange={(ps) => setParam('holdings', serialize(ps))} />
-      {pos.length < 2 ? <Panel><div className="py-6 text-center text-[13px] text-fg-3">Добавьте хотя бы 2 позиции.</div></Panel>
-        : M.loading || !M.data ? <Panel><div className="py-8 text-center text-[13px] text-fg-3">Загрузка реальных цен {ids.length} активов…</div></Panel>
-          : pos.filter((x) => M.data![x.id]).length < 2 ? <Panel><div className="py-6 text-center text-[13px] text-fg-3">Нет цен минимум по 2 позициям: {pos.filter((x) => !M.data![x.id]).map((x) => tk(x.id)).join(', ')}</div></Panel>
+      {pos.length < 2 ? <Wait>Добавьте хотя бы 2 позиции.</Wait>
+        : M.loading || !M.data ? <Wait>Загрузка реальных цен {ids.length} активов…</Wait>
+          : pos.filter((x) => M.data![x.id]).length < 2 ? <Wait>Нет цен минимум по 2 позициям: {pos.filter((x) => !M.data![x.id]).map((x) => tk(x.id)).join(', ')}</Wait>
           : <Book pos={pos.filter((x) => M.data![x.id])} data={M.data as Record<string, Series>} f={F.data ?? {}} p={p} missing={pos.filter((x) => !M.data![x.id]).map((x) => x.id)} setParam={setParam} />}
-    </>
+    </div>
   )
 }
 
@@ -67,27 +67,27 @@ function View({ params: p, setParam }: ViewProps<P>) {
 function Editor({ pos, onChange }: { pos: Pos[]; onChange: (p: Pos[]) => void }) {
   const [add, setAdd] = useState('aapl')
   const upd = (i: number, patch: Partial<Pos>) => onChange(pos.map((x, k) => (k === i ? { ...x, ...patch } : x)))
+  const free = DATA_ASSETS.filter((a) => !pos.some((x) => x.id === a.id)), pick = free.some((a) => a.id === add) ? add : free[0]?.id // выбранный мог уже попасть в портфель
   return (
-    <Panel title={<span>Позиции портфеля<MetricInfo k="alHoldings" /></span>}>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px]">
-          <thead className="text-[13px] text-fg-3"><tr><Th>Актив</Th><Th r>Сумма позиции, $</Th><Th r>Цена покупки (необяз.)</Th><Th /></tr></thead>
+    <Panel title={<Cap k="alHoldings">Позиции портфеля</Cap>} actions={<>
+      <select className={inputCls + ' !w-auto max-w-[200px]'} value={pick} onChange={(e) => setAdd(e.target.value)} aria-label="Актив для добавления">
+        {free.map((a) => <option key={a.id} value={a.id}>{a.ticker.split(' ')[0]} · {a.name}</option>)}
+      </select>
+      <button type="button" className="btn" disabled={!pick} onClick={() => { if (pick) onChange([...pos, { id: pick, amount: 10000, cost: null }]) }}>Добавить позицию $10 000</button>
+    </>}>
+      <div className="tm-scroll">
+        <table className="tt is-edit">
+          <thead><tr><Th>Актив</Th><Th r>Сумма позиции, $</Th><Th r>Цена покупки (необяз.)</Th><Th /></tr></thead>
           <tbody>{pos.map((x, i) => (
-            <tr key={x.id} className="border-t border-line">
-              <td className="py-1 pr-3"><b>{tk(x.id)}</b> <span className="text-fg-3">{assetById(x.id)?.name}</span></td>
-              <td className="py-1 pr-3"><div className="ml-auto w-32"><NumInput value={x.amount} min={0} step={100} onChange={(v) => upd(i, { amount: v })} /></div></td>
-              <td className="py-1 pr-3"><div className="ml-auto w-28"><NumInput value={x.cost ?? 0} min={0} step="any" onChange={(v) => upd(i, { cost: v > 0 ? v : null })} /></div></td>
-              <td className="py-1 text-right"><button type="button" className="text-fg-3 hover:text-bad" onClick={() => onChange(pos.filter((_, k) => k !== i))} title="Убрать">✕</button></td>
+            <tr key={x.id}>
+              <td><Sq c={serie(i)} /><span className="name">{tk(x.id)}</span><span>{assetById(x.id)?.name}</span></td>
+              <td><div className="ml-auto w-32"><NumInput value={x.amount} min={0} step={100} className="text-right" onChange={(v) => upd(i, { amount: v })} /></div></td>
+              <td><div className="ml-auto w-28"><NumInput value={x.cost ?? 0} min={0} step="any" className="text-right" onChange={(v) => upd(i, { cost: v > 0 ? v : null })} /></div></td>
+              <td className="r"><button type="button" className="tm-x" onClick={() => onChange(pos.filter((_, k) => k !== i))} title="Убрать" aria-label={'Убрать ' + tk(x.id)}>✕</button></td>
             </tr>))}</tbody>
         </table>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <select className={inputCls + ' !w-auto'} value={add} onChange={(e) => setAdd(e.target.value)}>
-          {DATA_ASSETS.filter((a) => !pos.some((x) => x.id === a.id)).map((a) => <option key={a.id} value={a.id}>{a.ticker.split(' ')[0]} · {a.name}</option>)}
-        </select>
-        <button type="button" className="btn" onClick={() => { if (!pos.some((x) => x.id === add)) onChange([...pos, { id: add, amount: 10000, cost: null }]) }}>+ Добавить позицию $10 000</button>
-        <span className="text-[13px] text-fg-3">Сумма — текущая стоимость позиции. Цена покупки — средняя цена за 1 бумагу/монету, для расчёта P&L. Всё хранится только в вашем браузере.</span>
-      </div>
+      <p className="tm-note">Сумма — текущая стоимость позиции. Цена покупки — средняя цена за 1 бумагу или монету, для расчёта P&L. Всё хранится только в вашем браузере.</p>
     </Panel>
   )
 }
@@ -141,17 +141,25 @@ function Book({ pos, data, f, p, missing, setParam }: { pos: Pos[]; data: Record
 
   return (
     <>
-      {missing.length > 0 && <div className="border-t border-line py-2 text-[13px] text-fg-3">Нет данных по: {missing.map(tk).join(', ')} — эти позиции не учитываются.</div>}
+      {missing.length > 0 && <Note tone="warn">Нет данных по: {missing.map(tk).join(', ')} — эти позиции не учитываются.</Note>}
       {/* сводка */}
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-2 border-t border-line py-4">
-        <div><div className="eyebrow text-fg-3">Мини-Aladdin · стоимость портфеля<MetricInfo k="alNav" /></div><div className="num font-display text-[34px] leading-none">{usd(nav)}</div></div>
-        <div><div className="text-[13px] text-fg-3 italic">За день</div><div className={'num text-[18px] ' + tone(day$)}>{usd(day$)} ({sgn(day$ / (nav - day$), 2)})</div></div>
-        <div><div className="text-[13px] text-fg-3 italic">С начала года</div><div className={'num text-[18px] ' + tone(ytd$)}>{usd(ytd$)}</div></div>
-        {pnl.length > 0 && <div><div className="text-[13px] text-fg-3 italic">P&L по цене покупки<MetricInfo k="alPnl" /></div><div className={'num text-[18px] ' + tone(pnl$)}>{usd(pnl$)}</div><div className="text-[13px] text-fg-3">{pnl.length} из {rows.length} позиций</div></div>}
-        <div><div className="text-[13px] text-fg-3 italic">Дивиденды в год<MetricInfo k="alInc" /></div><div className="num text-[18px]">{usd(income)}</div><div className="text-[13px] text-fg-3">доходность {pct(income / nav, 2)}</div></div>
-        <div className="num ml-auto text-right text-[13px] text-fg-3">данные на {fmtDate(A.dates[L])}<br />{A.dates.length} общих торговых дней с {fmtDate(A.dates[0])}</div>
-      </div>
-      <StatsCard items={[
+      <section className="card tm-head">
+        <div className="tm-head-row">
+          <div>
+            <div className="tm-kick">Стоимость портфеля<MetricInfo k="alNav" /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"><span className="tm-price">{usd(nav)}</span><span className={'pill ' + (day$ >= 0 ? 'is-good' : 'is-bad')}>{usd(day$)} ({sgn(day$ / (nav - day$), 2)})</span><span className="text-[14px] text-fg-2">за день</span></div>
+          </div>
+          <dl className="tm-kpis">
+            <div><dt>С начала года</dt><dd className={tone(ytd$)}>{usd(ytd$)}</dd></div>
+            {pnl.length > 0 && <div><dt>P&L по цене покупки<MetricInfo k="alPnl" /></dt><dd className={tone(pnl$)}>{usd(pnl$)}<small>{pnl.length} из {rows.length} позиций</small></dd></div>}
+            <div><dt>Дивиденды в год<MetricInfo k="alInc" /></dt><dd>{usd(income)}<small>доходность {pct(income / nav, 2)}</small></dd></div>
+          </dl>
+        </div>
+        <div className="tm-strip" role="img" aria-label={'Доли: ' + rows.map((r) => `${tk(r.id)} ${pct(r.w, 0)}`).join(', ')}>{rows.map((r) => <span key={r.id} style={{ flexGrow: r.w * 100, '--c': serie(r.i) } as CSSProperties} />)}</div>
+        <div className="tm-keys">{rows.map((r) => <span key={r.id}><Sq c={serie(r.i)} />{tk(r.id)}<b>{pct(r.w, 0)}</b></span>)}</div>
+        <p className="tm-src mt-4">Данные на {fmtDate(A.dates[L])}, {A.dates.length} общих торговых дней с {fmtDate(A.dates[0])}</p>
+      </section>
+      <Stats items={[
         { label: <ML k="vol">Волатильность</ML>, value: pct(calc.vol, 1), hint: 'годовая, по ковариации' },
         { label: <ML k="beta">Бета к SPY</ML>, value: fmt(calc.beta, 2), hint: `рынок −10% → портфель ≈ ${sgn(-0.1 * calc.beta, 0)}` },
         { label: <ML k="var">VaR 1 день 95 / 99</ML>, value: `${usd(calc.var95 * nav)} / ${usd(calc.var99 * nav)}`, tone: 'bad', hint: 'исторический' },
@@ -172,7 +180,7 @@ function Book({ pos, data, f, p, missing, setParam }: { pos: Pos[]; data: Record
       <Lazy minHeight={360}><Shocks pos={pos} years={p.years} /></Lazy>
       <Lazy minHeight={360}><IncomeBlock rows={rows} /></Lazy>
       <Lazy minHeight={360}><PortfolioNews ids={ids} /></Lazy>
-      <div className="text-[13px] text-fg-3">Источники: Yahoo Finance (yfinance), Binance. Все расчёты — статистика прошлых цен. Не является инвестиционной рекомендацией.</div>
+      <div className="tm-src al-last">Источники: Yahoo Finance (yfinance), Binance. Все расчёты — статистика прошлых цен. Не является инвестиционной рекомендацией.</div>
     </>
   )
 }
@@ -197,9 +205,10 @@ function Alerts({ rows, corr, ids }: { rows: Row[]; corr: number[][]; ids: strin
   }
   for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (corr[i][j] > 0.8) items.push({ t: 'info', text: `${tk(ids[i])} и ${tk(ids[j])} сильно связаны (корреляция ${corr[i][j].toFixed(2)}) — диверсификация между ними слабая.` })
   if (!rows.some((r) => ['bond', 'commodity'].includes(assetById(r.id)!.group))) items.push({ t: 'info', text: 'В портфеле нет облигаций и сырья — защитных активов на случай падения акций.' })
+  const lead = (x: string) => { const k = rows.map((r) => tk(r.id)).find((n) => x.startsWith(n)); return k ? <><b>{k}</b>{x.slice(k.length)}</> : x }
   return (
-    <Panel title={<span>Сигналы по портфелю · {items.length}<MetricInfo k="alAlerts" /></span>}>
-      {items.length ? <ul className="grid gap-x-6 gap-y-1 text-[13px] md:grid-cols-2">{items.map((x, i) => <li key={i} className="flex gap-2"><span className={x.t === 'warn' ? 'text-warn' : 'text-fg-3'}>{x.t === 'warn' ? '!' : '•'}</span><span>{x.text}</span></li>)}</ul> : <div className="text-[13px] text-fg-3">Заметных отклонений нет.</div>}
+    <Panel title={<Cap k="alAlerts" sub={items.length || undefined}>Сигналы по портфелю</Cap>}>
+      {items.length ? <ul className="tm-alerts is-2">{items.map((x, i) => <li key={i} style={{ '--c': x.t === 'warn' ? 'var(--warn)' : 'var(--s1)' } as CSSProperties}><span>{lead(x.text)}</span></li>)}</ul> : <div className="text-[14px] text-fg-3">Заметных отклонений нет.</div>}
     </Panel>
   )
 }
@@ -210,56 +219,57 @@ const goAnalysis = (id: string) => {
   location.hash = '#/m/asset-analysis'
 }
 function HoldingsTable({ rows, nav }: { rows: Row[]; nav: number }) {
+  const mxRc = Math.max(0.01, ...rows.map((r) => r.rc))
   return (
-    <Panel title={<span>Позиции: доходность, риск, тренд<MetricInfo k="alHoldings" /></span>} actions={<CsvButton rows={() => rows.map((r) => ({ asset: tk(r.id), amount: r.amount, weight: r.w, price: r.px, units: r.units, r1d: r.r1d, r1m: r.r1m, ytd: r.rytd, r1y: r.r1y, vol: r.vol, riskShare: r.rc, pnl: r.pnl, divIncome: r.inc }))} />}>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px] [&_td]:whitespace-nowrap">
-          <thead className="text-[13px] text-fg-3"><tr><Th>Актив</Th><Th r>Сумма</Th><Th r>Доля</Th><Th r>Вклад в риск</Th><Th r>Цена</Th><Th r>1Д</Th><Th r>1М</Th><Th r>YTD</Th><Th r>1Г</Th><Th r>Волат.</Th><Th r>vs SMA200</Th><Th r>RSI</Th><Th r>P&L</Th><Th r>Див./год</Th><Th /></tr></thead>
+    <Panel title={<Cap k="alHoldings">Позиции: доходность, риск, тренд</Cap>} actions={<CsvButton rows={() => rows.map((r) => ({ asset: tk(r.id), amount: r.amount, weight: r.w, price: r.px, units: r.units, r1d: r.r1d, r1m: r.r1m, ytd: r.rytd, r1y: r.r1y, vol: r.vol, riskShare: r.rc, pnl: r.pnl, divIncome: r.inc }))} />}>
+      <div className="tm-scroll">
+        <table className="tt is-tight">
+          <thead><tr><Th>Актив</Th><Th r>Сумма</Th><Th r>Доля</Th><Th r>Вклад в риск</Th><Th r>Цена</Th><Th r>1Д</Th><Th r>1М</Th><Th r>YTD</Th><Th r>1Г</Th><Th r>Волат.</Th><Th r>vs SMA200</Th><Th r>RSI</Th><Th r>P&L</Th><Th r>Див./год</Th><Th /></tr></thead>
           <tbody>{rows.map((r) => (
-            <tr key={r.id} className="num border-t border-line">
-              <td className="py-1.5 pr-3 font-sans"><b>{tk(r.id)}</b> <span className="text-fg-3">{r.sector}</span></td>
-              <td className="pr-3 text-right">{usd(r.amount)}</td><td className="pr-3 text-right">{pct(r.w, 1)}</td>
-              <td className={'pr-3 text-right ' + (r.rc > r.w * 1.3 ? 'text-bad' : '')}>{pct(r.rc, 1)}</td>
-              <td className="pr-3 text-right">{fmt(r.px, r.px > 1000 ? 0 : 2)}</td>
-              {[r.r1d, r.r1m, r.rytd, r.r1y].map((v, k) => <td key={k} className={'pr-3 text-right ' + tone(v)}>{sgn(v)}</td>)}
-              <td className="pr-3 text-right">{pct(r.vol, 0)}</td>
-              <td className={'pr-3 text-right ' + tone(r.px / r.s200 - 1)}>{sgn(r.px / r.s200 - 1)}</td>
-              <td className={'pr-3 text-right ' + (r.rsi > 70 ? 'text-bad' : r.rsi < 30 ? 'text-good' : '')}>{r.rsi.toFixed(0)}</td>
-              <td className={'pr-3 text-right ' + tone(r.pnl)}>{Number.isFinite(r.pnl) ? usd(r.pnl) : '—'}</td>
-              <td className="pr-3 text-right">{r.inc ? usd(r.inc) : '—'}</td>
-              <td className="text-right"><button type="button" className="font-sans text-[13px] text-accent hover:underline" onClick={() => goAnalysis(r.id)}>анализ →</button></td>
+            <tr key={r.id}>
+              <td><Sq c={serie(r.i)} /><span className="name">{tk(r.id)}</span><span>{r.sector}</span></td>
+              <td className="r">{usd(r.amount)}</td><td className="r">{pct(r.w, 1)}</td>
+              <td className={'r ' + (r.rc > r.w * 1.3 ? 'text-bad' : '')}><span className="al-rc"><Bar x={r.rc / mxRc} c={r.rc > r.w * 1.3 ? 'var(--bad)' : 'var(--s1)'} />{pct(r.rc, 1)}</span></td>
+              <td className="r">{fmt(r.px, r.px > 1000 ? 0 : 2)}</td>
+              {[r.r1d, r.r1m, r.rytd, r.r1y].map((v, k) => <td key={k} className={'r ' + tone(v)}>{sgn(v)}</td>)}
+              <td className="r">{pct(r.vol, 0)}</td>
+              <td className={'r ' + tone(r.px / r.s200 - 1)}>{sgn(r.px / r.s200 - 1)}</td>
+              <td className={'r ' + (r.rsi > 70 ? 'text-bad' : r.rsi < 30 ? 'text-good' : '')}>{r.rsi.toFixed(0)}</td>
+              <td className={'r ' + tone(r.pnl)}>{Number.isFinite(r.pnl) ? usd(r.pnl) : '—'}</td>
+              <td className="r">{r.inc ? usd(r.inc) : '—'}</td>
+              <td className="r"><button type="button" className="tm-act" onClick={() => goAnalysis(r.id)}>Анализ</button></td>
             </tr>))}
-            <tr className="num border-t-2 border-line font-semibold"><td className="py-1.5 pr-3 font-sans">Итого</td><td className="pr-3 text-right">{usd(nav)}</td><td className="pr-3 text-right">100%</td><td className="pr-3 text-right">100%</td><td colSpan={11} /></tr>
+            <tr className="is-total"><td>Итого</td><td className="r">{usd(nav)}</td><td className="r">100%</td><td className="r">100%</td><td colSpan={11} /></tr>
           </tbody>
         </table>
       </div>
-      <div className="mt-2 text-[13px] text-fg-3">Вклад в риск — какая доля волатильности портфеля приходится на позицию (с учётом корреляций). Синим — вклад заметно больше доли. «анализ →» открывает полный разбор актива.</div>
+      <p className="tm-note">Вклад в риск — какая доля волатильности портфеля приходится на позицию (с учётом корреляций). Красным — вклад заметно больше доли. «Анализ» открывает полный разбор актива.</p>
     </Panel>
   )
 }
 
 /* ---------------- распределение ---------------- */
-function Bars({ items }: { items: { name: string; v: number; v2?: number }[] }) {
+function Bars({ items }: { items: { name: string; v: number; v2?: number; c?: string }[] }) {
   const mx = Math.max(...items.map((x) => Math.max(x.v, x.v2 ?? 0)), 0.01)
   return (
-    <div className="space-y-1.5">{items.map((x) => (
-      <div key={x.name} className="grid grid-cols-[110px_1fr_52px] items-center gap-2 text-[13px]">
-        <span className="truncate">{x.name}</span>
-        <div className="space-y-0.5"><div className="h-2.5 " style={{ width: `${(x.v / mx) * 100}%`, background: 'var(--s1)' }} />{x.v2 !== undefined && <div className="h-1.5 " style={{ width: `${(x.v2 / mx) * 100}%`, background: 'var(--bad)', opacity: 0.8 }} />}</div>
-        <span className="num text-right">{pct(x.v, 0)}</span>
+    <div className="tm-rows">{items.map((x) => (
+      <div key={x.name} className="tm-row grid-cols-[112px_minmax(0,1fr)_44px]">
+        <span className="truncate" title={x.name}>{x.c && <Sq c={x.c} />}{x.name}</span>
+        <span className="grid gap-[3px]"><Bar x={x.v / mx} />{x.v2 !== undefined && <Bar x={x.v2 / mx} c="var(--bad)" />}</span>
+        <span className="num text-right font-semibold">{pct(x.v, 0)}</span>
       </div>))}</div>
   )
 }
 function Allocation({ rows }: { rows: Row[] }) {
   const by = (key: (r: Row) => string) => Object.entries(rows.reduce((a, r) => { const k = key(r); a[k] = (a[k] ?? 0) + r.w; return a }, {} as Record<string, number>)).map(([name, v]) => ({ name, v })).sort((a, b) => b.v - a.v)
   return (
-    <div className="grid gap-4 xl:grid-cols-3">
-      <Panel title={<span>Доля и вклад в риск<MetricInfo k="alRc" /></span>}>
-        <Bars items={rows.slice().sort((a, b) => b.w - a.w).map((r) => ({ name: tk(r.id), v: r.w, v2: Math.max(0, r.rc) }))} />
-        <div className="mt-2 flex gap-4 text-[13px] text-fg-3"><span><span className="inline-block h-2 w-3 " style={{ background: 'var(--s1)' }} /> доля капитала</span><span><span className="inline-block h-1.5 w-3 bg-bad" /> доля риска</span></div>
+    <div className="tm-3">
+      <Panel title={<Cap k="alRc">Доля и вклад в риск</Cap>}>
+        <Bars items={rows.slice().sort((a, b) => b.w - a.w).map((r) => ({ name: tk(r.id), v: r.w, v2: Math.max(0, r.rc), c: serie(r.i) }))} />
+        <div className="tm-keys mt-4!"><span><Sq c="var(--accent)" />доля капитала</span><span><Sq c="var(--bad)" />доля риска</span></div>
       </Panel>
-      <Panel title={<span>По классам активов<MetricInfo k="alAlloc" /></span>}><Bars items={by((r) => GROUP_LABEL[assetById(r.id)!.group])} /></Panel>
-      <Panel title={<span>По секторам<MetricInfo k="alAlloc" /></span>}><Bars items={by((r) => r.sector)} /></Panel>
+      <Panel title={<Cap k="alAlloc">По классам активов</Cap>}><Bars items={by((r) => GROUP_LABEL[assetById(r.id)!.group])} /></Panel>
+      <Panel title={<Cap k="alAlloc">По секторам</Cap>}><Bars items={by((r) => r.sector)} /></Panel>
     </div>
   )
 }
@@ -278,21 +288,21 @@ function Methods({ calc, p, W }: { calc: Calc; p: P; W: number[] }) {
   const dt = (k: number) => fmtDate(A.dates[n0 + 1 + Math.round(k)] ?? '')
   void W
   return (
-    <Panel title={<span>Методы построения портфеля · тест {dt(0)} — {dt(len - 1)}<MetricInfo k="alMethods" /></span>} actions={<Segmented value={show} onChange={setShow} options={[{ value: 'main', label: 'Ваш · рынок · лучший' }, { value: 'all', label: `Все ${curves.length}` }]} />}>
-      <LineChartBox data={data} x="k" height={300} logY xFmt={dt} refY={[{ v: 10000, label: '$10 000' }]} series={[...new Set(keys)].map((k) => ({ key: k, name: curves.find((c) => c.key === k)!.label, color: MCOL[k], width: k === 'cur' ? 2.6 : k === best ? 2 : 1.3, dash: k === 'spy' || k === 'b6040' }))} />
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-[13px] [&_td]:whitespace-nowrap">
-          <thead className="text-[13px] text-fg-3"><tr><Th>Метод</Th><Th r>$10 000 →</Th><Th r>CAGR</Th><Th r>Волат.</Th><Th r>Sharpe</Th><Th r>Max DD</Th><Th r>VaR 95</Th><Th r>Calmar</Th><Th>Как работает</Th></tr></thead>
+    <Panel title={<Cap k="alMethods" sub={<>тест {dt(0)} — {dt(len - 1)}</>}>Методы построения портфеля</Cap>} actions={<Segmented value={show} onChange={setShow} options={[{ value: 'main', label: 'Ваш, рынок, лучший' }, { value: 'all', label: `Все ${curves.length}` }]} />}>
+      <LineChartBox data={data} x="k" height={360} logY xFmt={dt} refY={[{ v: 10000, label: '$10 000' }]} series={[...new Set(keys)].map((k) => ({ key: k, name: curves.find((c) => c.key === k)!.label, color: MCOL[k], width: k === 'cur' ? 2.6 : k === best ? 2 : 1.3, dash: k === 'spy' || k === 'b6040' }))} />
+      <div className="tm-scroll mt-3">
+        <table className="tt">
+          <thead><tr><Th>Метод</Th><Th r>Из $10 000</Th><Th r>CAGR</Th><Th r>Волат.</Th><Th r>Sharpe</Th><Th r>Max DD</Th><Th r>VaR 95</Th><Th r>Calmar</Th><Th>Как работает</Th></tr></thead>
           <tbody>{st.map((x) => (
-            <tr key={x.key} className={'border-t border-line ' + (x.key === 'cur' ? 'bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] font-semibold' : '')}>
-              <td className="py-1.5 pr-3"><span style={{ color: MCOL[x.key] }}>■</span> {x.label}{x.key === best && <span className="ml-2 text-[13px] italic text-fg-2">лучший Sharpe</span>}</td>
-              <td className={'num pr-3 text-right ' + tone(x.st.total)}>{usd(10000 * (1 + x.st.total))}</td><td className="num pr-3 text-right">{pct(x.st.cagr, 1)}</td><td className="num pr-3 text-right">{pct(x.st.vol, 0)}</td>
-              <td className="num pr-3 text-right">{fmt(x.st.sharpe, 2)}</td><td className="num pr-3 text-right text-bad">{pct(x.st.mdd, 1)}</td><td className="num pr-3 text-right">{pct(x.st.var95, 2)}</td><td className="num pr-3 text-right">{fmt(x.st.calmar, 2)}</td>
-              <td className="!whitespace-normal py-1.5 text-[13px] text-fg-3">{METHODS.find((m) => m.key === x.key)?.note ?? (x.key === 'spy' ? 'Эталон: индекс S&P 500.' : 'Классика: 60% акций (SPY), 40% облигаций (IEF).')}</td>
+            <tr key={x.key} className={x.key === 'cur' ? 'is-on' : undefined}>
+              <td><Sq c={MCOL[x.key]} />{x.label}{x.key === best && <span className="tm-tag is-accent">лучший Sharpe</span>}</td>
+              <td className={'r ' + tone(x.st.total)}>{usd(10000 * (1 + x.st.total))}</td><td className="r">{pct(x.st.cagr, 1)}</td><td className="r">{pct(x.st.vol, 0)}</td>
+              <td className="r">{fmt(x.st.sharpe, 2)}</td><td className="r text-bad">{pct(x.st.mdd, 1)}</td><td className="r">{pct(x.st.var95, 2)}</td><td className="r">{fmt(x.st.calmar, 2)}</td>
+              <td className="wrap min-w-[280px] font-normal! text-[13px] text-fg-3">{METHODS.find((m) => m.key === x.key)?.note ?? (x.key === 'spy' ? 'Эталон: индекс S&P 500.' : 'Классика: 60% акций (SPY), 40% облигаций (IEF).')}</td>
             </tr>))}</tbody>
         </table>
       </div>
-      <div className="mt-2 text-[13px] text-fg-3">Walk-forward: в первый торговый день каждого месяца веса считаются только по прошлому году данных, затем держатся месяц. Комиссия {p.fee}% с оборота, лимит доли одного актива {p.cap}% (для минимума дисперсии и максимума Sharpe). Свободные деньги приносят безрисковую ставку {pct(p.rf, 1)}. Шорт не используется.</div>
+      <div className="tm-note">Walk-forward: в первый торговый день каждого месяца веса считаются только по прошлому году данных, затем держатся месяц. Комиссия {p.fee}% с оборота, лимит доли одного актива {p.cap}% (для минимума дисперсии и максимума Sharpe). Свободные деньги приносят безрисковую ставку {pct(p.rf, 1)}. Шорт не используется.</div>
     </Panel>
   )
 }
@@ -306,18 +316,18 @@ function Frontier({ calc, W, ids }: { calc: Calc; W: number[]; ids: string[] }) 
   const marks = [{ ...pt(W), label: 'ваш портфель' }, ...calc.targets.filter((t) => ['mv', 'rp', 'ms', 'eq'].includes(t.key)).map((t) => ({ ...pt(t.w), label: METHODS.find((m) => m.key === t.key)!.label }))]
   const single = ids.map((id, i) => ({ ...pt(ids.map((_, k) => (k === i ? 1 : 0))), label: tk(id) }))
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <Panel title={<span>Риск и доходность за последний год · {cloud.length} случайных портфелей<MetricInfo k="alFrontier" /></span>}>
-        <ScatterBox data={cloud.map((c) => ({ vol: c.vol, ret: c.ret }))} x="vol" y="ret" height={300} xLabel="волатильность, % годовых" yLabel="доходность, % годовых" color="var(--fg-3)" highlight={[marks[0], ...single].map((m) => ({ x: m.x, y: m.y, label: m.label }))} />
-        <div className="mt-1 text-[13px] text-fg-3">Каждая точка — портфель из ваших активов со случайными долями. Верхний левый край облака — граница эффективности. Выделены ваш портфель и отдельные активы, методы в таблице справа. Доходность прошлого года не повторяется автоматически.</div>
+    <div className="tm-2w">
+      <Panel title={<Cap k="alFrontier" sub={<>{cloud.length} случайных портфелей</>}>Риск и доходность за последний год</Cap>}>
+        <ScatterBox data={cloud.map((c) => ({ vol: c.vol, ret: c.ret }))} x="vol" y="ret" height={380} xLabel="волатильность, % годовых" yLabel="доходность, % годовых" color="var(--fg-3)" highlight={[marks[0], ...single].map((m) => ({ x: m.x, y: m.y, label: m.label }))} />
+        <div className="tm-note">Каждая точка — портфель из ваших активов со случайными долями. Верхний левый край облака — граница эффективности. Выделены ваш портфель и отдельные активы, методы в таблице справа. Доходность прошлого года не повторяется автоматически.</div>
       </Panel>
-      <Panel title={<span>Целевые доли по методам (на последний год)<MetricInfo k="alTarget" /></span>}>
-        <div className="overflow-x-auto">
-          <table className="num w-full text-[13px] [&_td]:whitespace-nowrap">
-            <thead className="text-[13px] text-fg-3"><tr><Th>Актив</Th><Th r>Ваш</Th>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => <Th key={k} r>{({ eq: 'Равн.', iv: '1/σ', mv: 'Мин.σ', rp: 'Пар.риск', ms: 'Макс.Sh', mom: 'Моментум', div: 'Дивид.' } as Record<string, string>)[k]}</Th>)}</tr></thead>
-            <tbody>{ids.map((id, i) => <tr key={id} className="border-t border-line"><td className="py-1 pr-3 font-sans font-semibold">{tk(id)}</td><td className="pr-3 text-right">{pct(W[i], 0)}</td>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => { const w = calc.targets.find((t) => t.key === k)!.w[i]; return <td key={k} className="pr-3 text-right" style={{ background: `color-mix(in srgb, var(--s1) ${Math.round(w * 70)}%, transparent)` }}>{w > 0.0049 ? pct(w, 0) : '·'}</td> })}</tr>)}
-              <tr className="border-t border-line text-fg-3"><td className="py-1 pr-3 font-sans">Деньги</td><td className="pr-3 text-right">0%</td>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => { const s = calc.targets.find((t) => t.key === k)!.w.reduce((a, b) => a + b, 0); return <td key={k} className="pr-3 text-right">{1 - s > 0.005 ? pct(1 - s, 0) : '·'}</td> })}</tr>
-              {[['волат.', (w: number[]) => pct(Math.sqrt(pVar(C, w)), 0)], ['доход. 1г', (w: number[]) => pct(w.reduce((a, x, i) => a + x * mu[i], 0), 0)]].map(([n, f]) => <tr key={n as string} className="border-t border-line text-fg-3"><td className="py-1 pr-3 font-sans">{n as string}</td><td className="pr-3 text-right">{(f as (w: number[]) => string)(W)}</td>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => <td key={k} className="pr-3 text-right">{(f as (w: number[]) => string)(calc.targets.find((t) => t.key === k)!.w)}</td>)}</tr>)}
+      <Panel title={<Cap k="alTarget" sub="на последний год">Целевые доли по методам</Cap>}>
+        <div className="tm-scroll">
+          <table className="tt is-tight">
+            <thead><tr><Th>Актив</Th><Th r>Ваш</Th>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => <Th key={k} r>{({ eq: 'Равн.', iv: '1/σ', mv: 'Мин.σ', rp: 'Пар.риск', ms: 'Макс.Sh', mom: 'Моментум', div: 'Дивид.' } as Record<string, string>)[k]}</Th>)}</tr></thead>
+            <tbody>{ids.map((id, i) => <tr key={id}><td><Sq c={serie(i)} /><span className="name">{tk(id)}</span></td><td className="r font-semibold">{pct(W[i], 0)}</td>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => { const w = calc.targets.find((t) => t.key === k)!.w[i]; return <td key={k} className="r" style={{ background: w > 0.0049 ? `color-mix(in srgb, var(--accent) ${Math.round(5 + w * 65)}%, var(--surface))` : undefined }}>{w > 0.0049 ? pct(w, 0) : '·'}</td> })}</tr>)}
+              <tr className="is-quiet"><td>Деньги</td><td className="r">0%</td>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => { const s = calc.targets.find((t) => t.key === k)!.w.reduce((a, b) => a + b, 0); return <td key={k} className="r">{1 - s > 0.005 ? pct(1 - s, 0) : '·'}</td> })}</tr>
+              {[['волат.', (w: number[]) => pct(Math.sqrt(pVar(C, w)), 0)], ['доход. 1г', (w: number[]) => pct(w.reduce((a, x, i) => a + x * mu[i], 0), 0)]].map(([n, f]) => <tr key={n as string} className="is-quiet"><td>{n as string}</td><td className="r">{(f as (w: number[]) => string)(W)}</td>{['eq', 'iv', 'mv', 'rp', 'ms', 'mom', 'div'].map((k) => <td key={k} className="r">{(f as (w: number[]) => string)(calc.targets.find((t) => t.key === k)!.w)}</td>)}</tr>)}
             </tbody>
           </table>
         </div>
@@ -334,24 +344,24 @@ function Rebalance({ rows, calc, p, nav, setParam }: { rows: Row[]; calc: Calc; 
   const turnover = trades.reduce((a, x) => a + Math.abs(x.d), 0)
   const cashLeft = total - tw.reduce((a, b) => a + b, 0) * total
   return (
-    <Panel title={<span>Калькулятор ребалансировки<MetricInfo k="alRebal" /></span>}>
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-[13px]">
-        <span className="text-fg-3">Целевые доли:</span>
+    <Panel title={<Cap k="alRebal">Калькулятор ребалансировки</Cap>}>
+      <div className="tm-deal mb-3 text-[14px]">
+        <span className="text-fg-2">Целевые доли</span>
         <select className={inputCls + ' !w-auto max-w-full'} value={p.target} onChange={(e) => setParam('target', e.target.value)}>{METHODS.map((m) => <option key={m.key} value={m.key}>{m.key === 'cur' ? 'Текущие доли (довнести деньги пропорционально)' : m.label}</option>)}</select>
-        <span className="text-fg-3">Добавить денег, $:</span><div className="w-32"><NumInput value={p.cash} min={0} step={500} onChange={(v) => setParam('cash', v)} /></div>
+        <span className="text-fg-2">Добавить денег, $</span><div className="w-32"><NumInput value={p.cash} min={0} step={500} onChange={(v) => setParam('cash', v)} /></div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-[13px] [&_td]:whitespace-nowrap">
-          <thead className="text-[13px] text-fg-3"><tr><Th>Актив</Th><Th r>Сейчас</Th><Th r>Доля сейчас</Th><Th r>Цель</Th><Th r>Цель, $</Th><Th r>Сделка, $</Th><Th r>Кол-во</Th></tr></thead>
+      <div className="tm-scroll">
+        <table className="tt">
+          <thead><tr><Th>Актив</Th><Th r>Сейчас</Th><Th r>Доля сейчас</Th><Th r>Цель</Th><Th r>Цель, $</Th><Th r>Сделка, $</Th><Th r>Кол-во</Th></tr></thead>
           <tbody>{trades.map((x, i) => (
-            <tr key={x.r.id} className="num border-t border-line"><td className="py-1.5 pr-3 font-sans font-semibold">{tk(x.r.id)}</td><td className="pr-3 text-right">{usd(x.r.amount)}</td><td className="pr-3 text-right">{pct(x.r.w, 1)}</td><td className="pr-3 text-right">{pct(tw[i], 1)}</td><td className="pr-3 text-right">{usd(x.want)}</td>
-              <td className={'pr-3 text-right font-semibold ' + (Math.abs(x.d) < 1 ? 'text-fg-3' : x.d > 0 ? 'text-good' : 'text-bad')}>{Math.abs(x.d) < 1 ? '—' : (x.d > 0 ? 'купить ' : 'продать ') + usd(Math.abs(x.d))}</td>
-              <td className="pr-3 text-right">{Math.abs(x.d) < 1 ? '' : fmt(Math.abs(x.units), Math.abs(x.units) < 10 ? 4 : 1)}</td></tr>))}
-            {cashLeft > 1 && <tr className="num border-t border-line text-fg-3"><td className="py-1.5 pr-3 font-sans">Деньги (вне рынка)</td><td colSpan={3} /><td className="pr-3 text-right">{usd(cashLeft)}</td><td colSpan={2} /></tr>}
+            <tr key={x.r.id}><td><Sq c={serie(x.r.i)} /><span className="name">{tk(x.r.id)}</span></td><td className="r">{usd(x.r.amount)}</td><td className="r">{pct(x.r.w, 1)}</td><td className="r">{pct(tw[i], 1)}</td><td className="r">{usd(x.want)}</td>
+              <td className={'r font-semibold ' + (Math.abs(x.d) < 1 ? 'text-fg-3' : x.d > 0 ? 'text-good' : 'text-bad')}>{Math.abs(x.d) < 1 ? '—' : (x.d > 0 ? 'купить ' : 'продать ') + usd(Math.abs(x.d))}</td>
+              <td className="r">{Math.abs(x.d) < 1 ? '' : fmt(Math.abs(x.units), Math.abs(x.units) < 10 ? 4 : 1)}</td></tr>))}
+            {cashLeft > 1 && <tr className="is-quiet"><td>Деньги (вне рынка)</td><td colSpan={3} /><td className="r">{usd(cashLeft)}</td><td colSpan={2} /></tr>}
           </tbody>
         </table>
       </div>
-      <div className="mt-2 text-[13px] text-fg-3">Оборот {usd(turnover)} ({pct(turnover / total, 0)} портфеля), комиссия ≈ {usd(turnover * p.fee / 100)}. Количество — по последней цене закрытия. Это арифметика для выбранного метода, а не совет совершать сделки. Налоги на прибыль при продаже не учитываются.</div>
+      <div className="tm-note">Оборот {usd(turnover)} ({pct(turnover / total, 0)} портфеля), комиссия ≈ {usd(turnover * p.fee / 100)}. Количество — по последней цене закрытия. Это арифметика для выбранного метода, а не совет совершать сделки. Налоги на прибыль при продаже не учитываются.</div>
     </Panel>
   )
 }
@@ -374,31 +384,26 @@ function RiskBlock({ calc, rows, nav, data, ids, W, p }: { calc: Calc; rows: Row
   }, [calc, p.horizon, nav])
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title={<span>Корреляции позиций · {calc.A.dates.length} дней<MetricInfo k="cmpCorr" /></span>}>
-          <div className="overflow-x-auto">
-            <table className="num border-separate border-spacing-[2px] text-[13px]">
-              <thead><tr><th />{ids.map((id) => <th key={id} className="px-1 font-medium text-fg-3">{tk(id)}</th>)}</tr></thead>
-              <tbody>{ids.map((a, i) => <tr key={a}><td className="pr-2 font-semibold">{tk(a)}</td>{ids.map((b, j) => <td key={b} className="h-7 min-w-[40px] text-center" style={corrCell(calc.corr[i][j])}>{calc.corr[i][j].toFixed(2)}</td>)}</tr>)}</tbody>
-            </table>
-          </div>
+      <div className="tm-2w">
+        <Panel title={<Cap k="cmpCorr" sub={<>{calc.A.dates.length} дней</>}>Корреляции позиций</Cap>}>
+          <CorrTable names={ids.map(tk)} C={calc.corr} />
         </Panel>
-        <Panel title={<span>Стресс-тесты на реальных кризисах<MetricInfo k="pfStress" /></span>}>
-          <div className="overflow-x-auto"><table className="w-full text-[13px] [&_td]:whitespace-nowrap">
-            <thead className="text-[13px] text-fg-3"><tr><Th>Период</Th><Th r>Портфель</Th><Th r>В деньгах</Th><Th r>SPY</Th><Th>Худшая позиция</Th></tr></thead>
+        <Panel title={<Cap k="pfStress">Стресс-тесты на реальных кризисах</Cap>}>
+          <div className="tm-scroll"><table className="tt is-tight">
+            <thead><tr><Th>Период</Th><Th r>Портфель</Th><Th r>SPY</Th><Th>Худшая позиция</Th></tr></thead>
             <tbody>{stress.map((s) => { const wi = s.r.reduce((b, v, i) => (v < s.r[b] ? i : b), 0); return (
-              <tr key={s.name} className="num border-t border-line"><td className="py-1.5 pr-3 font-sans">{s.name}<div className="text-[13px] text-fg-3">{fmtDate(s.from)} — {fmtDate(s.to)}</div></td>
-                <td className={'pr-3 text-right ' + tone(s.port)}>{Number.isFinite(s.port) ? sgn(s.port) : 'нет истории'}</td><td className={'pr-3 text-right ' + tone(s.port)}>{Number.isFinite(s.port) ? usd(s.port * nav) : '—'}</td>
-                <td className={'pr-3 text-right ' + tone(s.sp)}>{sgn(s.sp)}</td><td className="pr-3 font-sans text-[13px]">{Number.isFinite(s.port) ? `${tk(ids[wi])} ${sgn(s.r[wi], 0)}` : ''}</td></tr>) })}</tbody>
+              <tr key={s.name}><td>{s.name}<small>{fmtDate(s.from)} — {fmtDate(s.to)}</small></td>
+                <td className={'r ' + tone(s.port)}>{Number.isFinite(s.port) ? <><b className="font-semibold">{sgn(s.port)}</b><small>{usd(s.port * nav)}</small></> : 'нет истории'}</td>
+                <td className={'r ' + tone(s.sp)}>{sgn(s.sp)}</td><td>{Number.isFinite(s.port) ? <>{tk(ids[wi])}<small>{sgn(s.r[wi], 0)}</small></> : ''}</td></tr>) })}</tbody>
           </table></div>
-          <div className="mt-2 text-[13px] text-fg-3">Что было бы с текущими долями портфеля в реальные кризисы (фактические цены от начала до дна периода).</div>
+          <div className="tm-note">Что было бы с текущими долями портфеля в реальные кризисы (фактические цены от начала до дна периода).</div>
         </Panel>
       </div>
-      <Panel title={<span>Прогноз стоимости через {p.horizon} торговых дней · бутстреп реальных дней портфеля<MetricInfo k="alFc" /></span>}>
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <LineChartBox data={fc.fan} x="t" height={240} xLabel="торговых дней вперёд" refY={[{ v: nav, label: 'сейчас' }]}
+      <Panel title={<Cap k="alFc" sub="бутстреп реальных дней портфеля">Прогноз стоимости через {p.horizon} торговых дней</Cap>}>
+        <div className="tm-a items-center">
+          <LineChartBox data={fc.fan} x="t" height={320} xLabel="торговых дней вперёд" refY={[{ v: nav, label: 'сейчас' }]}
             series={[{ key: 'p95', name: '95%', color: 'var(--d3)', dash: true }, { key: 'p75', name: '75%', color: 'var(--d3)' }, { key: 'p50', name: 'медиана', color: 'var(--accent)', width: 2.5 }, { key: 'p25', name: '25%', color: 'var(--d3)' }, { key: 'p05', name: '5%', color: 'var(--d3)', dash: true }]} />
-          <StatsCard cols={2} items={[
+          <Stats items={[
             { label: <ML k="fcMedian">Медиана</ML>, value: usd(nav * fc.p50), tone: 'accent', hint: sgn(fc.p50 - 1) },
             { label: <ML k="fcLoss">P(убыток)</ML>, value: pct(fc.pLoss, 0), tone: 'bad' },
             { label: <ML k="fcQ">Плохой сценарий (5%)</ML>, value: usd(nav * fc.p05), hint: sgn(fc.p05 - 1) },
@@ -406,7 +411,7 @@ function RiskBlock({ calc, rows, nav, data, ids, W, p }: { calc: Calc; rows: Row
             { label: <ML k="fcLoss">P(падение {">"} 20%)</ML>, value: pct(fc.pDown20, 1), tone: 'bad' },
           ]} />
         </div>
-        <div className="mt-1 text-[13px] text-fg-3">3000 траекторий из реальных дневных доходностей портфеля с текущими долями за {calc.A.dates.length} дней. Статистика прошлого, а не предсказание.</div>
+        <div className="tm-note">3000 траекторий из реальных дневных доходностей портфеля с текущими долями за {calc.A.dates.length} дней. Статистика прошлого, а не предсказание.</div>
       </Panel>
     </>
   )
@@ -426,18 +431,18 @@ function IncomeBlock({ rows }: { rows: Row[] }) {
   const total = payers.reduce((a, r) => a + r.inc, 0)
   void rawPrices
   return (
-    <Panel title={<span>Дивидендный доход портфеля · {usd(total)} в год<MetricInfo k="alInc" /></span>}>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <Panel title={<Cap k="alInc" sub={<>{usd(total)} в год</>}>Дивидендный доход портфеля</Cap>}>
+      <div className="tm-2 tm-gap">
         <div>
-          <div className="mb-1 text-[13px] text-fg-3 italic">По месяцам (по графику выплат последних 12 мес.), $</div>
-          <div className="flex h-[180px] items-end gap-1">{byMonth.map((x) => { const mx = Math.max(...byMonth.map((y) => y.total as number), 1); return <div key={x.m as string} className="flex flex-1 flex-col items-center gap-1"><span className="num text-[13px] text-fg-3">{(x.total as number) > 0 ? Math.round(x.total as number) : ''}</span><div className="w-full " style={{ height: `${((x.total as number) / mx) * 140}px`, background: 'var(--s1)' }} /><span className="text-[13px] text-fg-3">{x.m}</span></div> })}</div>
+          <H>По месяцам, $<span className="tm-sub">по графику выплат последних 12 мес.</span></H>
+          <div className="tm-months">{byMonth.map((x) => { const mx = Math.max(...byMonth.map((y) => y.total as number), 1); return <div key={x.m as string}><span>{(x.total as number) > 0 ? Math.round(x.total as number) : ''}</span><i style={{ height: `${((x.total as number) / mx) * 154}px` }} /><span>{x.m}</span></div> })}</div>
         </div>
-        <table className="w-full text-[13px] [&_td]:whitespace-nowrap">
-          <thead className="text-[13px] text-fg-3"><tr><Th>Актив</Th><Th r>Доходность</Th><Th r>В год</Th><Th r>Рост 5 лет</Th><Th r>Лет роста</Th></tr></thead>
-          <tbody>{payers.map((r) => <tr key={r.id} className="num border-t border-line"><td className="py-1 pr-3 font-sans font-semibold">{tk(r.id)}</td><td className="pr-3 text-right">{pct(r.dv!.yNow, 2)}</td><td className="pr-3 text-right">{usd(r.inc)}</td><td className={'pr-3 text-right ' + tone(r.dv!.cagr5)}>{Number.isFinite(r.dv!.cagr5) ? sgn(r.dv!.cagr5) : '—'}</td><td className="pr-3 text-right">{r.dv!.streak}</td></tr>)}</tbody>
-        </table>
+        <div className="tm-scroll"><table className="tt">
+          <thead><tr><Th>Актив</Th><Th r>Доходность</Th><Th r>В год</Th><Th r>Рост 5 лет</Th><Th r>Лет роста</Th></tr></thead>
+          <tbody>{payers.map((r) => <tr key={r.id}><td><Sq c={serie(r.i)} /><span className="name">{tk(r.id)}</span></td><td className="r">{pct(r.dv!.yNow, 2)}</td><td className="r">{usd(r.inc)}</td><td className={'r ' + tone(r.dv!.cagr5)}>{Number.isFinite(r.dv!.cagr5) ? sgn(r.dv!.cagr5) : '—'}</td><td className="r">{r.dv!.streak}</td></tr>)}</tbody>
+        </table></div>
       </div>
-      <div className="mt-1 text-[13px] text-fg-3">Доход = количество бумаг × выплаты за последние 12 месяцев. Будущие выплаты могут измениться; налоги не учтены.</div>
+      <div className="tm-note">Доход = количество бумаг × выплаты за последние 12 месяцев. Будущие выплаты могут измениться; налоги не учтены.</div>
     </Panel>
   )
 }
@@ -448,15 +453,13 @@ function PortfolioNews({ ids }: { ids: string[] }) {
   const [only, setOnly] = useState('all')
   const items = news.items.filter((n) => ids.includes(n.asset) && (only === 'all' || n.asset === only)).slice(0, 40)
   return (
-    <Panel title={<span>Новости по позициям · {news.items.filter((n) => ids.includes(n.asset)).length}<MetricInfo k="alNews" /></span>} actions={<select className={inputCls + ' !w-auto'} value={only} onChange={(e) => setOnly(e.target.value)}><option value="all">Все позиции</option>{ids.map((id) => <option key={id} value={id}>{tk(id)}</option>)}</select>}>
-      {items.length ? <ul className="max-h-[520px] divide-y divide-line overflow-y-auto">{items.map((n, i) => (
-        <li key={i}><a href={n.url} target="_blank" rel="noopener noreferrer" className="flex items-baseline gap-3 py-2 text-[13px] hover:text-accent">
-          <span className="num w-12 flex-none text-[13px] text-fg-3">{timeAgo(n.time)}</span>
-          <span className="num w-14 flex-none text-[13px] font-semibold text-accent">{tk(n.asset)}</span>
-          <span className="min-w-0 flex-1">{n.title}{n.summary && <span className="mt-0.5 block text-[13px] text-fg-3">{n.summary}</span>}</span>
-          <span className="hidden flex-none text-[13px] text-fg-3 sm:inline">{n.source}</span></a></li>))}</ul>
-        : <div className="py-3 text-[13px] text-fg-3">{news.running ? 'Сканер собирает новости…' : 'Новостей по позициям не найдено.'}</div>}
-      <div className="mt-2 text-[13px] text-fg-3">Yahoo Finance (обновляется вместе с ценами), GDELT и Hacker News (при открытии сайта). Оценка влияния каждой новости — в «Анализе актива».</div>
+    <Panel title={<Cap k="alNews" sub={news.items.filter((n) => ids.includes(n.asset)).length}>Новости по позициям</Cap>} actions={<select className={inputCls + ' !w-auto'} value={only} onChange={(e) => setOnly(e.target.value)} aria-label="Новости какой позиции"><option value="all">Все позиции</option>{ids.map((id) => <option key={id} value={id}>{tk(id)}</option>)}</select>}>
+      {items.length ? <div className="tm-feed" tabIndex={0} role="region" aria-label="Новости по позициям"><ul className="tm-news is-2">{items.map((n, i) => (
+        <li key={i}><a href={n.url} target="_blank" rel="noopener noreferrer">
+          <span className="m"><span className="tm-tag is-accent">{tk(n.asset)}</span><span>{timeAgo(n.time)}</span><span>{n.source}</span></span>
+          <span className="h">{n.title}</span>{n.summary && <span className="s">{n.summary}</span>}</a></li>))}</ul></div>
+        : <div className="tm-wait">{news.running ? 'Сканер собирает новости…' : 'Новостей по позициям не найдено.'}</div>}
+      <div className="tm-note">Yahoo Finance (обновляется вместе с ценами), GDELT и Hacker News (при открытии сайта). Оценка влияния каждой новости — в «Анализе актива».</div>
     </Panel>
   )
 }

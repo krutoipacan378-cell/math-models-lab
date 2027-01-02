@@ -12,19 +12,19 @@ type P = { doors: number; opened: number; iterations: number; seed: number }
 export const exactMonty = (n: number, k: number) => ({ stay: 1 / n, sw: (n - 1) / (n * (n - k - 1)) })
 
 function Doors({ last, doors }: { last: any; doors: number }) {
-  if (!last) return <div className="py-6 text-center text-[13px] text-fg-3">Здесь появится последняя сыгранная партия</div>
+  if (!last) return <div className="grid min-h-[150px] place-items-center rounded-xl bg-surface-2 px-4 text-center text-[14px] text-fg-3">Здесь появится последняя сыгранная партия</div>
   return (
-    <div className="flex flex-wrap justify-center gap-2 py-2">
+    <div className="flex min-h-[150px] flex-wrap items-center justify-center gap-3 rounded-xl bg-surface-2 px-3 py-4">
       {Array.from({ length: doors }, (_, d) => {
         const open = last.opened.includes(d)
         const isCar = d === last.car
-        const border = d === last.pick ? 'var(--s1)' : d === last.switchTo ? 'var(--s2)' : 'var(--line)'
+        const border = d === last.pick ? 'var(--s1)' : d === last.switchTo ? 'var(--s2)' : 'var(--line)', big = doors <= 4
         return (
-          <div key={d} className="flex w-12 flex-col items-center">
-            <div className="flex h-16 w-12 items-center justify-center border-2 text-xl" style={{ borderColor: border, borderStyle: d === last.switchTo && d !== last.pick ? 'dashed' : 'solid', background: open ? 'var(--surface-2)' : 'var(--surface)' }}>
-              {open ? <span className="text-[13px] italic text-fg-3">коза</span> : isCar ? <span className="text-[13px] text-fg">авто</span> : <span className="num text-[13px] text-fg-3">{d + 1}</span>}
+          <div key={d} className={'flex flex-col items-center ' + (big ? 'w-[68px]' : 'w-12')}>
+            <div className={'flex w-full items-center justify-center rounded-t-[14px] rounded-b-md border-2 ' + (big ? 'h-[92px]' : 'h-16')} style={{ borderColor: border, borderStyle: d === last.switchTo && d !== last.pick ? 'dashed' : 'solid', background: open ? 'transparent' : isCar ? 'var(--good-soft)' : 'var(--surface)' }}>
+              {open ? <span className="text-[14px] text-fg-3">коза</span> : isCar ? <span className="text-[14px] font-semibold text-good">авто</span> : <span className="num text-[15px] text-fg-2">{d + 1}</span>}
             </div>
-            <div className="mt-0.5 text-[13px] text-fg-3">{d === last.pick ? 'выбор' : d === last.switchTo ? 'смена' : open ? 'открыта' : ''}</div>
+            <div className="mt-1.5 h-5 text-[13px] text-fg-2">{d === last.pick ? 'выбор' : d === last.switchTo ? 'смена' : open ? 'открыта' : ''}</div>
           </div>
         )
       })}
@@ -52,7 +52,7 @@ function View({ params: p }: ViewProps<P>) {
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <Panel title="Последняя партия">
           <Doors last={s?.last} doors={p.doors} />
-          <div className="mt-2 text-[13px] text-fg-3">Сплошная рамка — первоначальный выбор, пунктирная — дверь при смене. Ведущий знает, где машина, и открывает {opened} {opened === 1 ? 'пустую дверь' : 'пустые двери'}.</div>
+          <div className="cap">Сплошная рамка — первоначальный выбор, пунктирная — дверь при смене. Ведущий знает, где машина, и открывает {opened} {opened === 1 ? 'пустую дверь' : 'пустые двери'}.</div>
         </Panel>
         <Panel title="Сходимость частоты выигрыша">
           <LineChartBox data={data} x="n" logX height={260} xLabel="число игр (лог.)" yDomain={[0, 1]}

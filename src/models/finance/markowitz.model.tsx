@@ -1,10 +1,10 @@
 import { FONT } from '../../lib/font'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type CSSProperties } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
-import { Button, CsvButton, Note, Panel, StatsCard, inputCls } from '../../components/ui'
-import { CanvasPlot } from '../../components/CanvasCharts'
+import { Button, CsvButton, Note, Panel, StatsCard } from '../../components/ui'
+import { CanvasPlot, Marks } from '../../components/CanvasCharts'
 import { haloText } from '../../hooks/useCanvas'
 import { covOf, frontierUnconstrained, maxSharpeLongOnly, minVarLongOnly, parseAssets, parseCorr, portStats, type Asset } from './markowitz.compute'
 import { cholesky } from '../../lib/linalg'
@@ -17,19 +17,19 @@ function Editor({ assets, corr, onChange }: { assets: Asset[]; corr: number[][];
   const n = assets.length
   const setA = (i: number, k: keyof Asset, v: string) => { const a = assets.map((x) => ({ ...x })); (a[i] as any)[k] = k === 'name' ? v : parseFloat(v) || 0; onChange(a, corr) }
   const setC = (i: number, j: number, v: string) => { const c = corr.map((r) => r.slice()); const x = Math.max(-0.99, Math.min(0.99, parseFloat(v) || 0)); c[i][j] = c[j][i] = x; onChange(assets, c) }
-  const cell = inputCls + ' !w-16 text-center'
+  const cell = 'mx-in'
   return (
     <div className="overflow-x-auto">
-      <table className="text-[13px]">
-        <thead><tr className="text-[13px] text-fg-3"><th className="pb-1 pr-2 text-left font-normal">Актив</th><th className="font-normal">μ</th><th className="font-normal">σ</th>{assets.map((a, j) => <th key={j} className="font-normal">ρ · {j + 1}</th>)}</tr></thead>
+      <table className="mx">
+        <thead><tr><th className="is-dim text-left">Актив</th><th className="is-dim">μ</th><th className="is-dim">σ</th>{assets.map((a, j) => <th key={j} className="is-dim" title={a.name}>ρ<sub>{j + 1}</sub></th>)}</tr></thead>
         <tbody>
           {assets.map((a, i) => (
             <tr key={i}>
-              <td className="pr-2"><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: `var(--s${i + 1})` }} /><input key={a.name} defaultValue={a.name} className={inputCls + ' !inline !w-28 font-sans'} onBlur={(e) => setA(i, 'name', e.target.value)} /></td>
-              <td className="p-0.5"><input key={'m' + a.mu} defaultValue={a.mu} className={cell} onBlur={(e) => setA(i, 'mu', e.target.value)} /></td>
-              <td className="p-0.5"><input key={'s' + a.sigma} defaultValue={a.sigma} className={cell} onBlur={(e) => setA(i, 'sigma', e.target.value)} /></td>
+              <td className="whitespace-nowrap pr-2"><i className="key" style={{ background: `var(--s${i + 1})` }} /><input key={a.name} defaultValue={a.name} className="mx-in w-[126px]! sm:w-[132px]! px-2! sm:px-3! text-left!" aria-label={`Актив ${i + 1}: название`} onBlur={(e) => setA(i, 'name', e.target.value)} /></td>
+              <td><input key={'m' + a.mu} defaultValue={a.mu} className={cell} onBlur={(e) => setA(i, 'mu', e.target.value)} /></td>
+              <td><input key={'s' + a.sigma} defaultValue={a.sigma} className={cell} onBlur={(e) => setA(i, 'sigma', e.target.value)} /></td>
               {Array.from({ length: n }, (_, j) => (
-                <td key={j} className="p-0.5">{i === j ? <span className="num block w-16 text-center text-fg-3">1</span> : j > i ? <input key={'c' + corr[i][j]} defaultValue={corr[i][j]} className={cell} onBlur={(e) => setC(i, j, e.target.value)} /> : <span className="num block w-16 text-center text-fg-3">{corr[i][j]}</span>}</td>
+                <td key={j} className="p-0.5">{i === j ? <span className="num block w-[74px] text-center text-fg-3">1</span> : j > i ? <input key={'c' + corr[i][j]} defaultValue={corr[i][j]} className={cell} onBlur={(e) => setC(i, j, e.target.value)} /> : <span className="num block w-[74px] text-center text-fg-3">{corr[i][j]}</span>}</td>
               ))}
             </tr>
           ))}
@@ -71,12 +71,12 @@ function View({ params: p, setParams }: ViewProps<P>) {
   const xMax = Math.max(...assets.map((a) => a.sigma)) * 1.15, yMin = Math.min(p.rf, ...mu) - 0.02, yMax = Math.max(...mu) * 1.15 + 0.01
   const Weights = ({ w, title }: { w: number[]; title: string }) => (
     <div>
-      <div className="mb-1 text-[13px] text-fg-3">{title}</div>
+      <div className="sub">{title}</div>
       {w.map((x, i) => (
-        <div key={i} className="mb-1 grid grid-cols-[90px_1fr_48px] items-center gap-2 text-[13px]">
-          <span className="truncate text-fg-2">{assets[i].name}</span>
-          <div className="h-2.5 " style={{ width: x * 100 + '%', background: `var(--s${i + 1})` }} />
-          <span className="num text-right">{pct(x, 1)}</span>
+        <div key={i} className="share" style={{ '--k': `var(--s${i + 1})`, '--w': x * 100 + '%' } as CSSProperties}>
+          <span title={assets[i].name}>{assets[i].name}</span>
+          <i />
+          <span>{pct(x, 1)}</span>
         </div>
       ))}
     </div>
@@ -86,7 +86,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
       <Panel title="Активы: ожидаемая доходность, волатильность, корреляции" actions={
         <Button onClick={() => n < 5 && save([...assets, { name: 'Актив ' + (n + 1), mu: 0.06, sigma: 0.15 }], [...corr.map((r) => [...r, 0.2]), [...corr.map(() => 0.2), 1]])} disabled={n >= 5}>+ актив</Button>}>
         <Editor assets={assets} corr={corr} onChange={save} />
-        {n > 2 && <button className="mt-2 cursor-pointer text-[13px] text-fg-3 hover:text-bad" onClick={() => save(assets.slice(0, -1), corr.slice(0, -1).map((r) => r.slice(0, -1)))}>− удалить последний актив</button>}
+        {n > 2 && <button className="btn btn-ghost -ml-3 mt-2 text-fg-3! hover:text-bad!" onClick={() => save(assets.slice(0, -1), corr.slice(0, -1).map((r) => r.slice(0, -1)))}>− удалить последний актив</button>}
       </Panel>
       <Panel><RunControls sim={sim} extra={<CsvButton rows={() => res.eff.map((e) => ({ sigma: e.sigma, mu: e.mu, ...Object.fromEntries(e.w.map((x, i) => [assets[i].name, x])) }))} label="CSV границы" />} /></Panel>
       <StatsCard items={[
@@ -97,6 +97,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel title="Риск–доходность">
+          <Marks items={[{ label: 'эффективная граница (без шортов)', color: 'var(--fg)' }, { label: 'неэффективная часть', color: 'var(--fg-2)', kind: 'dash' }, ...(p.shorts ? [{ label: 'граница с шортами', color: 'var(--fg-3)', kind: 'dots' as const }] : []), { label: 'линия рынка капитала', color: 'var(--s2)' }, { label: 'случайные портфели (ярче = выше Шарп)', color: 'var(--s1)', kind: 'dot' }]} />
           <CanvasPlot view={{ x0: 0, x1: xMax, y0: yMin, y1: yMax }} height={380} xLabel="σ (волатильность)" yLabel="μ (доходность)" deps={[sim.done, res, p.shorts]}
             onPointer={(x, y) => [`σ = ${pct(x)}`, `μ = ${pct(y)}`, `Шарп = ${fmt((y - p.rf) / x, 3)}`]}
             draw={(ctx, sc, pal) => {
@@ -112,15 +113,14 @@ function View({ params: p, setParams }: ViewProps<P>) {
               ctx.strokeStyle = pal.fg2; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); res.ineff.forEach((q, i) => (i ? ctx.lineTo(sc.sx(q.sigma), sc.sy(q.mu)) : ctx.moveTo(sc.sx(q.sigma), sc.sy(q.mu)))); ctx.stroke(); ctx.setLineDash([])
               ctx.strokeStyle = pal.fg; ctx.lineWidth = 2.5; ctx.beginPath(); res.eff.forEach((q, i) => (i ? ctx.lineTo(sc.sx(q.sigma), sc.sy(q.mu)) : ctx.moveTo(sc.sx(q.sigma), sc.sy(q.mu)))); ctx.stroke()
               if (tanSt) { ctx.strokeStyle = pal.s[1]; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sc.sx(0), sc.sy(p.rf)); ctx.lineTo(sc.sx(xMax), sc.sy(p.rf + sharpe * xMax)); ctx.stroke() }
-              const dot = (x: number, y: number, c: string, label: string, r = 6) => { ctx.fillStyle = c; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(x), sc.sy(y), r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; haloText(ctx, label, sc.sx(x) + 9, sc.sy(y) + 4, pal.surface) }
+              const dot = (x: number, y: number, c: string, label: string, r = 6) => { ctx.fillStyle = c; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(x), sc.sy(y), r, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT; const flip = sc.sx(x) + 9 + ctx.measureText(label).width > ctx.canvas.clientWidth - 16; ctx.textAlign = flip ? 'right' : 'left'; haloText(ctx, label, sc.sx(x) + (flip ? -9 : 9), sc.sy(y) + 4, pal.surface) }
               assets.forEach((a, i) => dot(a.sigma, a.mu, pal.s[i], a.name, 5))
               dot(gmvSt.sigma, gmvSt.mu, pal.fg, 'мин. дисперсия')
               if (tanSt) dot(tanSt.sigma, tanSt.mu, pal.s[1], 'max Sharpe', 7)
             }} />
-          <div className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-fg-2"><span>━ эффективная граница (без шортов)</span><span>╍ неэффективная часть</span>{p.shorts && <span className="text-fg-3">┈ граница с шортами</span>}<span style={{ color: 'var(--s2)' }}>━ линия рынка капитала</span><span style={{ color: 'var(--s1)' }}>· случайные портфели (ярче = выше Шарп)</span></div>
         </Panel>
         <Panel title="Состав оптимальных портфелей">
-          <div className="space-y-4">
+          <div className="space-y-6">
             {res.tan && <Weights w={res.tan} title="Max Sharpe (касательный)" />}
             <Weights w={res.gmv} title="Минимальная дисперсия" />
           </div>

@@ -4,7 +4,7 @@ import { defineModel, type ViewProps } from '../types'
 import { usePlayback } from '../../hooks/usePlayback'
 import { PlaybackBar } from '../../components/PlaybackBar'
 import { CsvButton, Note, Panel, StatsCard } from '../../components/ui'
-import { CanvasPlot } from '../../components/CanvasCharts'
+import { CanvasPlot, Marks } from '../../components/CanvasCharts'
 import { Steps } from '../../components/Formula'
 import { fmt } from '../../lib/format'
 import { CMAPS, cmapCss, type CmapName } from '../../lib/colormaps'
@@ -103,6 +103,7 @@ function View({ params: p }: ViewProps<P>) {
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Panel title="Допустимая область и линии уровня целевой функции">
+          <Marks items={[...cons.map((k, i) => ({ label: k.text, color: `var(--s${((i + 2) % 8) + 1})` })), { label: 'линия уровня цели', color: 'var(--fg-2)', kind: 'dash' as const }]} />
           <CanvasPlot view={{ x0, x1, y0, y1 }} height={440} square deps={[sol, step]} xLabel="x" yLabel="y"
             onPointer={(x, y) => [`(${fmt(x, 3)}, ${fmt(y, 3)})`, `цель = ${fmt(obj.a * x + obj.b * y + obj.c0, 4)}`, cons.every((k) => k.a * x + k.b * y <= k.c + 1e-9) ? 'допустимо' : 'вне области']}
             draw={(ctx, sc, pal) => {
@@ -112,7 +113,8 @@ function View({ params: p }: ViewProps<P>) {
                   const x = x0 + ((i + 0.5) / N) * (x1 - x0), y = y0 + ((j + 0.5) / N) * (y1 - y0)
                   ctx.globalAlpha = inside(x, y) ? 0.9 : 0.28; ctx.fillStyle = cmapCss(cm, (fval({ x, y }) - fr[0]) / (fr[1] - fr[0] || 1))
                   const X0 = sc.sx(x0 + (i / N) * (x1 - x0)), X1 = sc.sx(x0 + ((i + 1) / N) * (x1 - x0)), Y0 = sc.sy(y0 + (j / N) * (y1 - y0)), Y1 = sc.sy(y0 + ((j + 1) / N) * (y1 - y0))
-                  ctx.fillRect(Math.min(X0, X1), Math.min(Y0, Y1), Math.abs(X1 - X0) + 0.6, Math.abs(Y1 - Y0) + 0.6)
+                  const L = Math.round(Math.min(X0, X1)), T = Math.round(Math.min(Y0, Y1)) // по целым пикселям: без швов между клетками
+                  ctx.fillRect(L, T, Math.round(Math.max(X0, X1)) - L, Math.round(Math.max(Y0, Y1)) - T)
                 }
                 ctx.globalAlpha = 1
               }
@@ -145,11 +147,7 @@ function View({ params: p }: ViewProps<P>) {
               for (const v of sol.poly) { ctx.fillStyle = pal.surface; ctx.strokeStyle = pal.s[0]; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(v.x), sc.sy(v.y), 4, 0, 7); ctx.fill(); ctx.stroke() }
               ctx.fillStyle = pal.s[1]; ctx.beginPath(); ctx.arc(sc.sx(at.x), sc.sy(at.y), 7, 0, 7); ctx.fill()
             }} />
-          {colored && <div className="mt-2"><Colorbar name={cm} label="цель" value={(t) => fr[0] + t * (fr[1] - fr[0])} fmt={(v) => fmt(v, 3)} /></div>}
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-fg-2">
-            {cons.map((k, i) => <span key={i} className="flex items-center gap-1.5"><span className="inline-block h-0.5 w-4" style={{ background: `var(--s${((i + 2) % 8) + 1})` }} />{k.text}</span>)}
-            <span className="flex items-center gap-1.5"><span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-fg-2" />линия уровня цели</span>
-          </div>
+          {colored && <div className="mt-4"><Colorbar name={cm} label="цель" value={(t) => fr[0] + t * (fr[1] - fr[0])} fmt={(v) => fmt(v, 3)} /></div>}
         </Panel>
         <Panel title="Шаги симплекс-метода" actions={<CsvButton rows={() => sol.poly.map((v) => ({ x: v.x, y: v.y, objective: fval(v) }))} label="CSV вершин" />}>
           <Steps steps={[

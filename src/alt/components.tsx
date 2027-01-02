@@ -71,8 +71,8 @@ export function Sparkline({ data, width = 96, height = 24, tone = 'auto', fill =
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden className="block">
       {fill && <path d={`${d}L${pts[pts.length - 1][0].toFixed(1)} ${height}L${pts[0][0].toFixed(1)} ${height}Z`} fill={col} opacity={0.1} />}
-      <path d={d} fill="none" stroke={col} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
-      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={1.6} fill={col} />
+      <path d={d} fill="none" stroke={col} strokeWidth={1.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={2} fill={col} />
     </svg>
   )
 }
@@ -82,16 +82,16 @@ export function KpiTile({ label, value, change, changeLabel, spark, sub, tone = 
   label: ReactNode; value: ReactNode; change?: number | null; changeLabel?: string; spark?: number[]; sub?: ReactNode; tone?: 'updown' | 'neutral'
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 border-t border-[var(--alt-line)] pb-3 pt-2.5">
-      <div className="alt-cap truncate">{label}</div>
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="text-[13.5px] leading-snug text-fg-2">{label}</div>
       <div className="flex items-end justify-between gap-2">
-        <div className="num truncate text-[22px] leading-none font-medium text-[var(--alt-fg)]">{value}</div>
+        <div className="num min-w-0 text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-fg">{value}</div>
         {spark && <Sparkline data={spark} width={78} height={22} tone={tone === 'neutral' ? 'neutral' : 'auto'} />}
       </div>
-      <div className="num flex items-center gap-2 text-[13px]">
+      <div className="num flex flex-wrap items-baseline gap-x-2 text-[13px] leading-snug empty:hidden">
         {change !== undefined && <span className={tone === 'neutral' ? 'alt-flat' : toneCls(change)}>{change == null ? '—' : (change > 0 ? '▲ ' : change < 0 ? '▼ ' : '') + fmtPct(change, 1)}</span>}
         {changeLabel && <span className="text-[var(--alt-fg-3)]">{changeLabel}</span>}
-        {sub && <span className="truncate text-[var(--alt-fg-3)]">{sub}</span>}
+        {sub && <span className="text-fg-3">{sub}</span>}
       </div>
     </div>
   )
@@ -124,7 +124,7 @@ export function DataTable<T>({ rows, cols, rowKey, onRow, selected, initialSort,
   }, [rows, cols, sort])
   const click = (c: Col<T>) => { if (!c.get) return; setSort((s) => (s?.key === c.key ? { key: c.key, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { key: c.key, dir: typeof c.get!(rows[0]) === 'string' ? 'asc' : 'desc' })) }
   return (
-    <div className="overflow-auto" style={maxHeight ? { maxHeight } : undefined}>
+    <div className="alt-scroll" style={maxHeight ? { maxHeight } : undefined}>
       <table className="alt-table">
         <thead>
           <tr>{cols.map((c) => (
@@ -161,14 +161,14 @@ export function SidePanel({ open, title, subtitle, onClose, children }: { open: 
   if (!open) return null
   return (
     <>
-      <div className="fixed inset-0 z-[44] bg-black/50 sm:bg-black/20" onClick={onClose} aria-hidden />
+      <div className="fixed inset-0 z-[44] bg-black/55 sm:bg-black/35" onClick={onClose} aria-hidden />
       <aside className="alt-side" role="dialog" aria-label={typeof title === 'string' ? title : 'Детали'}>
-        <div className="flex items-start gap-3 border-b border-[var(--alt-line-2)] px-3 py-2.5">
+        <div className="flex items-start gap-4 border-b border-line px-[18px] pb-4 pt-[18px]">
           <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-medium text-[var(--alt-fg)]">{title}</div>
-            {subtitle && <div className="alt-cap mt-1 truncate">{subtitle}</div>}
+            <div className="text-[17px] font-semibold leading-snug tracking-[-0.015em] text-fg">{title}</div>
+            {subtitle && <div className="alt-cap num mt-1.5">{subtitle}</div>}
           </div>
-          <button type="button" className="alt-btn touch-hit" onClick={onClose} aria-label="Закрыть">Закрыть</button>
+          <button type="button" className="alt-btn" onClick={onClose} aria-label="Закрыть">Закрыть</button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </aside>
@@ -183,7 +183,7 @@ export function KV({ rows }: { rows: [ReactNode, ReactNode][] }) {
 export function Box({ title, right, children, className = '' }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={'alt-box min-w-0 ' + className}>
-      {(title || right) && <div className="alt-box-h"><span className="alt-cap">{title}</span><div className="ml-auto flex items-center gap-2">{right}</div></div>}
+      {(title || right) && <div className="alt-box-h flex-nowrap!"><span className="alt-cap">{title}</span><div className="ml-auto flex shrink-0 items-center gap-2">{right}</div></div>}
       {children}
     </section>
   )
@@ -192,20 +192,20 @@ export function Box({ title, right, children, className = '' }: { title?: ReactN
 /* ---------- состояния ---------- */
 export function ErrorBox({ source, error, onRetry }: { source: string; error?: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 border-l-2 border-[var(--alt-warn)] px-3 py-3 text-[13px]">
+    <div className="alt-warnbox" role="status">
       <span className="alt-live off" />
-      <span><b className="font-medium text-[var(--alt-fg)]">Источник недоступен</b><span className="text-[var(--alt-fg-2)]"> · {source}{error ? ` · ${error}` : ''}</span></span>
-      <span className="text-[var(--alt-fg-3)]">Данные не показываются, чтобы не подменять их выдуманными.</span>
+      <span><b className="font-semibold">Источник недоступен:</b> {source}{error ? `, ${error}` : ''}.</span>
+      <span className="text-fg-2">Данные не показываются, чтобы не подменять их выдуманными.</span>
       {onRetry && <button type="button" className="alt-btn ml-auto" onClick={onRetry}>Повторить</button>}
     </div>
   )
 }
 export function Loading({ what }: { what: string }) {
-  return <div className="num px-3 py-6 text-center text-[13px] italic text-[var(--alt-fg-3)]">Загрузка · {what}…</div>
+  return <div className="alt-load num"><span className="dot is-on" />Загрузка: {what}…</div>
 }
 export function StaleNote({ st }: { st: Pick<DataState<unknown>, 'stale' | 'staleReason' | 'fetchedAt'> }) {
   if (!st.stale) return null
-  return <div className="border-l-2 border-[var(--alt-warn)] px-3 py-2 text-[13px] text-[var(--alt-warn)]">Источник сейчас недоступен ({st.staleReason}). Показана последняя сохранённая копия от {fmtUTC(st.fetchedAt)}.</div>
+  return <div className="alt-warnbox" role="status">Источник сейчас недоступен ({st.staleReason}). Показана последняя сохранённая копия от {fmtUTC(st.fetchedAt)}.</div>
 }
 
 /* ---------- ключи ---------- */
@@ -214,7 +214,7 @@ export function KeyGate({ keys, children }: { keys: KeyName[]; children: ReactNo
   const missing = keys.filter((k) => !getKey(k))
   if (!missing.length) return <>{children}</>
   return (
-    <div className="alt-box px-4 py-4 text-[13px]">
+    <div className="rounded-xl bg-surface-2 px-4 py-3.5 text-[14px]">
       {missing.map((k) => { const d = keyDoc(k); return (
         <div key={k} className="mb-2 last:mb-0">
           <div className="text-[var(--alt-fg)]">Добавь ключ <span className="num alt-acc">{k}</span> в <span className="num">config.js</span></div>
@@ -238,17 +238,13 @@ export type SourceInfo = {
 export function SourceBar({ sources }: { sources: SourceInfo[] }) {
   const now = useNow(1000)
   return (
-    <footer className="num mt-4 border-t border-[var(--alt-line)] pt-2 text-[13px] text-[var(--alt-fg-3)]">
+    <footer className="alt-src num">
       {sources.map((s, i) => (
-        <div key={i} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1">
-          <span className="flex items-center gap-1.5">
-            <span className={'alt-live ' + (s.status === 'error' ? 'off' : s.status === 'stale' || s.status === 'planned' || s.status === 'loading' ? 'stale' : '')} />
-            <span className="alt-cap">Источник</span>
-            {s.href ? <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-[var(--alt-fg-2)] hover:text-[var(--alt-accent)]">{s.name}</a> : <span className="text-[var(--alt-fg-2)]">{s.name}</span>}
-          </span>
-          <span><span className="alt-cap">Обновлено</span> <span className="text-[var(--alt-fg-2)]">{s.status === 'planned' ? 'нет данных' : fmtUTC(s.dataTime ?? s.fetchedAt ?? null)}</span></span>
-          <span><span className="alt-cap">Задержка</span> <span className="text-[var(--alt-fg-2)]">{s.dataTime ? fmtDur(now - s.dataTime) : '—'}</span>{s.delayNote && <span> · {s.delayNote}</span>}</span>
-          {s.fetchedAt != null && s.dataTime != null && <span><span className="alt-cap">Получено</span> <span className="text-[var(--alt-fg-2)]">{fmtUTC(s.fetchedAt)}</span></span>}
+        <div key={i}>
+          <span className={'alt-live ' + (s.status === 'error' ? 'off' : s.status === 'stale' || s.status === 'planned' || s.status === 'loading' ? 'stale' : '')} />
+          <p>Источник: {s.href ? <a href={s.href} target="_blank" rel="noopener noreferrer"><b>{s.name}</b></a> : <b>{s.name}</b>}</p>
+          <p>Обновлено <b>{s.status === 'planned' ? 'нет данных' : fmtUTC(s.dataTime ?? s.fetchedAt ?? null)}</b>, задержка <b>{s.dataTime ? fmtDur(now - s.dataTime) : '—'}</b>{s.fetchedAt != null && s.dataTime != null && <>, получено <b>{fmtUTC(s.fetchedAt)}</b></>}</p>
+          {s.delayNote && <p>{s.delayNote[0].toUpperCase() + s.delayNote.slice(1)}</p>}
         </div>
       ))}
     </footer>

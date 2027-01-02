@@ -187,9 +187,10 @@ export const polyval = (c: number[], x: number) => c.reduceRight((acc, ci) => ac
 /** Плотность χ²(df) */
 export const chi2Pdf = (x: number, df: number) => (x <= 0 ? 0 : Math.exp((df / 2 - 1) * Math.log(x) - x / 2 - (df / 2) * Math.LN2 - lgamma(df / 2)))
 function chiGrid(df: number, n = 400) {
-  const hi = df + 12 * Math.sqrt(2 * df) + 20, h = hi / n
+  // сетка по корню из x: при df = 1 плотность χ² в нуле бесконечна, а по корню конечна
+  const h = Math.sqrt(df + 12 * Math.sqrt(2 * df) + 20) / n
   const xs: number[] = [], ws: number[] = []
-  for (let i = 0; i <= n; i++) { const x = Math.max(1e-9, i * h); xs.push(x); ws.push(((i === 0 || i === n) ? 1 : i % 2 ? 4 : 2) * (h / 3) * chi2Pdf(x, df)) }
+  for (let i = 0; i <= n; i++) { const u = Math.max(1e-6, i * h), x = u * u; xs.push(x); ws.push(((i === 0 || i === n) ? 1 : i % 2 ? 4 : 2) * (h / 3) * 2 * u * chi2Pdf(x, df)) }
   return { xs, ws }
 }
 const gridCache = new Map<number, ReturnType<typeof chiGrid>>()

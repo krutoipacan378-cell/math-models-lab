@@ -29,10 +29,10 @@ const ansName = (s: string) => { const m = s.match(/^By (\d+)-(\d+)-(\d{4})$/); 
 const ansOrder = (s: string) => { const m = s.match(/^By (\d+)-(\d+)-(\d{4})$/); return m ? +m[3] * 10000 + +m[1] * 100 + +m[2] : 0 }
 
 const GROUPS = [...new Set(CONFIG.markets.map((c) => c.group))]
-const CHIP = 'pr-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'pr-chip chip num'
 
 function Bar({ p }: { p: number }) {
-  return <span className="block h-[7px] w-full bg-[var(--alt-panel-2)]"><span className="block h-full bg-[var(--alt-accent)]" style={{ width: `${Math.max(0, Math.min(1, p || 0)) * 100}%` }} /></span>
+  return <span className="alt-bar w-full"><span className="bg-[var(--s1)]" style={{ width: `${Math.max(0, Math.min(1, p || 0)) * 100}%` }} /></span>
 }
 
 export default function Prediction() {
@@ -59,8 +59,8 @@ export default function Prediction() {
   ], [])
   const live = lv.status === 'ok' && !lv.stale
   return (
-    <div className="space-y-3">
-      <div className="pr-warn border-l-2 border-[var(--alt-warn)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-2)]"><b className="text-[var(--alt-warn)]">ИГРОВЫЕ ДЕНЬГИ.</b> На Manifold ставят очки, а не настоящие деньги. Это мнение участников сайта: оно слабее рынков с реальными ставками, особенно там, где участников мало.</div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <div className="pr-warn alt-warnbox block!"><b className="font-semibold">Игровые деньги.</b> На Manifold ставят очки, а не настоящие деньги. Это мнение участников сайта: оно слабее рынков с реальными ставками, особенно там, где участников мало.</div>
       <div className="alt-grid-kpi">
         {kpi('0tz5cpps6I', 'Рецессия в США в 2027')}
         {kpi('PtpAllAQCO', 'ФРС повысит ставку в 2027')}
@@ -69,17 +69,17 @@ export default function Prediction() {
       </div>
       {st.status === 'error' && <ErrorBox source="Manifold" error={st.error} onRetry={st.reload} />}
       {st.status !== 'error' && <>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <Box title="Вероятности событий" className="order-2 xl:order-1">
-            <div className="flex flex-wrap gap-1.5 border-b border-[var(--alt-line)] px-3 py-2">
+            <div className="alt-chips">
               <button type="button" className={CHIP} aria-pressed={!group} onClick={() => setGroup(null)}>Все</button>
               {GROUPS.map((g) => <button key={g} type="button" className={CHIP} aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>{g}</button>)}
             </div>
             {!all.length ? <Loading what="Manifold" /> : <DataTable rows={rows} cols={cols} rowKey={(r) => r.id} onRow={(r) => choose(r.id)} selected={sel?.id} maxHeight={560} />}
           </Box>
-          <div ref={panel} className="order-1 min-w-0 scroll-mt-28 xl:order-2">{sel ? <Panel key={sel.id} r={sel} /> : <Box title="Событие"><Loading what="Manifold" /></Box>}</div>
+          <div ref={panel} className="order-1 min-w-0 alt-anchor xl:order-2">{sel ? <Panel key={sel.id} r={sel} /> : <Box title="Событие"><Loading what="Manifold" /></Box>}</div>
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 xl:grid-cols-3">
           {CONFIG.multi.map((c) => { const it = items.get(c.id); return it?.answers ? <Multi key={c.id} name={c.name} note={'note' in c ? c.note : undefined} sum={c.sum} it={it} probs={lv.data?.[c.id]?.answerProbs} /> : null })}
         </div>
       </>}
@@ -94,20 +94,20 @@ export default function Prediction() {
 function Panel({ r }: { r: Row }) {
   const lo = Math.min(...r.it.h!, r.p), hi = Math.max(...r.it.h!, r.p)
   return (
-    <Box title={r.group} right={<a href={r.it.url} target="_blank" rel="noopener noreferrer" className="num alt-acc text-[13px] hover:underline">вопрос на Manifold ↗</a>}>
-      <div className="border-b border-[var(--alt-line)] px-3 py-3">
-        <div className="text-[15px] font-medium leading-snug text-[var(--alt-fg)]">{r.name}</div>
+    <Box title={r.group} right={<a href={r.it.url} target="_blank" rel="noopener noreferrer" className="alt-link">Вопрос на Manifold</a>}>
+      <div className="px-[var(--alt-pad)] pb-3.5">
+        <div className="text-[20px] font-semibold leading-snug tracking-[-0.015em] text-[var(--alt-fg)]">{r.name}</div>
         <div className="mt-1 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">{r.cond}</div>
       </div>
-      <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
+      <div className="alt-three">
         {([['Сейчас', pct(r.p), r.state || `${r.it.h!.length >= 360 ? 'за год' : 'за всё время'} ${pct(lo)}–${pct(hi)}`], ['30 дней', pp(r.d30), `7 дней: ${pp(r.d7)}`], ['Участников', String(r.it.n), r.it.n < FEW ? 'мало: слабая оценка' : `ставка ${r.it.last ? day(r.it.last) : '—'}`]] as const).map(([k, v, sub], i) => (
-          <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className="num mt-1 text-[17px] leading-tight text-[var(--alt-fg)] sm:text-[20px]">{v}</div><div className={'num mt-1 text-[13px] ' + (i === 2 && r.it.n < FEW ? 'text-[var(--alt-warn)]' : 'text-[var(--alt-fg-3)]')}>{sub}</div>
+          <div key={k}>
+            <div className="alt-cap">{k}</div><div className="num mt-1.5 text-[17px] font-semibold tracking-[-0.02em] leading-tight text-[var(--alt-fg)] sm:text-[20px]">{v}</div><div className={'num mt-1 text-[13px] ' + (i === 2 && r.it.n < FEW ? 'text-[var(--alt-warn)]' : 'text-[var(--alt-fg-3)]')}>{sub}</div>
           </div>
         ))}
       </div>
       <ProbChart from={r.it.from!} h={r.it.h!} name={r.name} />
-      <div className="border-t border-[var(--alt-line)] px-3 py-2.5 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Приём ставок до {day(r.it.close)}. Оригинал вопроса: «{r.it.q}». Точные условия — на странице вопроса. Не является инвестиционной рекомендацией.</div>
+      <div className="alt-sec text-[13px] leading-relaxed text-[var(--alt-fg-3)]">Приём ставок до {day(r.it.close)}. Оригинал вопроса: «{r.it.q}». Точные условия — на странице вопроса. Не является инвестиционной рекомендацией.</div>
     </Box>
   )
 }
@@ -117,22 +117,22 @@ function ProbChart({ from, h, name }: { from: string; h: number[]; name: string 
   const wrap = useRef<HTMLDivElement>(null)
   const [w, setW] = useState(360), [hover, setHover] = useState<number | null>(null)
   useEffect(() => { const el = wrap.current; if (!el) return; const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth); return () => ro.disconnect() }, [])
-  const H = 220, pl = 40, pr = 12, n = h.length, t0 = Date.parse(from), date = (i: number) => new Date(t0 + i * DAY).toISOString().slice(0, 10)
-  if (n < 2) return <div className="num px-3 py-8 text-center text-[13px] text-[var(--alt-fg-3)]">Вопрос создан сегодня, истории ещё нет</div>
+  const H = 250, pl = 56, pr = 18, n = h.length, t0 = Date.parse(from), date = (i: number) => new Date(t0 + i * DAY).toISOString().slice(0, 10)
+  if (n < 2) return <div className="alt-load num">Вопрос создан сегодня, истории ещё нет</div>
   const x = (i: number) => pl + (i / (n - 1)) * (w - pl - pr), y = (v: number) => 10 + (1 - v) * (H - 34)
   const dates = h.map((_, i) => date(i)), firsts = dates.map((d, i) => ({ d, i })).filter((q) => q.d.slice(8) === '01'), every = firsts.length > (w > 520 ? 13 : 5) ? 3 : 1
   const ticks = firsts.length ? firsts.filter((q) => every === 1 || +q.d.slice(5, 7) % 3 === 1).map((q) => ({ i: q.i, t: `${q.d.slice(5, 7)}.${q.d.slice(2, 4)}` })) : [0, n - 1].map((i) => ({ i, t: `${dates[i].slice(8)}.${dates[i].slice(5, 7)}` }))
   const move = (e: PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - pl) / (w - pl - pr)) * (n - 1))))) }
   return (
     <div ref={wrap} className="relative">
-      <div className="num px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span className="alt-acc">━</span> вероятность на конец дня</div>
+      <div className="num px-[var(--alt-pad)] pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><i className="alt-key text-[var(--s1)]" />вероятность на конец дня</div>
       <svg width={w} height={H} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)} className="block select-none" style={{ touchAction: 'pan-y' }} role="img" aria-label={`${name}: вероятность по дням`}>
-        {[0, 0.25, 0.5, 0.75, 1].map((v) => <g key={v}><line x1={pl} x2={w - pr} y1={y(v)} y2={y(v)} stroke="var(--alt-line)" /><text x={pl - 5} y={y(v) + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{v * 100}%</text></g>)}
+        {[0, 0.25, 0.5, 0.75, 1].map((v) => <g key={v}><line x1={pl} x2={w - pr} y1={y(v)} y2={y(v)} stroke="var(--grid)" /><text x={pl - 8} y={y(v) + 4} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{v * 100}%</text></g>)}
         {ticks.map((q) => <text key={q.i} x={Math.max(pl + 8, Math.min(w - pr - 8, x(q.i)))} y={H - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{q.t}</text>)}
-        <path className="pr-line" d={h.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--alt-accent)" strokeWidth={1.8} />
+        <path className="pr-line" d={h.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')} fill="none" stroke="var(--s1)" strokeWidth={2} strokeLinejoin="round" />
         {hover != null && <><line x1={x(hover)} x2={x(hover)} y1={8} y2={H - 22} stroke="var(--alt-fg-3)" /><circle cx={x(hover)} cy={y(h[hover])} r={3.5} fill="var(--alt-accent)" /></>}
       </svg>
-      {hover != null && <div className="pr-tip num pointer-events-none absolute top-9 w-[104px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? x(hover) - 114 : x(hover) + 10 }}><div className="text-[var(--alt-fg-3)]">{ruDate(date(hover))}</div>{pct(h[hover])}</div>}
+      {hover != null && <div className="pr-tip num pointer-events-none absolute top-9 w-[104px] alt-tip" style={{ left: x(hover) > w / 2 ? x(hover) - 114 : x(hover) + 10 }}><div className="text-[var(--alt-fg-3)]">{ruDate(date(hover))}</div>{pct(h[hover])}</div>}
     </div>
   )
 }
@@ -141,10 +141,10 @@ function Multi({ name, note, sum, it, probs }: { name: string; note?: string; su
   const a = it.answers!.map((x) => ({ ...x, p: probs?.[x.id] ?? x.p }))
   const list = sum ? a.sort((p, q) => q.p - p.p).slice(0, 7) : a.sort((p, q) => ansOrder(p.text) - ansOrder(q.text)).filter((x) => ansOrder(x.text) >= +new Date().toISOString().slice(0, 10).replace(/-/g, '')).slice(0, 8)
   return (
-    <Box title={name} right={<a href={it.url} target="_blank" rel="noopener noreferrer" className="num alt-acc text-[13px] hover:underline" aria-label={`${name}: вопрос на Manifold`}>↗</a>}>
-      <div className="pr-multi px-3 py-2.5">
+    <Box title={name} right={<a href={it.url} target="_blank" rel="noopener noreferrer" className="alt-link" aria-label={`${name}: вопрос на Manifold`}>Открыть</a>}>
+      <div className="pr-multi px-[var(--alt-pad)] pb-4">
         {list.map((x) => (
-          <div key={x.id} className="num flex items-center gap-3 py-[3px] text-[13px]"><span className="w-[140px] shrink-0 truncate text-[var(--alt-fg-2)]" title={x.text}>{ansName(x.text)}</span><span className="min-w-0 flex-1"><Bar p={x.p} /></span><span className="w-[36px] shrink-0 text-right text-[var(--alt-fg)]">{pct(x.p)}</span></div>
+          <div key={x.id} className="alt-row num items-center!"><span className="w-[140px] shrink-0 truncate text-[var(--alt-fg-2)]" title={x.text}>{ansName(x.text)}</span><span className="min-w-0 flex-1"><Bar p={x.p} /></span><span className="w-[36px] shrink-0 text-right text-[var(--alt-fg)]">{pct(x.p)}</span></div>
         ))}
         <div className="mt-2 text-[13px] leading-relaxed text-[var(--alt-fg-3)]">{note ? note + ' ' : ''}Участников: {it.n}. Игровые деньги.</div>
       </div>

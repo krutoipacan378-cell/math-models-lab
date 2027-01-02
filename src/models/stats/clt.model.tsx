@@ -27,7 +27,7 @@ function View({ params: p }: ViewProps<P>) {
         { label: 'Выборок', value: s ? s.k.toLocaleString('ru-RU') : '—', hint: `по n = ${p.n}` },
       ]} />
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="Исходное распределение (отдельные наблюдения)"><Histogram bins={s?.hraw ?? []} height={280} color="var(--s2)" /></Panel>
+        <Panel title="Исходное распределение (отдельные наблюдения)"><Histogram bins={s?.hraw ?? []} height={309} color="var(--s2)" /></Panel>
         <Panel title={`Стандартизованные средние (x̄ − μ)/(σ/√n), n = ${p.n}`}>
           <Histogram bins={s?.hz ?? []} height={280} overlay={overlay} overlayLabel="𝒩(0, 1)" />
         </Panel>

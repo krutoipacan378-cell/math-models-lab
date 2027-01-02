@@ -35,7 +35,7 @@ export function RefreshButton({ onRun, alt }: { onRun?: () => void; alt?: boolea
   return (
     <div className="rf flex flex-wrap items-center gap-x-3 gap-y-1.5">
       <button type="button" onClick={run} disabled={busy} className={(alt ? 'alt-btn ' : 'btn ') + 'rf-btn inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap disabled:cursor-wait disabled:opacity-60'}>
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className={busy ? 'animate-spin' : ''} aria-hidden><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" /></svg>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className={busy ? 'animate-spin' : ''} aria-hidden><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" /></svg>
         {busy ? 'Обновляю…' : 'Актуализировать данные'}
       </button>
       <span role="status" className={'rf-note num text-[13px] ' + (st.s === 'warn' ? 'text-warn' : alt ? 'text-[var(--alt-fg-3)]' : 'text-fg-3')}>{st.note}</span>

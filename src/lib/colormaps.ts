@@ -8,8 +8,8 @@ export const CMAPS: { value: CmapName; label: string }[] = [{ value: 'rainbow', 
 
 type RGB = [number, number, number]
 const stops = (s: string): RGB[] => s.split(' ').map((h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB)
-const DARK = { rainbow: stops('0E1B2A 213246 354C65 4A6784 5B84AA 6BA1D4 7CC0FF B8DDFF F2F8FF'), diverge: stops('7396EA 5274BE 35508A 1C2D50 0F141B 3A3A3B 6E6C69 ABA7A0 F5F2EC') }
-const LIGHT = { rainbow: stops('E6EEF6 C2D3E3 9EB8D0 7C9DBC 5082B9 0A64BE 0A4C90 093665 06213D'), diverge: stops('173C70 3F639E 7E9BC8 C3D1E8 F4F6F8 CFCBC5 98938B 5A554E 14110D') }
+const DARK = { rainbow: stops('0D1C30 152D4A 1E4167 2A5A8D 3A7BBB 569CE2 78BCFF B5DBFF F4FAFF'), diverge: stops('FF7D87 C55361 813946 3E222D 121A26 1A3553 2B5C90 4B93D8 78BCFF') }
+const LIGHT = { rainbow: stops('E3EDF9 C4D8F2 A0C0EA 79A6E1 4B88DA 0B63D6 094FAB 07387A 05204A'), diverge: stops('B3263F D5576B E9949F F6CFD4 F1F5FA C9DDF7 8DB6EC 3F83DC 0B54B8') }
 
 function at(L: RGB[], t: number): RGB {
   const x = t * (L.length - 1), i = Math.min(L.length - 2, Math.floor(x)), f = x - i

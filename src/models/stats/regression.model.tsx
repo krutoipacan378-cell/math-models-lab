@@ -83,15 +83,15 @@ function View({ params: p, setParams }: ViewProps<P>) {
               if (f) { ctx.strokeStyle = pal.fg; ctx.lineWidth = 2.5; ctx.beginPath(); for (let i = 0; i <= 400; i++) { const x = (i / 400) * 10; const y = polyval(f.c, SX(x)); i ? ctx.lineTo(sc.sx(x), sc.sy(y)) : ctx.moveTo(sc.sx(x), sc.sy(y)) } ctx.stroke() }
               pts.forEach((q) => { ctx.fillStyle = pal.s[0]; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sc.sx(q[0]), sc.sy(q[1]), 5, 0, 7); ctx.fill(); ctx.stroke() })
             }} />
-          <div className="mt-1 text-[13px] text-fg-3">Клик по пустому месту — добавить точку, клик по точке — удалить. Отрезки от точек к кривой — остатки.</div>
+          <div className="cap">Клик по пустому месту — добавить точку, клик по точке — удалить. Отрезки от точек к кривой — остатки.</div>
           {pts.length < 2 && <Note>Добавьте хотя бы 2 точки.</Note>}
         </Panel>
-        <div className="space-y-4">
+        <div className="grid content-start gap-4">
           <Panel title="Переобучение: ошибка vs степень">
             <LineChartBox data={cv} x="degree" height={200} logY xLabel="степень полинома" series={[{ key: 'train', name: 'на обучении', dot: true }, { key: 'cv', name: 'кросс-валидация (LOO)', dot: true }]} refX={[{ v: d, color: 'var(--accent)' }]} xFmt={(v) => String(v)} />
           </Panel>
           <Panel title="Остатки">
-            <ScatterBox data={resid} x="x" y="resid" height={150} line={resid.length ? [{ x: resid[0].x, y: 0 }, { x: resid[resid.length - 1].x, y: 0 }] : undefined} />
+            <ScatterBox data={resid} x="x" y="resid" height={176} line={resid.length ? [{ x: resid[0].x, y: 0 }, { x: resid[resid.length - 1].x, y: 0 }] : undefined} />
           </Panel>
         </div>
       </div>

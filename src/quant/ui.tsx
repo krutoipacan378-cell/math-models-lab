@@ -15,15 +15,21 @@ export function AssetPicker({ className = '' }: { className?: string }) {
 export function Seg<T extends string | number>({ value, set, items, label }: { value: T; set: (v: T) => void; items: readonly (readonly [T, string])[]; label: string }) {
   return <div className="seg" role="group" aria-label={label}>{items.map(([v, t]) => <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => set(v)}>{t}</button>)}</div>
 }
-export const Section = ({ title, children, note, className = '' }: { title: string; children: ReactNode; note?: ReactNode; className?: string }) => (
-  <section className={'mt-16 md:mt-24 ' + className}><h2 className="text-[26px] leading-tight md:text-[32px]">{title}</h2>{note && <p className="mt-3 max-w-[68ch] text-[16px] leading-relaxed text-fg-2">{note}</p>}<div className="mt-6">{children}</div></section>
+/** Раздел карточкой: заголовок, пояснение, справа в шапке управление. */
+export const Section = ({ title, children, note, actions, className = '' }: { title: ReactNode; children?: ReactNode; note?: ReactNode; actions?: ReactNode; className?: string }) => (
+  <section className={'panel q-sec min-w-0 ' + className}>
+    <header><div className="min-w-0"><h2>{title}</h2>{note && <p>{note}</p>}</div>{actions && <div className="q-acts">{actions}</div>}</header>
+    {children && <div className="q-sec-b">{children}</div>}
+  </section>
 )
+/** Подпись и переключатель в строке управления. */
+export const Ctl = ({ label, children }: { label: string; children: ReactNode }) => <div className="q-ctl"><span>{label}</span>{children}</div>
 
 export const useStats = () => useFile<SummaryFile>('summary.json')
 export const hstat = (s: AssetStat | undefined, H: number): HStat | undefined => s?.h?.[H]
 /** Модель и горизонт: запоминаются отдельно для монет и для дневных активов. */
 export function useChoice() {
-  const a = useAsset(), mode = modeOf(a), st = useStats(), stat = st.data?.assets[a.id], def = (stat?.def ?? 'garch') as ModelId
+  const a = useAsset(), mode = modeOf(a), st = useStats(), stat = st.data?.assets[a.id], def: ModelId = 'garch' // Ergodic-1 точнее по интервалам, но в браузере считается минуты: включается вручную
   const [m, setM] = usePersistentState<Record<string, ModelId | 'auto'>>('q-model', {}), [h, setH] = usePersistentState<Record<string, number>>('q-h', {})
   const has = mode.kind === 'crypto' && !!stat?.h?.[24]?.m.ergo, pick = m[mode.kind] ?? 'auto', ok = pick !== 'auto' && (pick !== 'ergo' || has)
   const H = mode.horizons.includes(h[mode.kind]) ? h[mode.kind] : mode.def

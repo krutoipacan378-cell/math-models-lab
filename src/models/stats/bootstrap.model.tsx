@@ -33,15 +33,14 @@ function View({ params: p }: ViewProps<P>) {
         { label: 't-интервал (для среднего)', value: `${fmt(tci[0], 4)} … ${fmt(tci[1], 4)}`, hint: 'классика, требует ~нормальности' },
       ]} />
       <Panel title="Данные">
-        <CanvasPlot view={{ x0: lo - padX, x1: hi + padX, y0: 0, y1: 1 }} height={90} deps={[p.data, s?.lo, s?.hi]}
+        <CanvasPlot view={{ x0: lo - padX, x1: hi + padX, y0: 0, y1: 1 }} height={110} deps={[p.data, s?.lo, s?.hi]}
           draw={(ctx, sc, pal) => {
             if (s) { ctx.fillStyle = pal.s[0]; ctx.globalAlpha = 0.15; ctx.fillRect(sc.sx(s.lo), sc.sy(1), sc.sx(s.hi) - sc.sx(s.lo), sc.sy(0) - sc.sy(1)); ctx.globalAlpha = 1 }
             data.forEach((x, i) => { ctx.fillStyle = pal.fg2; ctx.beginPath(); ctx.arc(sc.sx(x), sc.sy(0.25 + 0.5 * ((i * 0.618) % 1)), 3.5, 0, 7); ctx.fill() })
             ctx.strokeStyle = pal.s[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sc.sx(theta), sc.sy(0)); ctx.lineTo(sc.sx(theta), sc.sy(1)); ctx.stroke()
           }} />
-        <div className="mt-1 text-[13px] text-fg-3">Точки — наблюдения (по вертикали разнесены для наглядности), вертикальная линия — {NAMES[stat]}, закрашенная полоса — bootstrap-ДИ.</div>
+        <div className="cap">Точки — наблюдения (по вертикали разнесены для наглядности), вертикальная линия — {NAMES[stat]}, закрашенная полоса — bootstrap-ДИ.</div>
       </Panel>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel title={`Bootstrap-распределение: ${NAMES[stat]}`}>
           <Histogram bins={s?.hist ?? []} height={280} refLines={s ? [{ v: s.lo, label: 'ДИ' }, { v: s.hi }, { v: theta, label: 'θ̂', color: 'var(--s2)' }] : []} shade={s ? (a, b) => b < s.lo || a > s.hi : undefined} />
         </Panel>
@@ -53,7 +52,6 @@ function View({ params: p }: ViewProps<P>) {
             { title: 'Доверительный интервал', text: `Перцентильный: квантили $\\hat\\theta^*$ уровней ${fmt((1 - p.conf) / 2, 3)} и ${fmt(1 - (1 - p.conf) / 2, 3)}. Базовый отражает их вокруг $\\hat\\theta$.` },
           ]} />
         </Panel>
-      </div>
     </>
   )
 }

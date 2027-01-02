@@ -119,7 +119,7 @@ export default function Orbit() {
     return f.slice(0, 300)
   }, [sats, q])
   const cols: Col<Sat>[] = useMemo(() => [
-    { key: 'name', label: 'Спутник', mono: false, get: (s) => s.name, render: (s) => <span className="block max-w-[170px] truncate" title={s.name}><span style={{ color: G[s.group].color }}>●</span> {s.name}</span> },
+    { key: 'name', label: 'Спутник', mono: false, get: (s) => s.name, render: (s) => <span className="block max-w-[170px] truncate" title={s.name}><i className="alt-dot mr-2" style={{ color: G[s.group].color }} />{s.name}</span> },
     { key: 'peri', label: 'Высота, км', align: 'r', title: 'Средняя высота орбиты', get: (s) => (s.peri + s.apo) / 2, render: (s) => fmtNum((s.peri + s.apo) / 2, 0) },
     { key: 'inc', label: 'Наклон', align: 'r', title: 'Наклонение орбиты: до какой широты доходит спутник', get: (s) => s.inc, render: (s) => s.inc.toFixed(1) + '°' },
     { key: 'period', label: 'Виток', align: 'r', title: 'Время одного оборота', get: (s) => s.period, render: (s) => fmtDur(s.period * 60000) },
@@ -131,36 +131,35 @@ export default function Orbit() {
   const busy = on.filter((g) => loads[g]?.status === 'loading'), bad = on.filter((g) => loads[g]?.status === 'error'), stale = on.filter((g) => loads[g]?.stale)
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="alt-grid-kpi">
         <KpiTile label="Спутников на карте" value={sats.length ? fmtNum(points.length, 0) : '…'} sub={busy.length ? `загрузка: ${busy.map((g) => G[g].label).join(', ')}` : `групп: ${on.length}`} />
         <KpiTile label="Низкая орбита" value={sats.length ? fmtNum(leo, 0) : '…'} sub="ниже 2 000 км" />
         <KpiTile label="Геостационарная высота" value={sats.length ? fmtNum(high, 0) : '…'} sub="около 35 786 км" />
         <KpiTile label="Возраст орбит" value={age == null ? '…' : fmtDur(age)} sub="медиана по выбранным" />
       </div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Группы спутников">
+      <div className="alt-chips is-bare" role="group" aria-label="Группы спутников">
         {GROUPS.map((g) => (
           <button key={g.id} type="button" aria-pressed={on.includes(g.id)} onClick={() => setOn((s) => (s.includes(g.id) ? (s.length > 1 ? s.filter((x) => x !== g.id) : s) : [...s, g.id]))}
-            className={'orb-chip num touch-hit flex items-center gap-1.5 border px-2 py-1 text-[13px] ' + (on.includes(g.id) ? 'border-[var(--alt-line-2)] text-[var(--alt-fg)]' : 'border-[var(--alt-line)] text-[var(--alt-fg-3)]')}>
-            <span style={{ color: g.color, opacity: on.includes(g.id) ? 1 : 0.4 }}>●</span>{g.label}{loads[g.id]?.status === 'ok' && <span className="text-[var(--alt-fg-3)]">{loads[g.id]!.sats.length}</span>}
+            className="orb-chip chip num">
+            <i className="alt-dot" style={{ color: g.color, opacity: on.includes(g.id) ? 1 : 0.4 }} />{g.label}{loads[g.id]?.status === 'ok' && <span className="text-[var(--alt-fg-3)]">{loads[g.id]!.sats.length}</span>}
           </button>
         ))}
       </div>
       {bad.map((g) => <ErrorBox key={g} source={`CelesTrak · ${G[g].label}`} error={loads[g]?.error} onRetry={() => load(g)} />)}
-      {stale.length > 0 && <div className="border-l-2 border-[var(--alt-warn)] px-3 py-2 text-[13px] text-[var(--alt-warn)]">CelesTrak сейчас не отвечает: {stale.map((g) => G[g].label).join(', ')} — из последней сохранённой копии.</div>}
+      {stale.length > 0 && <div className="alt-warnbox">CelesTrak сейчас не отвечает: {stale.map((g) => G[g].label).join(', ')} — из последней сохранённой копии.</div>}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)]">
         <div className="alt-box min-w-0">
           <Suspense fallback={<div style={{ height: 480 }}><Loading what="карта" /></div>}>
-            <AltMap points={points} lines={lines} onPick={setPick} selected={pick} height="clamp(320px, 58vh, 600px)" baseKey="alt:basemap:orbit" zoom={window.innerWidth < 640 ? 0.1 : 1} />
+            <AltMap points={points} lines={lines} onPick={setPick} selected={pick} height="clamp(340px, 68vh, 720px)" baseKey="alt:basemap:orbit" zoom={window.innerWidth < 640 ? 0.1 : 1} legend={<><span>Точка: место на Земле прямо под спутником, обновление раз в {big ? 6 : 2} с.</span><p>Линия: путь выбранного спутника на виток вперёд. Нажми на точку, чтобы увидеть подробности.</p></>} />
           </Suspense>
-          <div className="num px-2.5 py-1.5 text-[13px] text-[var(--alt-fg-3)]">Точка — место на Земле прямо под спутником, обновление раз в {big ? 6 : 2} с · линия — путь выбранного спутника на виток вперёд · клик — подробности</div>
         </div>
-        <div className="min-w-0">{sel ? <SatPanel s={sel} p={pos.get(sel.id) ?? null} now={now} /> : <Box title="Спутник"><div className="px-3 py-6 text-[13px] text-[var(--alt-fg-3)]">{busy.length ? 'Загрузка…' : 'Выберите спутник на карте или в списке.'}</div></Box>}</div>
+        <div className="min-w-0">{sel ? <SatPanel s={sel} p={pos.get(sel.id) ?? null} now={now} /> : <Box title="Спутник"><div className="px-[var(--alt-pad)] py-6 text-[13px] text-[var(--alt-fg-3)]">{busy.length ? 'Загрузка…' : 'Выберите спутник на карте или в списке.'}</div></Box>}</div>
       </div>
-      <Box title="Список спутников" right={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="имя или номер" aria-label="Поиск спутника" className="num w-[150px] border border-[var(--alt-line-2)] bg-[var(--alt-bg)] px-2 py-1 text-[13px] text-[var(--alt-fg)] outline-none focus:border-[var(--alt-accent)]" />}>
+      <Box title="Список спутников" right={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="имя или номер" aria-label="Поиск спутника" className="num field field-dense w-[190px]" />}>
         {!sats.length && busy.length ? <Loading what="CelesTrak" /> : <DataTable rows={rows} cols={cols} rowKey={(s) => s.id} onRow={(s) => setPick(s.id)} selected={pick} maxHeight={420} />}
-        {sats.length > 300 && !q && <div className="num px-3 py-1.5 text-[13px] text-[var(--alt-fg-3)]">Показаны первые 300 из {fmtNum(sats.length, 0)} — остальные через поиск.</div>}
+        {sats.length > 300 && !q && <div className="num px-[var(--alt-pad)] py-1.5 text-[13px] text-[var(--alt-fg-3)]">Показаны первые 300 из {fmtNum(sats.length, 0)} — остальные через поиск.</div>}
       </Box>
       <SourceBar sources={[{ name: 'CelesTrak · элементы орбит (GP)', href: 'https://celestrak.org/NORAD/elements/', dataTime: age == null ? null : now - age, fetchedAt: fetched.length ? Math.min(...fetched) : null,
         delayNote: 'положение вычислено моделью SGP4, это не прямое слежение; орбиты обновляются несколько раз в сутки', status: bad.length ? 'error' : stale.length ? 'stale' : busy.length ? 'loading' : 'ok' }]} />
@@ -173,17 +172,17 @@ function SatPanel({ s, p, now }: { s: Sat; p: Pos | null; now: number }) {
   const ps = useMemo(() => passes(s, slot), [s, slot])
   const fixed = s.period > 1400 && s.period < 1470
   return (
-    <Box title={`${s.name} · ${G[s.group].label}`}>
+    <Box title={<>{s.name} <span className="font-normal text-fg-3">{G[s.group].label}</span></>}>
       <KV rows={[
         ['Сейчас над точкой', p ? `${Math.abs(p.lat).toFixed(2)}° ${p.lat >= 0 ? 'с.ш.' : 'ю.ш.'}, ${Math.abs(p.lon).toFixed(2)}° ${p.lon >= 0 ? 'в.д.' : 'з.д.'}` : '—'],
         ['Высота сейчас', p ? `${fmtNum(p.alt, 0)} км` : '—'], ['Скорость', p ? `${p.v.toFixed(2)} км/с` : '—'],
         ['Орбита', `${fmtNum(s.peri, 0)} – ${fmtNum(s.apo, 0)} км`], ['Виток / наклон', `${fmtDur(s.period * 60000)} / ${s.inc.toFixed(1)}°`],
         ['Год запуска', s.intl.slice(0, 4) || '—'], ['Номер NORAD', s.id], ['Орбита измерена', fmtUTC(s.epoch, false)],
       ]} />
-      <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
-        <div className="alt-cap mb-1.5">Ближайший проход над местом · 24 ч, UTC</div>
+      <div className="alt-sec">
+        <div className="alt-sub">Ближайший проход над местом за 24 ч, UTC</div>
         {ps.map((x) => (
-          <div key={x.place} className="orb-pass flex justify-between gap-3 py-[3px] text-[13px]">
+          <div key={x.place} className="orb-pass alt-row">
             <span className="text-[var(--alt-fg-2)]">{x.place}</span>
             <span className="num shrink-0 text-right text-[var(--alt-fg)]">{x.start == null ? <span className="text-[var(--alt-fg-3)]">нет</span> : fixed && x.start === slot ? 'постоянно' : x.start === slot ? 'сейчас' : new Date(x.start).toISOString().slice(11, 16)}{x.start != null && <span className="text-[var(--alt-fg-3)]"> · до {x.max.toFixed(0)}°</span>}</span>
           </div>

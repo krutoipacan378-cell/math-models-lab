@@ -2,12 +2,11 @@
  * «Риск портфеля» в режиме «Реальные данные»: ковариация, VaR/ES и стресс-тесты по фактической истории цен
  * (Yahoo Finance / Binance). Факторная модель осталась режимом «Модель».
  */
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { assetById } from '../../lib/assets'
 import { useSeriesMany, fmtDate, type Series } from '../../lib/marketData'
 import { idxOnOrBefore, shiftDate } from '../../lib/ta'
-import { corrCell } from '../../lib/colormaps'
-import { Panel, StatsCard, CsvButton, Note, Segmented } from '../../components/ui'
+import { Panel, CsvButton, Note, Segmented } from '../../components/ui'
 import { LineChartBox } from '../../components/charts'
 import { Histogram } from '../../components/CanvasCharts'
 import { Surface3D } from '../../components/Surface3D'
@@ -15,6 +14,7 @@ import { MetricInfo, ML } from '../../components/MetricInfo'
 import { histogram, mean, normInv, normPdf, quantile } from '../../lib/stats'
 import { makeRng } from '../../lib/rng'
 import { fmt, pct } from '../../lib/format'
+import { Bar, Cap, CorrTable, DivBar, serie, Sq, Stats, Wait } from './parts'
 
 export type RealPfParams = { nav: number; horizon: number; conf: number; rf: number; years: number; seed: number; metric: string; a3d: string; b3d: string }
 /** Реальные кризисные периоды внутри доступной истории (данные с конца 2016 г.). */
@@ -31,7 +31,7 @@ const priceOn = (s: Series, d: string) => { const i = idxOnOrBefore(s.t, d); ret
 
 export function RealPortfolio({ ids, w0, p, setParam }: { ids: string[]; w0: number[]; p: RealPfParams; setParam: (k: string, v: unknown) => void }) {
   const M = useSeriesMany(ids)
-  if (M.loading || !M.data) return <Panel><div className="py-8 text-center text-[13px] text-fg-3">Загрузка реальных цен {ids.length} активов…</div></Panel>
+  if (M.loading || !M.data) return <Wait>Загрузка реальных цен {ids.length} активов…</Wait>
   return <Calc ids={ids} w0={w0} data={M.data} p={p} setParam={setParam} />
 }
 
@@ -104,88 +104,90 @@ function Calc({ ids, w0, data, p, setParam }: { ids: string[]; w0: number[]; dat
   const money = (v: number) => (Math.abs(v) >= 1 ? '$' + fmt(v, 3) + 'M' : '$' + fmt(v * 1000, 3) + 'K')
   const sharpe = (calc.muP - p.rf) / calc.vol
   const nm = (id: string) => assetById(id)?.name ?? id, tk = (id: string) => assetById(id)?.ticker.split(' ')[0] ?? id
-  const col = (i: number) => `var(--s${(i % 8) + 1})`
   const worst = calc.stress.filter((s) => Number.isFinite(s.pnl)).reduce((a, b) => (b.pnl < a.pnl ? b : a))
   const maxS = Math.max(...calc.stress.map((s) => Math.abs(s.pnl || 0)))
   const dt = (k: number) => fmtDate(calc.dates[Math.min(calc.dates.length - 1, Math.round(k))] ?? '')
   const i22 = calc.stress.findIndex((s) => s.name.startsWith('Инфляция'))
   return (
     <>
-      <div className="border-t border-line py-2.5 text-[13px] text-fg-2">
-        <span className="text-good">●</span> Реальные дневные цены: {used.map((x) => tk(x.id)).join(', ')} · период {fmtDate(calc.start)} — {fmtDate(calc.end)} ({calc.T} торговых дней США){calc.late.length ? ` · окно сокращено: история ${calc.late.map((x) => tk(x.id)).join(', ')} начинается позже` : ''}.
-        <span className="text-fg-3"> Источники: Yahoo Finance, Binance (крипта). Цены крипты берутся на даты торгов США.</span><MetricInfo k="pfMode" />
-      </div>
+      <section className="card tm-head">
+        <div className="tm-head-row">
+          <div>
+            <div className="tm-kick">Стоимость портфеля<MetricInfo k="pfMode" /></div>
+            <div className="tm-price mt-2">{money(p.nav)}</div>
+          </div>
+          <dl className="tm-kpis">
+            <div><dt>Доход в год, CAGR</dt><dd className={calc.cagr >= 0 ? 'text-good' : 'text-bad'}>{pct(calc.cagr, 1)}</dd></div>
+            <div><dt>Позиций с данными</dt><dd>{used.length}</dd></div>
+          </dl>
+        </div>
+        <div className="tm-strip" role="img" aria-label={'Доли: ' + used.map((x, i) => `${tk(x.id)} ${pct(W[i], 0)}`).join(', ')}>{used.map((x, i) => <span key={x.id} style={{ flexGrow: W[i] * 100, '--c': serie(i) } as CSSProperties} />)}</div>
+        <div className="tm-keys">{used.map((x, i) => <span key={x.id}><Sq c={serie(i)} />{tk(x.id)}<b>{pct(W[i], 0)}</b></span>)}</div>
+        <p className="tm-src mt-4">Реальные дневные цены, период {fmtDate(calc.start)} — {fmtDate(calc.end)} ({calc.T} торговых дней США){calc.late.length ? `, окно сокращено: история ${calc.late.map((x) => tk(x.id)).join(', ')} начинается позже` : ''}. Источники: Yahoo Finance, Binance (крипта). Цены крипты берутся на даты торгов США.</p>
+      </section>
       {noData.length > 0 && <Note tone="warn">Нет данных: {noData.map((x) => nm(x.id)).join(', ')} — биржевых котировок нет, позиция исключена, веса остальных пропорционально пересчитаны ({pct(noData.reduce((a, x) => a + x.w, 0) / (wSum + noData.reduce((a, x) => a + x.w, 0)), 1)} капитала).</Note>}
-      <StatsCard items={[
-        { label: <ML k="pfVar">VaR {pct(p.conf, 0)} · {p.horizon}д (история)</ML>, value: money(calc.hVaR * p.nav), hint: `${pct(calc.hVaR, 2)} NAV · бутстреп ${money(calc.bVaR)} · норм. ${money(calc.pVaR * p.nav)}` },
-        { label: <ML k="cvar">Expected Shortfall</ML>, value: money(calc.hES * p.nav), hint: `бутстреп ${money(calc.bES)} · норм. ${money(calc.pES * p.nav)}` },
-        { label: <ML k="pfVol">Волатильность · год</ML>, value: pct(calc.vol, 2), hint: `средняя доходность ${pct(calc.muP, 2)}` },
+      <Stats items={[
+        { label: <ML k="pfVar">VaR {pct(p.conf, 0)}, {p.horizon}д (история)</ML>, value: money(calc.hVaR * p.nav), hint: `${pct(calc.hVaR, 2)} NAV, бутстреп ${money(calc.bVaR)}, норм. ${money(calc.pVaR * p.nav)}` },
+        { label: <ML k="cvar">Expected Shortfall</ML>, value: money(calc.hES * p.nav), hint: `бутстреп ${money(calc.bES)}, норм. ${money(calc.pES * p.nav)}` },
+        { label: <ML k="pfVol">Волатильность, год</ML>, value: pct(calc.vol, 2), hint: `средняя доходность ${pct(calc.muP, 2)}` },
         { label: <ML k="pfSharpe">Sharpe (история)</ML>, value: fmt(sharpe, 3), tone: sharpe > 0.5 ? 'good' : undefined, hint: `rf = ${pct(p.rf, 1)}` },
         { label: <ML k="mdd">Max drawdown</ML>, value: pct(calc.mdd, 1), tone: 'bad', hint: `CAGR ${pct(calc.cagr, 1)}` },
         { label: <ML k="pfDiv">Диверсификация</ML>, value: '×' + fmt(calc.dr, 3), hint: 'Σwσ / σ портфеля' },
         { label: <ML k="pfStress">Худший стресс</ML>, value: pct(worst.pnl, 1), tone: 'bad', hint: worst.name },
       ]} />
-      <Panel title={<span>Позиции и вклад в риск (реальная ковариация)<MetricInfo k="pfContrib" /></span>} bodyClass="p-0" actions={<CsvButton rows={() => used.map((x, i) => ({ asset: nm(x.id), weight: W[i], vol: Math.sqrt(calc.cov[i][i]), mean_return: calc.mu[i], risk_contribution: calc.rc[i] }))} />}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead className="eyebrow text-left text-fg-3"><tr className="[&>th]:px-3 [&>th]:py-2.5 [&>th]:font-normal">
-              <th>Актив</th><th className="text-right">Вес</th><th className="text-right">NAV, $M</th><th className="text-right">σ (факт)</th><th className="text-right">Доходн. (ср. год)</th><th className="w-[22%]">Вклад в риск</th><th className="text-right">% риска</th><th className="text-right">2022 (факт)</th><th className="text-right">Данные на</th>
+      <Panel title={<Cap k="pfContrib" sub="реальная ковариация">Позиции и вклад в риск</Cap>} actions={<CsvButton rows={() => used.map((x, i) => ({ asset: nm(x.id), weight: W[i], vol: Math.sqrt(calc.cov[i][i]), mean_return: calc.mu[i], risk_contribution: calc.rc[i] }))} />}>
+        <div className="tm-scroll">
+          <table className="tt">
+            <thead><tr>
+              <th>Актив</th><th className="r">Вес</th><th className="r">NAV, $M</th><th className="r">σ (факт)</th><th className="r">Доходн. (ср. год)</th><th className="rcb">Вклад в риск</th><th className="r">% риска</th><th className="r">2022 (факт)</th><th className="r">Данные на</th>
             </tr></thead>
             <tbody>{used.map((x, i) => { const v22 = i22 >= 0 ? calc.stress[i22].per[i] : NaN; return (
-              <tr key={x.id} className="border-t border-line hover:bg-surface-2/60 [&>td]:px-3 [&>td]:py-2">
-                <td><span className="mr-2 inline-block h-2 w-2 " style={{ background: col(i) }} />{nm(x.id)}</td>
-                <td className="num text-right">{pct(W[i], 1)}</td><td className="num text-right text-fg-2">{fmt(W[i] * p.nav, 4)}</td>
-                <td className="num text-right text-fg-2">{pct(Math.sqrt(calc.cov[i][i]), 1)}</td><td className={'num text-right ' + (calc.mu[i] >= 0 ? 'text-fg-2' : 'text-bad')}>{pct(calc.mu[i], 1)}</td>
-                <td><div className="h-2 bg-surface-2"><div className="h-2 " style={{ width: Math.max(0, calc.rc[i]) * 100 + '%', background: col(i) }} /></div></td>
-                <td className={'num text-right ' + (calc.rc[i] > W[i] * 1.5 ? 'text-accent' : '')}>{pct(calc.rc[i], 1)}</td>
-                <td className={'num text-right ' + (!Number.isFinite(v22) ? 'text-fg-3' : v22 < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(v22) ? pct(v22, 1) : 'нет данных'}</td>
-                <td className="num text-right text-fg-3">{fmtDate(x.s.last)}</td>
+              <tr key={x.id}>
+                <td><Sq c={serie(i)} /><span className="name">{nm(x.id)}</span></td>
+                <td className="r">{pct(W[i], 1)}</td><td className="r text-fg-2">{fmt(W[i] * p.nav, 4)}</td>
+                <td className="r text-fg-2">{pct(Math.sqrt(calc.cov[i][i]), 1)}</td><td className={'r ' + (calc.mu[i] >= 0 ? 'text-fg-2' : 'text-bad')}>{pct(calc.mu[i], 1)}</td>
+                <td className="rcb"><Bar x={calc.rc[i] / Math.max(0.01, ...calc.rc)} c={serie(i)} /></td>
+                <td className={'r ' + (calc.rc[i] > W[i] * 1.5 ? 'font-semibold text-accent' : '')}>{pct(calc.rc[i], 1)}</td>
+                <td className={'r ' + (!Number.isFinite(v22) ? 'text-fg-3' : v22 < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(v22) ? pct(v22, 1) : 'нет данных'}</td>
+                <td className="r text-fg-3">{fmtDate(x.s.last)}</td>
               </tr>) })}
             </tbody>
           </table>
         </div>
-        <div className="border-t border-line px-3 py-2 text-[13px] text-fg-3">Синим выделены позиции, чья доля риска в 1,5+ раза больше доли капитала. σ и средняя доходность — по фактическим дневным доходностям за период, в годовом выражении.</div>
+        <div className="tm-note">Синим выделены позиции, чья доля риска в 1,5+ раза больше доли капитала. σ и средняя доходность — по фактическим дневным доходностям за период, в годовом выражении.</div>
       </Panel>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title={<span>Исторические стресс-тесты (фактические цены)<MetricInfo k="pfStress" /></span>}>
-          <div className="space-y-1.5">
+      <div className="tm-2w">
+        <Panel title={<Cap k="pfStress" sub="фактические цены">Исторические стресс-тесты</Cap>}>
+          <div className="tm-rows">
             {calc.stress.map((s) => (
-              <div key={s.name} className="grid grid-cols-[minmax(0,1fr)_70px_60px] items-center gap-2 text-[13px]" title={`${s.from} → ${s.to}${s.missing.length ? ' · без: ' + s.missing.join(', ') : ''}`}>
-                <span className="truncate text-fg-2">{s.name} <span className="num text-[13px] text-fg-3">{s.from.slice(2)}→{s.to.slice(5)}{s.missing.length ? ` · без ${s.missing.map(tk).join(',')}` : ''}</span></span>
-                <div className="relative h-3"><div className="absolute inset-y-0 left-1/2 w-px bg-line" />{Number.isFinite(s.pnl) && <div className="absolute inset-y-0.5 " style={{ background: s.pnl < 0 ? 'var(--bad)' : 'var(--good)', width: Math.min(50, (Math.abs(s.pnl) / (maxS || 1)) * 50) + '%', left: s.pnl >= 0 ? '50%' : 50 - Math.min(50, (Math.abs(s.pnl) / (maxS || 1)) * 50) + '%' }} />}</div>
-                <span className={'num text-right ' + (s.pnl < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(s.pnl) ? `${pct(s.pnl, 1)}` : 'нет данных'}</span>
+              <div key={s.name} className="tm-row grid-cols-[minmax(0,1fr)_64px] sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)_64px]">
+                <span className="leading-snug">{s.name}<small className="num block text-[13px] text-fg-3"><span className="sm:whitespace-nowrap">{fmtDate(s.from)} — {fmtDate(s.to)}</span>{s.missing.length > 0 && <span className="block">без {s.missing.map(tk).join(', ')}</span>}</small></span>
+                <span className="order-last col-span-full sm:order-none sm:col-span-1"><DivBar x={s.pnl / (maxS || 1)} /></span>
+                <span className={'num text-right font-semibold ' + (!Number.isFinite(s.pnl) ? 'text-fg-3' : s.pnl < 0 ? 'text-bad' : 'text-good')}>{Number.isFinite(s.pnl) ? `${pct(s.pnl, 1)}` : 'нет данных'}</span>
               </div>
             ))}
           </div>
-          <div className="mt-2 text-[13px] text-fg-3">Как изменилась бы стоимость портфеля с текущими весами за реальный период. Кризисы 2000 и 2008 — до начала данных (10 лет истории); они остались в режиме «Модель».</div>
+          <div className="tm-note">Как изменилась бы стоимость портфеля с текущими весами за реальный период. Кризисы 2000 и 2008 — до начала данных (10 лет истории); они остались в режиме «Модель».</div>
         </Panel>
-        <Panel title={`Кривая капитала портфеля · ${fmtDate(calc.start)} — ${fmtDate(calc.end)}`}>
-          <LineChartBox data={calc.curve} x="k" height={170} xFmt={dt} logY legend={false} series={[{ key: 'eq', name: 'капитал (=1)', color: 'var(--market)', width: 2 }]} refY={[{ v: 1, label: '' }]} />
-          <LineChartBox data={calc.curve} x="k" height={110} xFmt={dt} legend={false} series={[{ key: 'dd', name: 'просадка', color: 'var(--bad)', area: true, width: 1.2 }]} />
+        <Panel title={<Cap sub={`${fmtDate(calc.start)} — ${fmtDate(calc.end)}`}>Кривая капитала портфеля</Cap>}>
+          <LineChartBox data={calc.curve} x="k" height={310} xFmt={dt} logY legend={false} series={[{ key: 'eq', name: 'капитал (=1)', color: 'var(--market)', width: 2 }]} refY={[{ v: 1, label: '' }]} />
+          <LineChartBox data={calc.curve} x="k" height={170} xFmt={dt} legend={false} series={[{ key: 'dd', name: 'просадка', color: 'var(--bad)', area: true, width: 1.2 }]} />
         </Panel>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="tm-a">
         {land ? (
-          <Panel title="Ландшафт риска · 3D (реальная ковариация)" actions={<Segmented value={p.metric} options={[{ value: 'sharpe', label: 'Sharpe' }, { value: 'vol', label: 'σ' }, { value: 'ret', label: 'E[r]' }]} onChange={(v) => setParam('metric', v)} />}>
+          <Panel title={<Cap sub="3D, реальная ковариация">Ландшафт риска</Cap>} actions={<Segmented value={p.metric} options={[{ value: 'sharpe', label: 'Sharpe' }, { value: 'vol', label: 'σ' }, { value: 'ret', label: 'E[r]' }]} onChange={(v) => setParam('metric', v)} />}>
             <Surface3D xs={land.xs} ys={land.xs} z={land.z} height={420} xLabel={`доля ${nm(p.a3d)}`} yLabel={`доля ${nm(p.b3d)}`} zLabel={p.metric === 'sharpe' ? 'Sharpe' : p.metric === 'vol' ? 'волатильность' : 'доходность'}
               xFmt={(v) => pct(v, 0)} yFmt={(v) => pct(v, 0)} zFmt={(v) => (p.metric === 'sharpe' ? fmt(v, 3) : pct(v, 1))} />
           </Panel>
         ) : <Note>3D-ландшафт: выберите в параметрах два разных актива с ненулевым весом и данными.</Note>}
-        <Panel title={`P&L за ${p.horizon} дн. · бутстреп 20 000 сценариев из реальных дней`}>
-          <Histogram bins={calc.bins} height={240} xLabel="P&L, $M" refLines={[{ v: -calc.bVaR, label: `VaR ${pct(p.conf, 0)}` }, { v: -calc.bES, label: 'ES' }]} />
-          <div className="mt-1 text-[13px] text-fg-3">Случайно выбираются целые реальные дни (все активы вместе) — сохраняются фактические корреляции и толстые хвосты.</div>
+        <Panel title={<Cap sub="бутстреп 20 000 сценариев">P&L за {p.horizon} дн.</Cap>}>
+          <Histogram bins={calc.bins} height={370} xLabel="P&L, $M" refLines={[{ v: -calc.bVaR, label: `VaR ${pct(p.conf, 0)}` }, { v: -calc.bES, label: 'ES' }]} />
+          <div className="tm-note">20 000 сценариев из реальных дней. Случайно выбираются целые реальные дни (все активы вместе) — сохраняются фактические корреляции и толстые хвосты.</div>
         </Panel>
       </div>
-      <Panel title={<span>Корреляции фактических дневных доходностей<MetricInfo k="cmpCorr" /></span>}>
-        <div className="overflow-x-auto">
-          <table className="num mx-auto border-separate border-spacing-[2px] text-[13px]">
-            <thead><tr><th />{used.map((x) => <th key={x.id} className="px-1 font-normal text-fg-3">{tk(x.id)}</th>)}</tr></thead>
-            <tbody>{used.map((a, i) => (
-              <tr key={a.id}><th className="pr-2 text-right font-normal text-fg-3">{tk(a.id)}</th>
-                {used.map((b, j) => <td key={b.id} className="h-7 min-w-[40px] text-center" title={`${nm(a.id)} / ${nm(b.id)}`} style={corrCell(calc.corr[i][j])}>{calc.corr[i][j].toFixed(2).replace('-', '−')}</td>)}
-              </tr>))}</tbody>
-          </table>
-        </div>
+      <Panel title={<Cap k="cmpCorr" sub="фактические дневные доходности">Корреляции</Cap>}>
+        <CorrTable names={used.map((x) => tk(x.id))} C={calc.corr} title={(i, j) => `${nm(used[i].id)} / ${nm(used[j].id)}`} />
       </Panel>
     </>
   )

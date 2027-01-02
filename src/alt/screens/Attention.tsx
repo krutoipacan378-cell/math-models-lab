@@ -43,7 +43,7 @@ function build(f: File): Topic[] {
 }
 
 const GROUPS = [...new Set(CONFIG.map((c) => c.group))]
-const CHIP = 'att-chip num touch-hit border border-[var(--alt-line-2)] px-2 py-1 text-[13px] text-[var(--alt-fg-2)] hover:text-[var(--alt-fg)] aria-pressed:border-[var(--alt-accent)] aria-pressed:text-[var(--alt-accent)]'
+const CHIP = 'att-chip chip num'
 const xCls = (x: number) => (x >= 2 ? 'text-[var(--alt-warn)]' : '')
 
 export default function Attention() {
@@ -69,7 +69,7 @@ export default function Attention() {
   ], [])
 
   return (
-    <div className="space-y-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="alt-grid-kpi">
         <KpiTile label="Самый сильный всплеск за день" value={spike?.name ?? '—'} sub={spike && `${times(spike.x)} к обычному · ${fmtNum(spike.last, 0)}`} />
         <KpiTile label="Рост интереса за неделю" value={week?.name ?? '—'} sub={week && `${fmtPct(week.week, 0)} к медиане 90 дней`} />
@@ -78,15 +78,15 @@ export default function Attention() {
       </div>
       {st.status === 'error' && <ErrorBox source="Просмотры Википедии" error={st.error} onRetry={st.reload} />}
       {st.status !== 'error' && (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <Box title="Интерес публики" className="order-2 xl:order-1">
-            <div className="flex flex-wrap gap-1.5 border-b border-[var(--alt-line)] px-3 py-2">
+            <div className="alt-chips">
               <button type="button" className={CHIP} aria-pressed={!group} onClick={() => setGroup(null)}>Все</button>
               {GROUPS.map((g) => <button key={g} type="button" className={CHIP} aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>{g}</button>)}
             </div>
             {!all.length ? <Loading what="Википедия" /> : <DataTable rows={rows} cols={cols} rowKey={(t) => t.id} onRow={(t) => choose(t.id)} selected={sel?.id} initialSort={{ key: 'x', dir: 'desc' }} maxHeight={700} />}
           </Box>
-          <div ref={panel} className="order-1 min-w-0 scroll-mt-28 xl:order-2">{sel ? <TopicPanel key={sel.id} t={sel} /> : <Box title="Тема"><Loading what="Википедия" /></Box>}</div>
+          <div ref={panel} className="order-1 min-w-0 alt-anchor xl:order-2">{sel ? <TopicPanel key={sel.id} t={sel} /> : <Box title="Тема"><Loading what="Википедия" /></Box>}</div>
         </div>
       )}
       <SourceBar sources={[{ name: 'Wikimedia Pageviews · английская Википедия, только люди', href: 'https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/', dataTime: last ? Date.parse(last + 'T23:59:59Z') : null, fetchedAt: st.fetchedAt,
@@ -104,22 +104,22 @@ function dayMove(s: Series | null, d: string): number | null {
 function TopicPanel({ t }: { t: Topic }) {
   const S = useSeries(t.asset)
   return (
-    <Box title={`${t.name} · ${t.group}`} right={<a href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.title.replace(/ /g, '_'))} target="_blank" rel="noopener noreferrer" className="num alt-acc text-[13px] hover:underline">статья ↗</a>}>
-      <div className="grid grid-cols-3 border-b border-[var(--alt-line)]">
+    <Box title={`${t.name}, ${t.group.toLowerCase()}`} right={<a href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(t.title.replace(/ /g, '_'))} target="_blank" rel="noopener noreferrer" className="alt-link">Статья</a>}>
+      <div className="alt-three">
         {([['За день', fmtNum(t.last, 0), '', `обычно ${fmtNum(t.base, 0)}`], ['К обычному', times(t.x), xCls(t.x), 'медиана 28 дней'], ['Неделя', fmtPct(t.week, 0), '', 'к медиане 90 дней']] as const).map(([k, v, cls, sub], i) => (
-          <div key={k} className={'min-w-0 px-3 py-2.5 ' + (i < 2 ? 'border-r border-[var(--alt-line)]' : '')}>
-            <div className="alt-cap">{k}</div><div className={'num mt-1 text-[18px] leading-none sm:text-[22px] ' + (cls || 'text-[var(--alt-fg)]')}>{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
+          <div key={k}>
+            <div className="alt-cap">{k}</div><div className={'num mt-1.5 text-[18px] font-semibold tracking-[-0.02em] leading-tight sm:text-[22px] ' + (cls || 'text-[var(--alt-fg)]')}>{v}</div><div className="num mt-1 text-[13px] text-[var(--alt-fg-3)]">{sub}</div>
           </div>
         ))}
       </div>
       <Charts t={t} s={S.data} />
-      {t.asset && !S.data && <div className="num px-3 pb-2 text-[13px] text-[var(--alt-fg-3)]">{S.loading ? 'Загрузка цены…' : 'Цена недоступна'}</div>}
-      <div className="border-t border-[var(--alt-line)] px-3 py-2.5">
-        <div className="alt-cap mb-1.5">Крупнейшие всплески за год</div>
+      {t.asset && !S.data && <div className="num px-[var(--alt-pad)] pb-2 text-[13px] text-[var(--alt-fg-3)]">{S.loading ? 'Загрузка цены…' : 'Цена недоступна'}</div>}
+      <div className="alt-sec">
+        <div className="alt-sub">Крупнейшие всплески за год</div>
         {t.spikes.length ? t.spikes.map((s) => {
           const m = dayMove(S.data, s.date)
           return (
-            <div key={s.date} className="att-spike num flex items-baseline justify-between gap-3 py-[3px] text-[13px]">
+            <div key={s.date} className="att-spike num alt-row">
               <span className="text-[var(--alt-fg-2)]">{ruDate(s.date)}</span><span className="text-[var(--alt-fg)]">{fmtNum(s.views, 0)} <span className="text-[var(--alt-fg-3)]">{times(s.x)}</span></span>
               {S.data && <span className={'w-[112px] text-right ' + toneCls(m)}>{m == null ? <span className="text-[var(--alt-fg-3)]">торгов не было</span> : `${S.data.symbol} ${fmtPct(m, 1)}`}</span>}
             </div>
@@ -145,7 +145,7 @@ function Charts({ t, s }: { t: Topic; s: Series | null }) {
     const out = dates.map((d) => { while (j + 1 < s.t.length && s.t[j + 1] <= d) j++; return j >= 0 ? s.c[j] : null })
     return num(out).length > 1 ? out : null
   }, [s, dates])
-  const pl = 50, pr = 10, H1 = 170, H2 = 110, x = (i: number) => pl + (i / (n - 1)) * (w - pl - pr)
+  const pl = 62, pr = 18, H1 = 190, H2 = 130, x = (i: number) => pl + (i / (n - 1)) * (w - pl - pr)
   const short = (a: number) => (a >= 1e6 ? +(a / 1e6).toFixed(1) + ' млн' : a >= 10000 ? Math.round(a / 1000) + ' тыс' : a >= 1000 ? +(a / 1000).toFixed(1) + ' тыс' : a >= 10 || a === 0 ? String(Math.round(a)) : a.toFixed(2))
   const line = (a: (number | null)[], y: (q: number) => number) => a.map((q, i) => (q == null ? '' : `${i && a[i - 1] != null ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q).toFixed(1)}`)).join('')
   const move = (e: PointerEvent<SVGSVGElement>) => { const r = e.currentTarget.getBoundingClientRect(); setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left - pl) / (w - pl - pr)) * (n - 1))))) }
@@ -153,27 +153,27 @@ function Charts({ t, s }: { t: Topic; s: Series | null }) {
   const pv = px ? num(px) : [0, 1], plo = Math.min(...pv), phi = Math.max(...pv), pad = (phi - plo || 1) * 0.06, y2 = (q: number) => 8 + (1 - (q - plo + pad) / (phi - plo + 2 * pad)) * (H2 - 16)
   const months = dates.map((d, i) => ({ d, i })).filter(({ d }) => d.slice(8) === '01' && (w > 520 || +d.slice(5, 7) % 3 === 1))
   const events = { onPointerMove: move, onPointerDown: move, onPointerLeave: () => setHover(null), className: 'block select-none', style: { touchAction: 'pan-y' as const } }
-  const guide = (H: number) => <>{months.map(({ d, i }) => <line key={d} x1={x(i)} x2={x(i)} y1={8} y2={H} stroke="var(--alt-line)" />)}{hover != null && <line x1={x(hover)} x2={x(hover)} y1={4} y2={H} stroke="var(--alt-fg-3)" />}</>
-  const tick = (q: number, y: number) => <g key={q}><line x1={pl} x2={w - pr} y1={y} y2={y} stroke="var(--alt-line)" /><text x={pl - 5} y={y + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(q)}</text></g>
+  const guide = (H: number) => <>{months.map(({ d, i }) => <line key={d} x1={x(i)} x2={x(i)} y1={8} y2={H} stroke="var(--grid)" />)}{hover != null && <line x1={x(hover)} x2={x(hover)} y1={4} y2={H} stroke="var(--alt-fg-3)" />}</>
+  const tick = (q: number, y: number) => <g key={q}><line x1={pl} x2={w - pr} y1={y} y2={y} stroke="var(--grid)" /><text x={pl - 8} y={y + 3} fontSize={13} textAnchor="end" fill="var(--alt-fg-3)" className="num">{short(q)}</text></g>
   return (
     <div ref={wrap} className="relative">
-      <div className="num px-3 pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><span style={{ color: VIEW }}>━</span> просмотров статьи в день</div>
+      <div className="num px-[var(--alt-pad)] pt-2.5 text-[13px] text-[var(--alt-fg-2)]"><i className="alt-key" style={{ color: VIEW }} />просмотров статьи в день</div>
       <svg width={w} height={H1} {...events} role="img" aria-label={`${t.name}: просмотры статьи за год`}>
         {guide(H1 - 20)}{[0, hi / 2.1, hi / 1.05].map((q) => tick(q, y1(q)))}
         {months.map(({ d, i }) => <text key={d} x={x(i)} y={H1 - 6} fontSize={13} textAnchor="middle" fill="var(--alt-fg-3)" className="num">{d.slice(5, 7)}.{d.slice(2, 4)}</text>)}
-        <path d={line(v, y1)} fill="none" stroke={VIEW} strokeWidth={1.6} />
+        {num(v).length === n && <path d={`${line(v, y1)}L${x(n - 1)} ${y1(0)}L${x(0)} ${y1(0)}Z`} fill={VIEW} opacity={0.1} />}<path d={line(v, y1)} fill="none" stroke={VIEW} strokeWidth={2} strokeLinejoin="round" />
         {hover != null && v[hover] != null && <circle cx={x(hover)} cy={y1(v[hover]!)} r={3.5} fill={VIEW} />}
       </svg>
       {px && <>
-        <div className="num px-3 pt-1 text-[13px] text-[var(--alt-fg-2)]"><span style={{ color: PRICE }}>━</span> цена {s!.symbol}, $</div>
+        <div className="num px-[var(--alt-pad)] pt-1 text-[13px] text-[var(--alt-fg-2)]"><i className="alt-key" style={{ color: PRICE }} />цена {s!.symbol}, $</div>
         <svg width={w} height={H2} {...events} role="img" aria-label={`Цена ${s!.symbol} за год`}>
           {guide(H2 - 8)}{[plo, phi].map((q) => tick(q, y2(q)))}
-          <path d={line(px, y2)} fill="none" stroke={PRICE} strokeWidth={1.6} />
+          <path d={line(px, y2)} fill="none" stroke={PRICE} strokeWidth={2} strokeLinejoin="round" />
           {hover != null && px[hover] != null && <circle cx={x(hover)} cy={y2(px[hover]!)} r={3.5} fill={PRICE} />}
         </svg>
       </>}
       {hover != null && (
-        <div className="att-tip num pointer-events-none absolute top-8 w-[150px] border border-[var(--alt-line-2)] bg-[var(--alt-panel)] px-2 py-1.5 text-[13px] text-[var(--alt-fg)]" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 160) : x(hover) + 10 }}>
+        <div className="att-tip num pointer-events-none absolute top-8 w-[150px] alt-tip" style={{ left: x(hover) > w / 2 ? Math.max(0, x(hover) - 160) : x(hover) + 10 }}>
           <div className="text-[var(--alt-fg-3)]">{ruDate(dates[hover])}</div>
           <div><span style={{ color: VIEW }}>■</span> {v[hover] == null ? 'нет данных' : fmtNum(v[hover], 0)}</div>
           {px?.[hover] != null && <div><span style={{ color: PRICE }}>■</span> {fmtNum(px[hover], 2)} $</div>}

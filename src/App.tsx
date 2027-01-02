@@ -2,14 +2,18 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { REMOVED, modelById } from './models/registry'
 import { setTheme, useTheme } from './hooks/useTheme'
 import { ModelPage } from './components/ModelPage'
-import { Today } from './pages/Today'
-import { Models } from './pages/Models'
+import { Catalog, Home } from './pages/Home'
 import { TerminalHome } from './pages/Terminal'
+import { Icon, Mark, type IconName } from './shell/icons'
+import { Palette } from './shell/Palette'
+import { Side } from './shell/Side'
+import { Clock, Tape } from './shell/Tape'
 
-// раздел Alt Data грузится отдельным чанком (карта MapLibre и т.п. не утяжеляют остальной сайт)
+// тяжёлые разделы грузятся отдельно: карта MapLibre, симулятор, нейросеть
 const AltApp = lazy(() => import('./alt/AltApp'))
-// «Анализ»: живая проверка актива по кнопке
 const Forecast = lazy(() => import('./pages/Forecast').then((m) => ({ default: m.Forecast })))
+const How = lazy(() => import('./pages/How').then((m) => ({ default: m.How })))
+const Check = lazy(() => import('./pages/Check').then((m) => ({ default: m.Check })))
 const Analyze = lazy(() => import('./analyze/Analyze'))
 
 function useHashRoute() {
@@ -24,62 +28,86 @@ function useHashRoute() {
 }
 
 const NAV = [
-  { id: 'today', href: '#/', label: 'Сегодня' },
-  { id: 'forecast', href: '#/forecast', label: 'Прогноз' },
-  { id: 'check', href: '#/check', label: 'Проверка' },
-  { id: 'analyze', href: '#/analyze', label: 'Анализ' },
-  { id: 'terminal', href: '#/terminal', label: 'Терминал' },
-  { id: 'alt', href: '#/alt', label: 'Alt Data' },
-  { id: 'models', href: '#/models', label: 'Модели' },
-] as const
+  { id: 'lab', href: '#/', label: 'Лаборатория', short: 'Обзор' },
+  { id: 'forecast', href: '#/forecast', label: 'Прогноз', short: 'Прогноз' },
+  { id: 'check', href: '#/check', label: 'Проверка', short: 'Проверка' },
+  { id: 'analyze', href: '#/analyze', label: 'Анализ', short: 'Анализ' },
+  { id: 'terminal', href: '#/terminal', label: 'Терминал', short: 'Терминал' },
+  { id: 'alt', href: '#/alt', label: 'Alt Data', short: 'Alt Data' },
+] as const satisfies readonly { id: IconName; href: string; label: string; short: string }[]
 type Tab = (typeof NAV)[number]['id']
-
-function NavLinks({ tab }: { tab: Tab }) {
-  return <>{NAV.map((n) => <a key={n.id} href={n.href} aria-current={n.id === tab ? 'page' : undefined}>{n.label}</a>)}</>
-}
-
-function ThemeToggle() {
-  const dark = useTheme() === 'dark'
-  return <button type="button" onClick={() => setTheme(dark ? 'light' : 'dark')} className="theme-toggle">{dark ? 'светлая' : 'тёмная'}<span className="sr-only"> тема</span></button>
-}
+const BOTTOM: Tab[] = ['lab', 'forecast', 'analyze', 'terminal']
 
 /** Битый адрес вроде #/analyze/% не должен ронять страницу. */
 const decode = (s: string) => { try { return decodeURIComponent(s) } catch { return '' } }
 
 export default function App() {
-  const route = useHashRoute()
+  const route = useHashRoute(), dark = useTheme() === 'dark'
+  const [query, setQuery] = useState(''), [menu, setMenu] = useState(false), [find, setFind] = useState(false)
   const modelId = route.startsWith('m/') ? route.slice(2).split(/[?/]/)[0] : undefined
   const model = modelId && !REMOVED.has(modelId) ? modelById(modelId) : undefined
-  const head = route.split(/[/?]/)[0]
-  const tab: Tab = modelId ? (model?.category === 'terminal' ? 'terminal' : 'models') : NAV.find((n) => n.id === head)?.id ?? 'today'
-  const title = model?.name ?? (modelId ? 'Модели' : tab === 'today' ? '' : NAV.find((n) => n.id === tab)!.label)
+  const head = route.split(/[/?]/)[0], how = head === 'how', models = head === 'models'
+  const tab: Tab = how ? 'forecast' : modelId ? (model?.category === 'terminal' ? 'terminal' : 'lab') : NAV.find((n) => n.id === head)?.id ?? 'lab'
+  const title = how ? 'Как это работает' : model?.name ?? (modelId || models ? 'Модели' : tab === 'lab' ? '' : NAV.find((n) => n.id === tab)!.label)
   useEffect(() => { document.title = (title ? title + ' · ' : '') + 'ERGODIC' }, [title])
+  useEffect(() => { setMenu(false); setQuery('') }, [route])
+  // быстрый поиск: Ctrl+K везде, «/» вне полей ввода
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => { const t = e.target as HTMLElement, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable; if (((e.ctrlKey || e.metaKey) && e.code === 'KeyK') || (e.key === '/' && !typing)) { e.preventDefault(); setFind(true) } }
+    addEventListener('keydown', on); return () => removeEventListener('keydown', on)
+  }, [])
+  // пока открыто меню, страница под ним не прокручивается
+  useEffect(() => {
+    if (!menu) return
+    const h = document.documentElement, prev = h.style.overflow, esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    h.style.overflow = 'hidden'; addEventListener('keydown', esc)
+    return () => { h.style.overflow = prev; removeEventListener('keydown', esc) }
+  }, [menu])
 
-  const wait = <p className="page-air text-[17px] italic text-fg-2">Загружаем раздел.</p>
+  const wait = <p className="page-air text-[15px] text-fg-2">Загружаем раздел.</p>
   const sub = route.replace(/^[^/]*\/?/, '')
+  const side = { kind: tab === 'forecast' || tab === 'check' ? 'assets' as const : 'models' as const, modelId: model?.id, home: tab === 'lab' && !modelId, query, setQuery }
   return (
     <div className="app">
       <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>К содержанию</a>
       <header className="head">
-        <a href="#/" className="brand">ERGODIC</a>
-        <nav className="topnav" aria-label="Разделы"><NavLinks tab={tab} /></nav>
-        <ThemeToggle />
+        <div className="head-row">
+          <a href="#/" className="brand"><Mark />ERGODIC</a>
+          <nav className="tabs" aria-label="Разделы">{NAV.map((n) => <a key={n.id} href={n.href} aria-current={n.id === tab ? 'page' : undefined}>{n.label}</a>)}</nav>
+          <div className="ml-auto flex items-center gap-3">
+            <Clock />
+            <button type="button" className="find-btn" onClick={() => setFind(true)} aria-label="Быстрый поиск"><Icon name="analyze" size={17} /><span className="max-2xl:hidden">Быстрый поиск</span><span className="kbd max-lg:hidden!">Ctrl K</span></button>
+            <button type="button" className="icon-btn max-md:hidden! lg:hidden!" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Меню и поиск"><Icon name={menu ? 'close' : 'more'} /></button>
+            <button type="button" className="icon-btn" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} title={dark ? 'Светлая тема' : 'Тёмная тема'}><Icon name={dark ? 'sun' : 'moon'} /></button>
+          </div>
+        </div>
+        <Tape />
       </header>
-      <main id="main" tabIndex={-1}>
-        {model ? <ModelPage key={model.id} model={model} />
-          : modelId ? <Models gone />
-          : tab === 'analyze' ? <Suspense fallback={wait}><Analyze sub={decode(sub)} /></Suspense>
-          : tab === 'alt' ? <Suspense fallback={wait}><AltApp sub={sub} /></Suspense>
-          : tab === 'terminal' ? <TerminalHome />
-          : tab === 'models' ? <Models />
-          : tab === 'forecast' ? <Suspense fallback={wait}><Forecast /></Suspense>
-          : <Today />}
-      </main>
-      <footer className="foot">
-        <p>ERGODIC. <em>Вероятности вместо мнений.</em></p>
-        <p>Для образовательных целей. Не инвестиционная рекомендация.</p>
-      </footer>
-      <nav className="botnav" aria-label="Разделы"><NavLinks tab={tab} /></nav>
+      {find && <Palette onClose={() => setFind(false)} />}
+      {menu && (
+        <div className="sheet lg:hidden" role="dialog" aria-label="Меню">
+          <nav className="mb-4 grid grid-cols-2 gap-2" aria-label="Разделы">{NAV.map((n) => <a key={n.id} href={n.href} onClick={() => setMenu(false)} className={'btn justify-start! ' + (n.id === tab ? 'btn-on' : '')}><Icon name={n.id} size={18} />{n.label}</a>)}</nav>
+          <Side {...side} kind="models" onPick={() => setMenu(false)} />
+        </div>
+      )}
+      <div className="body">
+        {tab !== 'analyze' && tab !== 'alt' && <aside className="side" aria-label="Список"><Side {...side} /></aside>}
+        <main id="main" tabIndex={-1}>
+          {how ? <Suspense fallback={wait}><How /></Suspense> : model ? <ModelPage key={model.id} model={model} />
+            : modelId || models ? <div className="page-dense"><Catalog gone={!!modelId} /></div>
+            : tab === 'analyze' ? <Suspense fallback={wait}><Analyze sub={decode(sub)} /></Suspense>
+            : tab === 'alt' ? <Suspense fallback={wait}><AltApp sub={sub} /></Suspense>
+            : tab === 'terminal' ? <TerminalHome />
+            : tab === 'check' ? <Suspense fallback={wait}><Check /></Suspense>
+            : tab === 'forecast' ? <Suspense fallback={wait}><Forecast /></Suspense>
+            : <Home />}
+          <footer className="foot"><p>ERGODIC. Вероятности вместо мнений.</p><p>Для образовательных целей. Не инвестиционная рекомендация.</p></footer>
+        </main>
+      </div>
+      <nav className="botnav" aria-label="Разделы">
+        {NAV.filter((n) => BOTTOM.includes(n.id)).map((n) => <a key={n.id} href={n.href} aria-current={n.id === tab && !menu ? 'page' : undefined}><Icon name={n.id} size={21} />{n.short}</a>)}
+        <button type="button" onClick={() => setMenu(!menu)} aria-expanded={menu}><Icon name="more" size={21} />Ещё</button>
+      </nav>
     </div>
   )
 }

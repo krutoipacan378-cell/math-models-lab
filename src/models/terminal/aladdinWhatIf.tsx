@@ -2,7 +2,7 @@
  * Мини-Aladdin: проверка сделки до покупки («что будет с риском») и свои шоки рынка.
  * Всё считается по реальным дневным доходностям; «до» и «после» — на одном и том же отрезке истории.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { assetById } from '../../lib/assets'
 import { useSeriesMany, fmtDate, type Series } from '../../lib/marketData'
 import { align, covMatrix, pVar, riskContrib } from '../../lib/portfolio'
@@ -11,6 +11,7 @@ import { mean, quantile } from '../../lib/stats'
 import { pct } from '../../lib/format'
 import { Button, NumInput, Note, Panel, Segmented, inputCls } from '../../components/ui'
 import { DATA_ASSETS } from './backtest.model'
+import { Bar, H } from './parts'
 
 export type WPos = { id: string; amount: number; cost: number | null }
 const usd = (v: number) => (!Number.isFinite(v) ? '—' : (v <= -0.5 ? '−$' : '$') + Math.abs(v).toLocaleString('ru-RU', { maximumFractionDigits: 0 }))
@@ -72,7 +73,7 @@ export function WhatIf({ pos, years, onApply }: { pos: WPos[]; years: number; on
   }, [M.data, ids, pos, next, amt, years])
   const row = (name: string, a: number, b: number, f: (v: number) => string, extra = '', worseUp = true) => {
     const d = b - a, same = f(a) === f(b)
-    return <tr key={name} className="border-t border-line"><td className="py-1.5 pr-3">{name}{extra && <span className="text-fg-3"> · {extra}</span>}</td><td className="num pr-3 text-right text-fg-2">{f(a)}</td><td className="num pr-3 text-right">{f(b)}</td><td className={'num text-right ' + (same ? 'text-fg-3' : (d > 0) === worseUp ? 'text-bad' : 'text-good')}>{same ? '=' : d > 0 ? '▲' : '▼'}</td></tr>
+    return <tr key={name}><td>{name}{extra && <span className="ml-2 text-fg-3">{extra}</span>}</td><td className="r text-fg-2">{f(a)}</td><td className="r font-semibold">{f(b)}</td><td className={'r ' + (same ? 'text-fg-3' : (d > 0) === worseUp ? 'text-bad' : 'text-good')} title={same ? 'без изменений' : d > 0 ? 'стало больше' : 'стало меньше'}>{same ? '=' : d > 0 ? '▲' : '▼'}</td></tr>
   }
   const p1 = (v: number) => pct(v, 1), p2 = (v: number) => pct(v, 2)
   const checks = calc ? [
@@ -82,18 +83,18 @@ export function WhatIf({ pos, years, onApply }: { pos: WPos[]; years: number; on
   ] : []
   return (
     <div ref={box} className="al-whatif"><Panel title="Проверка сделки до покупки">
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="tm-deal">
         <Segmented value={side} onChange={setSide} options={[{ value: 'buy', label: 'Купить' }, { value: 'sell', label: 'Продать' }]} />
         <select className={inputCls + ' !w-auto max-w-[220px]'} value={id} onChange={(e) => setId(e.target.value)} aria-label="Актив сделки">{DATA_ASSETS.map((a) => <option key={a.id} value={a.id}>{a.ticker.split(' ')[0]} · {a.name}</option>)}</select>
-        <label className="flex items-center gap-1.5 text-[13px] text-fg-2">на $<span className="w-28"><NumInput value={amount} min={0} step={100} onChange={(v) => setAmount(Math.max(0, v))} /></span></label>
+        <label className="flex items-center gap-2 text-[14px] text-fg-2">на $<span className="w-28"><NumInput value={amount} min={0} step={100} onChange={(v) => setAmount(Math.max(0, v))} /></span></label>
         <Button variant="primary" disabled={!calc} onClick={() => onApply(next)}>Внести в портфель</Button>
       </div>
       {side === 'sell' && !have ? <div className="mt-3"><Note tone="warn">{tk(id)} нет в портфеле, продавать нечего.</Note></div>
         : side === 'sell' && amount > have ? <div className="mt-3"><Note>В портфеле только {usd(have)}, считаю продажу всей позиции.</Note></div> : null}
-      {M.loading ? <div className="py-5 text-[13px] text-fg-3">Загрузка цен…</div> : !calc ? (side === 'buy' || have > 0) && <div className="mt-3"><Note tone="warn">Не хватает данных для расчёта: нужны цены всех позиций минимум за 60 дней и сумма больше нуля.</Note></div> : (
-        <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div className="overflow-x-auto"><table className="w-full text-[13px]">
-            <thead className="text-[13px] text-fg-3"><tr><th className="py-1 text-left font-medium">Показатель</th><th className="pr-3 text-right font-medium">Сейчас</th><th className="pr-3 text-right font-medium">После</th><th /></tr></thead>
+      {M.loading ? <div className="tm-wait">Загрузка цен…</div> : !calc ? (side === 'buy' || have > 0) && <div className="mt-3"><Note tone="warn">Не хватает данных для расчёта: нужны цены всех позиций минимум за 60 дней и сумма больше нуля.</Note></div> : (
+        <div className="tm-2 tm-gap mt-4">
+          <div className="tm-scroll"><table className="tt">
+            <thead><tr><th>Показатель</th><th className="r">Сейчас</th><th className="r">После</th><th /></tr></thead>
             <tbody>
               {row('Стоимость портфеля', calc.a.nav, calc.b.nav, usd, '', false)}
               {row('Волатильность в год', calc.a.vol, calc.b.vol, p1)}
@@ -104,13 +105,13 @@ export function WhatIf({ pos, years, onApply }: { pos: WPos[]; years: number; on
             </tbody>
           </table></div>
           <div>
-            <div className="mb-2 text-[13px] font-medium text-fg-2">Лимиты после сделки</div>
-            <ul className="al-lims space-y-1.5 text-[13px]">{checks.map((c) => <li key={c.t} className="flex gap-2"><span className={'num w-4 flex-none ' + (c.ok ? 'text-good' : 'text-bad')}>{c.ok ? '✓' : '✕'}</span><span className={c.ok ? 'text-fg-2' : 'text-fg'}>{c.t}</span></li>)}</ul>
-            <div className="mt-3 flex flex-wrap gap-3 text-[13px] text-fg-3">{([['w', 'доля, %', 5], ['rc', 'риск, %', 5], ['v', 'VaR, %', 0.5]] as const).map(([k, n, st]) => <label key={k}>{n}<span className="mt-1 block w-20"><NumInput value={lim[k]} min={0} step={st} onChange={(v) => setLim({ ...lim, [k]: v })} /></span></label>)}</div>
+            <H>Лимиты после сделки</H>
+            <ul className="al-lims tm-args">{checks.map((c) => <li key={c.t} className={c.ok ? 'is-plus' : 'is-minus'}><i>{c.ok ? '✓' : '✕'}</i><span className={c.ok ? 'text-fg-2' : 'text-fg'}>{c.t[0].toUpperCase() + c.t.slice(1)}</span></li>)}</ul>
+            <div className="mt-4 grid grid-cols-3 gap-3 text-[13px] text-fg-2">{([['w', 'Доля, %', 5], ['rc', 'Риск, %', 5], ['v', 'VaR, %', 0.5]] as const).map(([k, n, st]) => <label key={k}>{n}<span className="mt-1 block"><NumInput value={lim[k]} min={0} step={st} onChange={(v) => setLim({ ...lim, [k]: v })} /></span></label>)}</div>
           </div>
         </div>
       )}
-      {calc && <div className="mt-3 text-[13px] text-fg-3">Покупка — на новые деньги, при продаже деньги уходят из портфеля. Период расчёта: с {fmtDate(calc.from)}, {calc.n} торговых дней{calc.n < years * 200 ? ' (короче обычного: у одного из активов мало истории)' : ''}.</div>}
+      {calc && <div className="tm-note">Покупка — на новые деньги, при продаже деньги уходят из портфеля. Период расчёта: с {fmtDate(calc.from)}, {calc.n} торговых дней{calc.n < years * 200 ? ' (короче обычного: у одного из активов мало истории)' : ''}.</div>}
     </Panel></div>
   )
 }
@@ -131,18 +132,18 @@ export function Shocks({ pos, years }: { pos: WPos[]; years: number }) {
   const tot = res?.reduce((a, x) => a + x.usd, 0) ?? NaN, mx = Math.max(1, ...(res ?? []).map((x) => Math.abs(x.usd)))
   return (
     <div className="al-shocks"><Panel title="Что если рынок резко двинется">
-      <div className="flex flex-wrap gap-1.5">{SHOCKS.map((s) => <Button key={s.name} active={s.v.every((x, i) => x === v[i])} onClick={() => setV(s.v)}>{s.name}</Button>)}</div>
-      <div className="mt-4 grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3">{FACTORS.map((f, i) => <label key={f.id} className="block text-[13px]"><span className="flex justify-between"><span className="text-fg-2">{f.name}</span><span className={'num ' + (v[i] < 0 ? 'text-bad' : v[i] > 0 ? 'text-good' : 'text-fg-3')}>{v[i] > 0 ? '+' : v[i] < 0 ? '−' : ''}{Math.abs(v[i])}%</span></span>
-          <input type="range" className="mt-1 w-full accent-[var(--accent)]" min={f.min} max={-f.min} step={1} value={v[i]} onChange={(e) => setV(v.map((x, k) => (k === i ? Number(e.target.value) : x)))} /></label>)}</div>
-        {M.loading ? <div className="text-[13px] text-fg-3">Загрузка цен…</div> : !fit || !res ? <Note tone="warn">Не хватает данных для расчёта.</Note> : (
+      <div className="flex flex-wrap gap-2">{SHOCKS.map((s) => <button key={s.name} type="button" className="chip" aria-pressed={s.v.every((x, i) => x === v[i])} onClick={() => setV(s.v)}>{s.name}</button>)}</div>
+      <div className="tm-2 tm-gap mt-5">
+        <div className="space-y-3">{FACTORS.map((f, i) => <label key={f.id} className="block text-[14px]"><span className="flex justify-between"><span className="text-fg-2">{f.name}</span><span className={'num font-semibold ' + (v[i] < 0 ? 'text-bad' : v[i] > 0 ? 'text-good' : 'text-fg-3')}>{v[i] > 0 ? '+' : v[i] < 0 ? '−' : ''}{Math.abs(v[i])}%</span></span>
+          <input type="range" className="mt-1" style={{ '--p': ((v[i] - f.min) / (-2 * f.min)) * 100 + '%' } as CSSProperties} min={f.min} max={-f.min} step={1} value={v[i]} onChange={(e) => setV(v.map((x, k) => (k === i ? Number(e.target.value) : x)))} /></label>)}</div>
+        {M.loading ? <div className="tm-wait">Загрузка цен…</div> : !fit || !res ? <Note tone="warn">Не хватает данных для расчёта.</Note> : (
           <div>
-            <div className="mb-3 flex items-baseline gap-3"><span className={'al-tot num text-[28px] font-medium leading-none ' + (tot < 0 ? 'text-bad' : 'text-good')}>{usd(tot)}</span><span className="num text-[13px] text-fg-2">{(tot / nav >= 0 ? '+' : '−') + pct(Math.abs(tot / nav), 1)} портфеля</span></div>
-            <ul className="space-y-1.5">{res.map((x) => <li key={x.id} className="grid grid-cols-[56px_minmax(0,1fr)_72px_56px] items-center gap-2 text-[13px]"><span className="font-medium">{tk(x.id)}</span><span className="relative h-2 bg-surface-2"><span className={'absolute inset-y-0 left-0  ' + (x.usd < 0 ? 'bg-bad' : 'bg-good')} style={{ width: (Math.abs(x.usd) / mx) * 100 + '%' }} /></span><span className="num text-right">{usd(x.usd)}</span><span className="num text-right text-fg-3">{Math.abs(x.r) < 0.005 ? '0%' : (x.r > 0 ? '+' : '−') + pct(Math.abs(x.r), 0)}</span></li>)}</ul>
+            <div className="mb-4 flex flex-wrap items-center gap-3"><span className={'al-tot tm-price text-[34px]! ' + (tot < 0 ? 'text-bad!' : 'text-good!')}>{usd(tot)}</span><span className={'pill ' + (tot < 0 ? 'is-bad' : 'is-good')}>{(tot / nav >= 0 ? '+' : '−') + pct(Math.abs(tot / nav), 1)} портфеля</span></div>
+            <ul className="tm-rows">{res.map((x) => <li key={x.id} className="tm-row grid-cols-[56px_minmax(0,1fr)_72px_48px]"><span className="font-semibold">{tk(x.id)}</span><Bar x={Math.abs(x.usd) / mx} c={x.usd < 0 ? 'var(--bad)' : 'var(--good)'} /><span className="num text-right">{usd(x.usd)}</span><span className="num text-right text-fg-3">{Math.abs(x.r) < 0.005 ? '0%' : (x.r > 0 ? '+' : '−') + pct(Math.abs(x.r), 0)}</span></li>)}</ul>
           </div>
         )}
       </div>
-      {fit && <div className="mt-3 text-[13px] text-fg-3">Оценка по связям активов с четырьмя рынками начиная с {fmtDate(fit.from)} Они объясняют {pct(fit.r2, 0)} дневных колебаний портфеля, остальное — события самих компаний. Факторы двигаются независимо: если сдвинуть только акции, остальные считаются неизменными. В кризис связи обычно становятся сильнее, и реальный убыток может быть больше.</div>}
+      {fit && <div className="tm-note">Оценка по связям активов с четырьмя рынками начиная с {fmtDate(fit.from)} Они объясняют {pct(fit.r2, 0)} дневных колебаний портфеля, остальное — события самих компаний. Факторы двигаются независимо: если сдвинуть только акции, остальные считаются неизменными. В кризис связи обычно становятся сильнее, и реальный убыток может быть больше.</div>}
     </Panel></div>
   )
 }

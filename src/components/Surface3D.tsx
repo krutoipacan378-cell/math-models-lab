@@ -6,8 +6,8 @@ import { D } from '../details/common'
 
 const CMAP_DETAILS = D('Цвет 3D-поверхности по высоте z. «Плотность» — общая шкала сайта: на чёрном фоне большее светлее, на белом темнее. «Как было» — прежняя синяя шкала.', 'Не число.', 'Не число.', 'Обе шкалы читаются при дальтонизме и в ч/б печати.', 'Гребень поверхности самый светлый.')
 const CMAP_KEY = 'mml:surface-cmap'
-import { usePalette } from '../hooks/useTheme'
-import { niceTicks } from '../hooks/useCanvas'
+import { resolveColor, usePalette } from '../hooks/useTheme'
+import { haloText, niceTicks } from '../hooks/useCanvas'
 import { fmt } from '../lib/format'
 
 export type Marker3D = { x: number; y: number; z: number; label?: string }
@@ -60,7 +60,7 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
     ctx.clearRect(0, 0, W, H)
     const { yaw, pitch, zoom } = view
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch)
-    const S = Math.min(W, H * 1.2) * 0.255 * zoom
+    const S = Math.min(W * 0.255, H * 0.335) * zoom
     // нормировка в куб [-1,1]: X — по xs, Y — по ys (глубина), Z — вверх
     const nx = (v: number) => ((v - x0) / (x1 - x0)) * 2 - 1, ny = (v: number) => ((v - y0) / (y1 - y0)) * 2 - 1, nz = (v: number) => ((v - zmin) / (zmax - zmin)) * 1.4 - 0.7
     const P = (X: number, Y: number, Z: number) => {
@@ -92,9 +92,10 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
     for (const t of yt) { const p = P(frontX * 1.12, ny(t), Zb); ctx.fillText(fy(t), p.sx, p.sy) }
     for (const t of zt) { const p = P(backX, frontY * 1.0, nz(t)); const q = P(backX * 1.0, frontY * 1.14, nz(t)); ctx.fillText(fz(t), q.sx + (q.sx - p.sx), q.sy) }
     ctx.fillStyle = pal.fg2; ctx.font = '13px ' + FONT
-    { const p = P(0, frontY * 1.32, Zb); ctx.fillText(xLabel, p.sx, p.sy) }
-    { const p = P(frontX * 1.32, 0, Zb); ctx.fillText(yLabel, p.sx, p.sy) }
-    { const p = P(backX, frontY * 1.2, Zt + 0.16); ctx.fillText(zLabel, p.sx, p.sy) }
+    const edge = (t: string, x: number, y: number) => { const m = ctx.measureText(t).width / 2 + 4; ctx.fillText(t, Math.min(Math.max(x, m), ctx.canvas.clientWidth - m), y) }
+    { const p = P(0, frontY * 1.32, Zb); edge(xLabel, p.sx, p.sy) }
+    { const p = P(frontX * 1.32, 0, Zb); edge(yLabel, p.sx, p.sy) }
+    { const p = P(backX, frontY * 1.2, Zt + 0.16); edge(zLabel, p.sx, p.sy) }
 
     // грани поверхности, painter's algorithm
     const nX = xs.length, nY = ys.length
@@ -113,37 +114,45 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
       quads.push({ d: (a.d + b.d + c2.d + e.d) / 4, i, j })
     }
     quads.sort((p, q) => q.d - p.d)
-    const dense = quads.length > 1200
+    // грань закрашиваем и обводим её же цветом (без щелей), линии сетки кладём не чаще ~16 на сторону
+    const stepI = Math.max(1, Math.round((nX - 1) / 16)), stepJ = Math.max(1, Math.round((nY - 1) / 16)), dark = document.documentElement.classList.contains('dark')
+    ctx.lineJoin = 'round'
     for (const { i, j } of quads) {
       const a = V[j * nX + i], b = V[j * nX + i + 1], c2 = V[(j + 1) * nX + i + 1], e = V[(j + 1) * nX + i]
       const zz = (z[j][i] + z[j][i + 1] + z[j + 1][i + 1] + z[j + 1][i]) / 4
-      // освещение: нормаль из экранных градиентов
+      // освещение: нормаль из наклонов, свет сверху и чуть слева
       const dzx = (z[j][i + 1] - z[j][i]) / (zmax - zmin) * (nX - 1) * 0.7, dzy = (z[j + 1][i] - z[j][i]) / (zmax - zmin) * (nY - 1) * 0.7
-      const shade = 0.72 + 0.28 * (1 / Math.sqrt(1 + dzx * dzx + dzy * dzy))
-      const [r, g, bb] = cm === 'classic' ? ramp((zz - zmin) / (zmax - zmin)) : cmap(cm, (zz - zmin) / (zmax - zmin))
-      ctx.fillStyle = `rgb(${r * shade | 0},${g * shade | 0},${bb * shade | 0})`
-      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.lineTo(c2.sx, c2.sy); ctx.lineTo(e.sx, e.sy); ctx.closePath(); ctx.fill()
-      ctx.strokeStyle = 'rgba(255,255,255,' + (dense ? 0.04 : 0.09) + ')'; ctx.stroke()
+      const nl = 1 / Math.sqrt(1 + dzx * dzx + dzy * dzy), lit = Math.max(0, (0.86 + 0.34 * dzx - 0.2 * dzy) * nl), shade = Math.min(1.08, 0.7 + 0.36 * lit)
+      const [r, g, bb] = (cm === 'classic' ? ramp((zz - zmin) / (zmax - zmin)) : cmap(cm, (zz - zmin) / (zmax - zmin))).map((q) => Math.min(255, q * shade) | 0)
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${r},${g},${bb})`; ctx.lineWidth = 0.8
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.lineTo(c2.sx, c2.sy); ctx.lineTo(e.sx, e.sy); ctx.closePath(); ctx.fill(); ctx.stroke()
+      ctx.strokeStyle = dark ? 'rgba(235,245,255,0.11)' : 'rgba(255,255,255,0.3)'
+      if (j % stepJ === 0) line(a, b)
+      if ((j + 1) % stepJ === 0) line(e, c2)
+      if (i % stepI === 0) line(a, e)
+      if ((i + 1) % stepI === 0) line(b, c2)
     }
     // ломаные
     for (const path of paths) {
-      ctx.strokeStyle = path.color ?? pal.accent; ctx.lineWidth = 2; ctx.beginPath()
-      path.pts.forEach(([x, y, v], k) => { const p = P(nx(x), ny(y), nz(v)); k ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy) }); ctx.stroke()
+      ctx.beginPath()
+      path.pts.forEach(([x, y, v], k) => { const p = P(nx(x), ny(y), nz(v)); k ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy) })
+      ctx.strokeStyle = pal.surface; ctx.lineWidth = 5; ctx.globalAlpha = 0.5; ctx.stroke()
+      ctx.strokeStyle = resolveColor(path.color, pal.accent); ctx.lineWidth = 2.5; ctx.globalAlpha = 1; ctx.stroke()
     }
     // маркеры
     for (const m of markers) {
       const p = P(nx(m.x), ny(m.y), nz(m.z)), base = P(nx(m.x), ny(m.y), Zb)
       ctx.setLineDash([3, 3]); ctx.strokeStyle = pal.accent; ctx.lineWidth = 1; line(base, p); ctx.setLineDash([])
       ctx.fillStyle = pal.accent; ctx.strokeStyle = pal.bg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.sx, p.sy, 5, 0, 7); ctx.fill(); ctx.stroke()
-      if (m.label) { ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; const tw = ctx.measureText(m.label).width; ctx.fillStyle = pal.surface; ctx.globalAlpha = 0.85; ctx.fillRect(p.sx + 6, p.sy - 18, tw + 8, 17); ctx.globalAlpha = 1; ctx.fillStyle = pal.fg; ctx.fillText(m.label, p.sx + 10, p.sy - 9) }
+      if (m.label) { ctx.font = '13px ' + FONT; ctx.textAlign = 'left'; ctx.fillStyle = pal.fg; haloText(ctx, m.label, p.sx + 11, p.sy - 9, pal.surface) }
     }
     if (hover) {
       const p = V[hover.j * nX + hover.i]
-      if (p && Number.isFinite(p.sy)) { ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(p.sx, p.sy, 4, 0, 7); ctx.fill() }
+      if (p && Number.isFinite(p.sy)) { ctx.fillStyle = pal.fg; ctx.strokeStyle = pal.surface; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.sx, p.sy, 5, 0, 7); ctx.fill(); ctx.stroke() }
     }
   }, [xs, ys, z, view, pal, zmin, zmax, markers, paths, hover, xLabel, yLabel, zLabel, cm])
 
-  const onMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const onMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const r = e.currentTarget.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top
     if (drag.current) {
       const d = drag.current
@@ -155,31 +164,34 @@ export function Surface3D({ xs, ys, z, xLabel = 'x', yLabel = 'y', zLabel = 'z',
     setHover(hit ? { x: mx, y: my, ...hit } : null)
   }
   return (
-    <div className="relative select-none" style={{ height }}>
-      <canvas ref={ref} className="h-full w-full cursor-grab active:cursor-grabbing"
-        onMouseDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); drag.current = { x: e.clientX - r.left, y: e.clientY - r.top, yaw: view.yaw, pitch: view.pitch }; setHover(null) }}
-        onMouseUp={() => (drag.current = null)} onMouseLeave={() => { drag.current = null; setHover(null) }} onMouseMove={onMove}
-        onWheel={(e) => setView((v) => ({ ...v, zoom: Math.max(0.5, Math.min(2.5, v.zoom * (e.deltaY < 0 ? 1.08 : 0.93))) }))} />
-      {hover && (
-        <div className="num pointer-events-none absolute z-10 border border-line bg-surface/95 px-2 py-1.5 text-[13px]  " style={{ left: Math.min(hover.x + 14, 9999), top: hover.y + 12 }}>
-          <div className="text-fg-3">{xLabel}: <span className="text-fg">{fx(xs[hover.i])}</span></div>
-          <div className="text-fg-3">{yLabel}: <span className="text-fg">{fy(ys[hover.j])}</span></div>
-          <div className="text-fg-3">{zLabel}: <span className="text-accent">{fz(z[hover.j][hover.i])}</span></div>
-        </div>
-      )}
-      <div className="absolute left-2 top-2 flex items-center gap-1.5">
-        <select value={cm} onChange={(e) => pickCm(e.target.value)} aria-label="Раскраска 3D-поверхности" title="Раскраска поверхности"
-          className="num border border-line bg-[var(--surface-solid)]/80 px-1 py-0.5 text-[13px] text-fg-2 outline-none hover:border-fg-3">
-          {CMAPS.map((c) => <option key={c.value} value={c.value}>Цвет: {c.label}</option>)}
-          <option value="classic">Цвет: как было</option>
-        </select>
-        <InfoButton title="Раскраска 3D-поверхности" d={CMAP_DETAILS} />
+    <div className="select-none">
+      <div className="s3-bar">
+        <span className="flex items-center gap-2">
+          <select value={cm} onChange={(e) => pickCm(e.target.value)} aria-label="Раскраска 3D-поверхности" title="Раскраска поверхности" className="pp-select is-short">
+            {CMAPS.map((c) => <option key={c.value} value={c.value}>Цвет: {c.label}</option>)}
+            <option value="classic">Цвет: как было</option>
+          </select>
+          <InfoButton title="Раскраска 3D-поверхности" d={CMAP_DETAILS} />
+        </span>
+        <span className="num flex items-center gap-2">
+          {fz(zmin)}
+          <i className="h-2 w-24 rounded-full" style={{ background: cm === 'classic' ? `linear-gradient(90deg, ${RAMP.map((c) => `rgb(${c.join(',')})`).join(',')})` : cmapGradient(cm) }} />
+          {fz(zmax)}
+        </span>
       </div>
-      <div className="num pointer-events-none absolute bottom-2 right-3 text-[13px] italic text-fg-3">тянуть: вращать, колесо: масштаб</div>
-      <div className="pointer-events-none absolute right-3 top-2 flex items-center gap-1.5 text-[13px] text-fg-3">
-        <span className="num">{fz(zmin)}</span>
-        <span className="h-1.5 w-20 rounded-full" style={{ background: cm === 'classic' ? `linear-gradient(90deg, ${RAMP.map((c) => `rgb(${c.join(',')})`).join(',')})` : cmapGradient(cm) }} />
-        <span className="num">{fz(zmax)}</span>
+      <div className="relative" style={{ height }}>
+        <canvas ref={ref} className="h-full w-full cursor-grab active:cursor-grabbing" style={{ touchAction: 'pan-y' }}
+          onPointerDown={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX - r.left, y: e.clientY - r.top, yaw: view.yaw, pitch: view.pitch }; setHover(null) }}
+          onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)} onPointerLeave={() => { drag.current = null; setHover(null) }} onPointerMove={onMove}
+          onWheel={(e) => setView((v) => ({ ...v, zoom: Math.max(0.5, Math.min(2.5, v.zoom * (e.deltaY < 0 ? 1.08 : 0.93))) }))} />
+        {hover && (
+          <div className="tip is-float" style={{ left: hover.x, top: hover.y, transform: `translate(${hover.x > (ref.current?.clientWidth ?? 0) * 0.6 ? 'calc(-100% - 14px)' : '14px'}, 12px)` }}>
+            <div className="tip-r"><span>{xLabel}</span><b>{fx(xs[hover.i])}</b></div>
+            <div className="tip-r"><span>{yLabel}</span><b>{fy(ys[hover.j])}</b></div>
+            <div className="tip-r"><span>{zLabel}</span><b className="text-accent">{fz(z[hover.j][hover.i])}</b></div>
+          </div>
+        )}
+        <p className="pointer-events-none absolute bottom-0 right-0 text-[13px] text-fg-3">тянуть: вращать, колесо: масштаб</p>
       </div>
     </div>
   )

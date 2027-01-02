@@ -26,7 +26,7 @@ export async function ask(q: string, sel: string, models: { stats: SummaryFile |
   const kind = st && tk ? 'race' : lvl ? 'level' : /диапазон|интервал|коридор|где будет|какая цена|какой будет/.test(s) ? 'range' : /потеря|риск|просад|худш|упасть макс|var/.test(s) ? 'risk' : /волатильн|колеба|разброс/.test(s) ? 'vol' : /выраст|рост|вверх|поднимет|лонг|подорожа/.test(s) ? 'up' : /упад|паден|вниз|снизит|шорт|подешев|обвал/.test(s) ? 'down' : /прогноз|шанс|вероятн|что будет|куда/.test(s) ? 'up' : ''
   if (!kind) return { lines: [], text: 'Не понял вопрос. Я умею отвечать про рост и падение, диапазон цены, уровень, риск, стоп и тейк.', examples: true }
   if (bad) return { lines: [], text: bad, asset: a.id }
-  const model = (models.stats?.assets[a.id]?.def ?? 'garch') as ModelId
+  const model = 'garch' as ModelId
   try {
     const h = await loadHist(a.id), f = await forecast(h, { model, H, N: 1024 }), N = 1024, S = h.c[h.c.length - 1], t = hName(mode, H), at = (x: number) => money(S * Math.exp(x))
     const sd = Math.sqrt(f.vol.reduce((x, v) => x + v * v, 0))

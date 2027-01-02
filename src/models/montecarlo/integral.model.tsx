@@ -42,7 +42,7 @@ function View({ params: p }: ViewProps<P>) {
             onPointer={(x) => { const c = r?.curve; if (!c) return null; const i = Math.round(((x - p.a) / (p.b - p.a)) * (c.length - 1)); return c[i] ? [`x = ${fmt(x, 3)}`, `f(x) = ${fmt(c[i].y, 4)}`] : null }}
             draw={(ctx, sc, pal) => {
               if (!r) return
-              ctx.fillStyle = pal.s[0]; ctx.globalAlpha = 0.12
+              ctx.fillStyle = pal.s[0]; ctx.globalAlpha = 0.16
               ctx.beginPath(); ctx.moveTo(sc.sx(p.a), sc.sy(0)); r.curve.forEach((q) => ctx.lineTo(sc.sx(q.x), sc.sy(q.y))); ctx.lineTo(sc.sx(p.b), sc.sy(0)); ctx.fill()
               ctx.globalAlpha = 1
               ctx.strokeStyle = pal.fg3; ctx.beginPath(); ctx.moveTo(sc.sx(p.a), sc.sy(0)); ctx.lineTo(sc.sx(p.b), sc.sy(0)); ctx.stroke()
@@ -56,7 +56,7 @@ function View({ params: p }: ViewProps<P>) {
               ctx.stroke()
             }} />
         </Panel>
-        <Panel title="Сходимость"><ConvergenceChart history={s?.history ?? []} exact={exact} label="оценка ∫" /></Panel>
+        <Panel title="Сходимость"><ConvergenceChart history={s?.history ?? []} exact={exact} label="оценка ∫" height={286} /></Panel>
       </div>
       <Panel title="Распределение оценок по пакетам из 500 точек">
         <Histogram bins={bins} height={200} refLines={exact != null ? [{ v: exact, label: 'численно' }] : []} />

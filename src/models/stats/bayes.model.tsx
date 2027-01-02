@@ -4,7 +4,7 @@ import { usePlayback } from '../../hooks/usePlayback'
 import { PlaybackBar } from '../../components/PlaybackBar'
 import { Button, CsvButton, Panel, StatsCard } from '../../components/ui'
 import { LineChartBox } from '../../components/charts'
-import { CanvasPlot } from '../../components/CanvasCharts'
+import { CanvasPlot, Marks } from '../../components/CanvasCharts'
 import { makeRng } from '../../lib/rng'
 import { betaInc, betaInv, betaPdf } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
@@ -33,14 +33,14 @@ function View({ params: p, setParam }: ViewProps<P>) {
     <>
       <Panel>
         <PlaybackBar pb={pb} n={p.N + 1} label={`бросков: ${k}`} />
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
           {[1, 10, 100].map((d) => <Button key={d} onClick={() => { pb.pause(); pb.setIdx(Math.min(p.N, k + d)) }}>+{d} {d === 1 ? 'бросок' : 'бросков'}</Button>)}
-          <Button onClick={() => { pb.pause(); pb.setIdx(0) }}>⟲ к априорному</Button>
+          <Button onClick={() => { pb.pause(); pb.setIdx(0) }}>К априорному</Button>
           <Button onClick={() => { setParam('seed', p.seed + 1); pb.setIdx(0) }}>Новая монета</Button>
-          <span className="num ml-2 overflow-hidden text-[13px] tracking-wider text-fg-2">{flips.slice(Math.max(0, k - 30), k).map((f) => (f ? 'О' : 'Р')).join('')}{k > 0 ? '' : '—'}</span>
+          <span className="num ml-2 overflow-hidden text-[14px] tracking-[0.12em] text-fg-2">{flips.slice(Math.max(0, k - 30), k).map((f) => (f ? 'О' : 'Р')).join('')}{k > 0 ? '' : '—'}</span>
         </div>
       </Panel>
-      <StatsCard items={[
+      <StatsCard cols={3} items={[
         { label: 'Орлов / решек', value: `${h} / ${t}`, hint: k ? `частота ${pct(h / k, 1)}` : undefined },
         { label: 'Апостериорное', value: `Beta(${fmt(A, 3)}, ${fmt(B, 3)})`, tone: 'accent' },
         { label: 'Среднее E[p | данные]', value: fmt(A / (A + B), 4), hint: `MAP = ${fmt(map, 4)}` },
@@ -50,6 +50,7 @@ function View({ params: p, setParam }: ViewProps<P>) {
       ]} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Panel title="Априорное → апостериорное распределение p">
+          <Marks items={[{ label: `априорное Beta(${p.a}, ${p.b})`, color: 'var(--fg-3)', kind: 'dash' }, { label: 'апостериорное (бледные — раньше)', color: 'var(--s1)' }, { label: 'истинное p', color: 'var(--s2)' }]} />
           <CanvasPlot view={{ x0: 0, x1: 1, y0: 0, y1: ymax }} height={320} xLabel="p — вероятность орла" deps={[A, B, k, p.a, p.b, p.pTrue, lo, hi]}
             onPointer={(x) => [`p = ${fmt(x, 3)}`, `плотность ${fmt(betaPdf(x, A, B), 3)}`]}
             draw={(ctx, sc, pal) => {
@@ -66,7 +67,6 @@ function View({ params: p, setParam }: ViewProps<P>) {
               curve(A, B, pal.s[0], 2.5)
               ctx.strokeStyle = pal.s[1]; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sc.sx(p.pTrue), sc.sy(0)); ctx.lineTo(sc.sx(p.pTrue), sc.sy(ymax)); ctx.stroke()
             }} />
-          <div className="mt-1 flex flex-wrap gap-x-4 text-[13px] text-fg-2"><span className="text-fg-3">╍ априорное Beta({p.a}, {p.b})</span><span style={{ color: 'var(--s1)' }}>━ апостериорное (бледные — раньше)</span><span style={{ color: 'var(--s2)' }}>│ истинное p</span></div>
         </Panel>
         <Panel title="Оценка p по мере накопления данных" actions={<CsvButton rows={() => traj.map((r) => ({ flips: r.n, posterior_mean: r.mean, cred_low: r.lo, cred_high: r.hi, frequency: r.freq ?? '' }))} />}>
           <LineChartBox data={traj.filter((r) => r.n <= Math.max(k, 1))} x="n" height={296} xLabel="бросков" yDomain={[0, 1]} xDomain={[0, p.N]}

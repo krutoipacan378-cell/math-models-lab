@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
@@ -56,6 +56,8 @@ function View({ params: p, setParams }: ViewProps<P>) {
   const normalize = () => setParams({ matrix: P.map((r) => { const sm = r.reduce((a, b) => a + b, 0) || 1; return r.map((x) => +(x / sm).toFixed(4)).join(' ') }).join('\n') })
   const edges = ok ? P.flatMap((r, i) => r.map((w, j) => ({ from: i, to: j, w }))) : []
 
+  const k = (i: number) => ({ '--k': `var(--s${i + 1})` }) as CSSProperties
+
   const steps: Step[] = ok && lin ? [
     { title: 'Матрица переходов', text: '$P_{ij}$ — вероятность перейти из состояния $i$ в $j$ за один шаг; каждая строка в сумме даёт 1.', tex: `P = ${texM(P)}` },
     { title: 'Условие стационарности', text: 'Ищем распределение, которое не меняется после шага: $\\pi P = \\pi$. Это левый собственный вектор $P$ с собственным значением 1. Одно уравнение лишнее — заменяем его нормировкой.', tex: `${texM(lin.A)}\\,\\pi^\\top = ${texM(lin.b.map((x) => [x]))}` },
@@ -68,12 +70,12 @@ function View({ params: p, setParams }: ViewProps<P>) {
     <>
       <Panel title="Матрица переходов" actions={<>{[2, 3, 4, 5].map((k) => <Button key={k} active={n === k} onClick={() => resize(k)}>{k}×{k}</Button>)}<Button onClick={normalize}>Нормировать строки</Button></>}>
         <div className="overflow-x-auto">
-          <table className="border-separate border-spacing-1 text-[13px]">
-            <thead><tr><th className="text-[13px] font-normal text-fg-3">из ↓ / в →</th>{P.map((_, j) => <th key={j} className="font-medium"><span style={{ color: `var(--s${j + 1})` }}>■</span> {lab(j)}</th>)}<th className="text-[13px] font-normal text-fg-3">Σ</th></tr></thead>
+          <table className="mx">
+            <thead><tr><th className="is-dim text-left">из строки в столбец</th>{P.map((_, j) => <th key={j}><i className="key" style={k(j)} />{lab(j)}</th>)}<th className="is-dim">Σ</th></tr></thead>
             <tbody>{P.map((r, i) => (
-              <tr key={i}><th className="pr-2 text-right font-medium">{lab(i)}</th>
-                {r.map((x, j) => <td key={j}><input key={x} defaultValue={x} className="num w-16 border border-line bg-surface-2 px-1 py-1 text-center outline-none focus:border-accent" onBlur={(e) => set(i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></td>)}
-                <td className={'num pl-2 ' + (Math.abs(rowSums[i] - 1) > 1e-6 ? 'text-bad' : 'text-fg-3')}>{fmt(rowSums[i], 3)}</td></tr>
+              <tr key={i}><th className="text-left"><i className="key" style={k(i)} />{lab(i)}</th>
+                {r.map((x, j) => <td key={j} className="text-center"><input key={x} defaultValue={x} aria-label={`${lab(i)}, ${lab(j)}`} style={{ '--v': Math.min(1, Math.max(0, x || 0)) } as CSSProperties} className="mx-in" onBlur={(e) => set(i, j, e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></td>)}
+                <td className={'num px-2 ' + (Math.abs(rowSums[i] - 1) > 1e-6 ? 'text-bad' : 'text-fg-3')}>{fmt(rowSums[i], 3)}</td></tr>
             ))}</tbody>
           </table>
         </div>
@@ -82,36 +84,34 @@ function View({ params: p, setParams }: ViewProps<P>) {
       </Panel>
       {ok && <>
         <Panel><RunControls sim={sim} extra={<CsvButton rows={() => pi.map((x, i) => ({ state: lab(i), stationary: x, simulated: s?.freq[i] ?? '' }))} />} /></Panel>
+        <StatsCard items={pi.map((x, i) => ({ label: `π(${lab(i)})`, value: fmt(x, 5), hint: `возврат ≈ ${fmt(1 / x, 3)} шагов` }))} />
         <div className="grid gap-4 xl:grid-cols-2">
           <Panel title="Граф состояний (размер узла ∝ π)">
-            <StateGraph n={n} edges={edges} labels={P.map((_, i) => lab(i))} nodeValues={pi} active={s?.state ?? null} />
-            {s && <div className="num mt-1 overflow-x-auto whitespace-nowrap text-[13px] text-fg-3">путь: {s.path.map((x: number) => lab(x)).join(' → ')}{s.n > 60 ? ' → …' : ''}</div>}
+            <StateGraph n={n} edges={edges} labels={P.map((_, i) => lab(i))} nodeValues={pi} active={s?.state ?? null} height={380} />
+            {s && <div className="num mt-2 truncate text-[13px] text-fg-3">путь: {s.path.map((x: number) => lab(x)).join(', ')}{s.n > 60 ? ', …' : ''}</div>}
           </Panel>
           <Panel title="Стационарное распределение vs частоты симуляции">
-            <div className="space-y-2">
+            <div className="space-y-3">
               {pi.map((x, i) => (
-                <div key={i} className="grid grid-cols-[60px_1fr_110px] items-center gap-2 text-[13px]">
-                  <span><span style={{ color: `var(--s${i + 1})` }}>■</span> {lab(i)}</span>
-                  <div className="space-y-0.5">
-                    <div className="h-2.5 " style={{ width: x * 100 + '%', background: `var(--s${i + 1})` }} />
-                    <div className="h-2.5 opacity-50" style={{ width: (s?.freq[i] ?? 0) * 100 + '%', background: `var(--s${i + 1})` }} />
+                <div key={i} className="grid grid-cols-[minmax(84px,auto)_1fr_112px] items-center gap-3 text-[14px]">
+                  <span><i className="key" style={k(i)} />{lab(i)}</span>
+                  <div className="space-y-1">
+                    <div className="h-2 rounded-full" style={{ width: x * 100 + '%', background: `var(--s${i + 1})` }} />
+                    <div className="h-2 rounded-full opacity-45" style={{ width: (s?.freq[i] ?? 0) * 100 + '%', background: `var(--s${i + 1})` }} />
                   </div>
-                  <span className="num text-right">{fmt(x, 4)} | {s ? fmt(s.freq[i], 4) : '—'}</span>
+                  <span className="num text-right"><span className="font-medium">{fmt(x, 4)}</span> <span className="text-fg-3">{s ? fmt(s.freq[i], 4) : '—'}</span></span>
                 </div>
               ))}
-              <div className="text-[13px] text-fg-3">Яркая полоса — π (собственный вектор), бледная — доля времени в симуляции.</div>
+              <p className="text-[13px] text-fg-3">Яркая полоса — π (собственный вектор), бледная — доля времени в симуляции.</p>
             </div>
-            <div className="mt-3"><div className="mb-1 text-[13px] text-fg-3">Расстояние полной вариации ½‖частоты − π‖₁ (лог-лог)</div>
-              <LineChartBox data={s?.tv ?? []} x="n" logX logY height={170} series={[{ key: 'tv', name: 'TV', width: 1.5 }, { key: 'ref', name: '1/√n', dash: true, color: 'var(--s2)' }]} /></div>
+            <div className="mt-5"><p className="sub">Расстояние полной вариации ½‖частоты − π‖₁ (лог-лог)</p>
+              <LineChartBox data={s?.tv ?? []} x="n" logX logY height={190} series={[{ key: 'tv', name: 'TV', width: 1.5 }, { key: 'ref', name: '1/√n', dash: true, color: 'var(--s2)' }]} /></div>
           </Panel>
         </div>
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Panel title={`Распределение после k шагов из ${lab(start)}`}>
-            <LineChartBox data={evo} x="k" height={240} xLabel="шаг k" yDomain={[0, 1]} series={P.map((_, i) => ({ key: 'p' + i, name: lab(i) }))} />
-          </Panel>
-          <Panel title="Пошаговый расчёт"><Steps steps={steps} /></Panel>
-        </div>
-        <StatsCard items={pi.map((x, i) => ({ label: `π(${lab(i)})`, value: fmt(x, 5), hint: `возврат ≈ ${fmt(1 / x, 3)} шагов` }))} />
+        <Panel title={`Распределение после k шагов из ${lab(start)}`}>
+          <LineChartBox data={evo} x="k" height={240} xLabel="шаг k" yDomain={[0, 1]} series={P.map((_, i) => ({ key: 'p' + i, name: lab(i) }))} />
+        </Panel>
+        <Panel title="Пошаговый расчёт"><Steps steps={steps} /></Panel>
       </>}
     </>
   )

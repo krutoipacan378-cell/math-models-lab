@@ -4,7 +4,7 @@ import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
 import { CsvButton, Panel, StatsCard } from '../../components/ui'
 import { ConvergenceChart } from '../../components/charts'
-import { Histogram, emptyMsg } from '../../components/CanvasCharts'
+import { Histogram, Marks, emptyMsg } from '../../components/CanvasCharts'
 import { useCanvas } from '../../hooks/useCanvas'
 import { usePalette } from '../../hooks/useTheme'
 import { histogram } from '../../lib/stats'
@@ -32,12 +32,12 @@ function View({ params }: ViewProps<P>) {
     const P = pts.current
     if (method === 'circle') {
       const sx = (x: number) => ox + ((x + 1) / 2) * size, sy = (y: number) => oy + ((1 - y) / 2) * size
-      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(ox + 0.5, oy + 0.5, size, size)
+      ctx.strokeStyle = pal.line; ctx.lineWidth = 1; ctx.strokeRect(ox + 0.5, oy + 0.5, size, size); ctx.globalAlpha = 0.85
       for (let i = 0; i < P.length; i += 3) {
         ctx.fillStyle = P[i + 2] ? pal.s[0] : pal.s[1]
         ctx.fillRect(sx(P[i]) - 1, sy(P[i + 1]) - 1, 2, 2)
       }
-      ctx.strokeStyle = pal.fg; ctx.lineWidth = 1.5
+      ctx.globalAlpha = 1; ctx.strokeStyle = pal.fg; ctx.lineWidth = 2
       ctx.beginPath(); ctx.arc(ox + size / 2, oy + size / 2, size / 2, 0, Math.PI * 2); ctx.stroke()
     } else {
       const T = params.spacing * 6
@@ -63,23 +63,18 @@ function View({ params }: ViewProps<P>) {
   return (
     <>
       <Panel><RunControls sim={sim} extra={<CsvButton rows={() => (s?.history ?? []).map((h: any) => ({ n: h.n, estimate: h.est, ci_low: h.lo, ci_high: h.hi, exact: Math.PI }))} />} /></Panel>
+      <StatsCard items={[
+        { label: 'Оценка π', value: fmt(s?.est, 6), tone: 'accent' },
+        { label: '95% ДИ', value: s ? `${fmt(s.lo, 4)} … ${fmt(s.hi, 4)}` : '—' },
+        { label: 'Ошибка', value: fmt(err, 6), hint: s ? `точное π = ${Math.PI.toFixed(6)}` : undefined },
+        { label: method === 'circle' ? 'Попаданий' : 'Пересечений', value: s ? `${s.hits.toLocaleString('ru-RU')}` : '—', hint: s ? `из ${s.n.toLocaleString('ru-RU')}` : undefined },
+      ]} />
       <div className="grid gap-4 xl:grid-cols-2">
         <Panel title={method === 'circle' ? 'Точки в квадрате [−1, 1]²' : 'Иглы на разлинованном полу'} actions={<span className="text-[13px] text-fg-3">показано до {method === 'circle' ? '20 000 точек' : '3 000 игл'}</span>}>
-          <div className="mb-1 flex gap-3 text-[13px] text-fg-2">
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: 'var(--s1)' }} />{method === 'circle' ? 'внутри круга' : 'пересекла линию'}</span>
-            <span><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: 'var(--s2)' }} />{method === 'circle' ? 'снаружи' : 'не пересекла'}</span>
-          </div>
-          <canvas ref={canvas.ref} className="aspect-square max-h-[460px] w-full" />
+          <Marks items={[{ label: method === 'circle' ? 'внутри круга' : 'пересекла линию', color: 'var(--s1)', kind: 'dot' }, { label: method === 'circle' ? 'снаружи' : 'не пересекла', color: 'var(--s2)', kind: 'dot' }]} />
+          <canvas ref={canvas.ref} className="mx-auto block aspect-square max-h-[460px] max-w-full" />
         </Panel>
-        <div className="space-y-4">
-          <StatsCard items={[
-            { label: 'Оценка π', value: fmt(s?.est, 6), tone: 'accent' },
-            { label: '95% ДИ', value: s ? `${fmt(s.lo, 4)} … ${fmt(s.hi, 4)}` : '—' },
-            { label: 'Ошибка', value: fmt(err, 6), hint: s ? `точное π = ${Math.PI.toFixed(6)}` : undefined },
-            { label: method === 'circle' ? 'Попаданий' : 'Пересечений', value: s ? `${s.hits.toLocaleString('ru-RU')}` : '—', hint: s ? `из ${s.n.toLocaleString('ru-RU')}` : undefined },
-          ]} />
-          <Panel title="Сходимость"><ConvergenceChart history={s?.history ?? []} exact={Math.PI} label="оценка π" /></Panel>
-        </div>
+        <Panel title="Сходимость"><ConvergenceChart history={s?.history ?? []} exact={Math.PI} label="оценка π" height={352} /></Panel>
       </div>
       <Panel title="Гистограмма оценок по пакетам из 1000 испытаний">
         <Histogram bins={bins} height={200} refLines={[{ v: Math.PI, label: 'π' }]} xLabel="оценка π по пакету" />

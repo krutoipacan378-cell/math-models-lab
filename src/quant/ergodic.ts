@@ -16,13 +16,27 @@ async function open(base: string) {
 const i64 = (a: number[] | Int32Array, d: number[]) => new ort.Tensor('int64', BigInt64Array.from(a as number[], (x) => BigInt(x)), d)
 const upper = (e: number[], z: number) => { let a = 0, b = e.length; while (a < b) { const m = (a + b) >> 1; if (e[m] <= z) a = m + 1; else b = m } return a }
 
+/** Последние 96 доходностей → токены и час открытия следующей свечи, как при обучении. */
+function encode(r: Float64Array, t: number, { ctx, vol, edges }: Meta) {
+  const tok: number[] = [], hr: number[] = [], sec = Math.floor(t / 1000), n = r.length
+  for (let i = n - ctx; i < n; i++) { let v = 0; for (let k = i - vol; k < i; k++) v += (r[k] * r[k]) / vol; tok.push(upper(edges, r[i] / Math.max(1e-5, Math.sqrt(v)))); hr.push(Math.floor((sec - (n - 1 - i) * 300) / 3600) % 24) }
+  return { tok, hr, sec }
+}
+export type Explain = { tok: number[]; prob: Float32Array; vals: number[]; sigma: number; device: string }
+/** Один проход сети без симуляции: что она прочитала и какое распределение следующего шага выдала. Для страницы «Как это работает». */
+export async function explain(asset: string, r: Float64Array, t: number, base: string): Promise<Explain> {
+  P ??= open(base); P.catch(() => { P = null }); const { s, m, device } = await P, { tok, hr } = encode(r, t, m), n = r.length
+  const o = await s.run({ tok: i64(tok, [1, m.ctx]), hour: i64(hr, [1, m.ctx]), coin: i64([m.coins.indexOf(asset)], [1]), past: new ort.Tensor('float32', new Float32Array(0), [2 * m.layers, 1, m.heads, 0, m.d / m.heads]) })
+  let v = 0; for (let k = n - m.vol; k < n; k++) v += (r[k] * r[k]) / m.vol
+  return { tok, prob: Float32Array.from((await o.prob.getData()) as Float32Array), vals: m.vals.map((x) => x.reduce((a, b) => a + b, 0) / x.length), sigma: Math.max(1e-5, Math.sqrt(v)), device }
+}
+
 export async function rollout({ asset, r, t, N, seed, base, onStep }: { asset: string; r: Float64Array; t: number; N: number; seed: number; base: string; onStep?: (k: number) => void }) {
   P ??= open(base); P.catch(() => { P = null }); const { s, m, device } = await P
   const c = m.coins.indexOf(asset), n = r.length, { ctx, h: H, vol, edges, vals } = m, SUB = vals[0].length
   if (c < 0) throw new Error('Ergodic-1 обучена только на монетах.')
   if (n < ctx + vol) throw new Error('Мало истории для Ergodic-1.')
-  const tok: number[] = [], hr: number[] = [], sec = Math.floor(t / 1000)
-  for (let i = n - ctx; i < n; i++) { let v = 0; for (let k = i - vol; k < i; k++) v += (r[k] * r[k]) / vol; tok.push(upper(edges, r[i] / Math.max(1e-5, Math.sqrt(v)))); hr.push(Math.floor((sec - (n - 1 - i) * 300) / 3600) % 24) } // час открытия следующей свечи, как при обучении
+  const { tok, hr, sec } = encode(r, t, m)
   const empty = new ort.Tensor('float32', new Float32Array(0), [2 * m.layers, 1, m.heads, 0, m.d / m.heads])
   const pre = await s.run({ tok: i64(tok, [1, ctx]), hour: i64(hr, [1, ctx]), coin: i64([c], [1]), past: empty })
   const p0 = (await pre.prob.getData()) as Float32Array, k0 = (await pre.present.getData()) as Float32Array

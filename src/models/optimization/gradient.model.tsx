@@ -106,7 +106,7 @@ function View({ params: p, setParams }: ViewProps<P>) {
       <Panel><PlaybackBar pb={pb} n={n} label={`шаг ${k}`} /></Panel>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <Panel title="Линии уровня и траектории (клик — новая стартовая точка)">
-          <div className="mb-1"><Legend items={runs.map((r) => ({ label: r.name, color: r.color }))} /></div>
+          <div className="mb-2.5"><Legend items={runs.map((r) => ({ label: r.name, color: r.color }))} /></div>
           <CanvasPlot view={v} height={460} square deps={[grid, runs, k]} cursor="crosshair" xLabel="x" yLabel="y"
             onClick={(x, y) => setParams({ x0: +x.toFixed(2), y0: +y.toFixed(2) })}
             onPointer={(x, y) => [`x = ${fmt(x, 3)}, y = ${fmt(y, 3)}`, `f = ${fmt(fn.f(x, y), 4)}`]}
@@ -141,36 +141,34 @@ function View({ params: p, setParams }: ViewProps<P>) {
               ctx.fillStyle = pal.fg; ctx.beginPath(); ctx.arc(sc.sx(p.x0), sc.sy(p.y0), 4, 0, 7); ctx.fill()
             }} />
           {(colored || field || p.stepColor) && grid && (
-            <div className="mt-2 space-y-1.5">
+            <div className="mt-4 space-y-2">
               {colored && <Colorbar name={cm} label="f(x, y)" value={(t) => fieldValueAt(grid, t)} fmt={(x) => fmt(x, 2)} />}
               {field && <Colorbar name={cm} label="|∇f|" value={field.val} fmt={(x) => fmt(x, 2)} />}
               {p.stepColor && <Colorbar name={cm} label="шаг" value={(t) => t * p.steps} fmt={(x) => String(Math.round(x))} />}
             </div>
           )}
         </Panel>
-        <div className="flex flex-col gap-4">
-          <Panel title="Итог по методам" bodyClass="p-0">
-            <table className="w-full text-[13px]">
-              <thead className="text-left text-[13px] tracking-wide text-fg-3"><tr><th className="px-3 py-2 font-medium">метод</th><th className="px-2 font-medium">сейчас (x, y)</th><th className="px-2 font-medium">f</th><th className="px-3 text-right font-medium">сошёлся</th></tr></thead>
+          <Panel title={curve.log ? 'f − f_min по итерациям (лог. шкала)' : 'f по итерациям'} actions={<CsvButton rows={() => curve.rows} />}>
+            <LineChartBox data={curve.rows} x="k" height={430} xLabel="итерация" logY={curve.log} yDomain={curve.log ? [1e-12, 'auto'] : undefined}
+              series={runs.map((r) => ({ key: r.key, name: r.name, color: r.color }))} legend={false} refX={[{ v: k, color: 'var(--fg-3)' }]} />
+          </Panel>
+      </div>
+          <Panel title="Итог по методам">
+            <div className="overflow-x-auto"><table className="lt">
+              <thead><tr><th>метод</th><th className="r">сейчас (x, y)</th><th className="r">f</th><th className="r">сошёлся</th></tr></thead>
               <tbody>{runs.map((r) => {
                 const i = Math.min(k, r.path.length - 1)
                 return (
-                  <tr key={r.key} className="border-t border-line">
-                    <td className="px-3 py-2"><span className="mr-1.5 inline-block h-2 w-2 rounded-full" style={{ background: r.color }} />{r.name}</td>
-                    <td className="num px-2">{fmt(r.path[i][0], 4)}, {fmt(r.path[i][1], 4)}</td>
-                    <td className="num px-2">{fmt(r.vals[i], 4)}</td>
-                    <td className="num px-3 text-right">{r.diverged > 0 ? <span className="text-bad">разошёлся на {r.diverged}</span> : r.converged > 0 ? `за ${r.converged} шаг.` : r.key === 'sgd' ? 'шумит' : 'нет'}</td>
+                  <tr key={r.key}>
+                    <td><i className="key" style={{ background: r.color }} />{r.name}</td>
+                    <td className="r whitespace-nowrap">{fmt(r.path[i][0], 4)}, {fmt(r.path[i][1], 4)}</td>
+                    <td className="r whitespace-nowrap">{fmt(r.vals[i], 4)}</td>
+                    <td className="r whitespace-nowrap">{r.diverged > 0 ? <span className="text-bad">разошёлся на {r.diverged}</span> : r.converged > 0 ? `за ${r.converged} шаг.` : r.key === 'sgd' ? 'шумит' : 'нет'}</td>
                   </tr>
                 )
               })}</tbody>
-            </table>
+            </table></div>
           </Panel>
-          <Panel title={curve.log ? 'f − f_min по итерациям (лог. шкала)' : 'f по итерациям'} actions={<CsvButton rows={() => curve.rows} />}>
-            <LineChartBox data={curve.rows} x="k" height={250} xLabel="итерация" logY={curve.log} yDomain={curve.log ? [1e-12, 'auto'] : undefined}
-              series={runs.map((r) => ({ key: r.key, name: r.name, color: r.color }))} legend={false} refX={[{ v: k, color: 'var(--fg-3)' }]} />
-          </Panel>
-        </div>
-      </div>
     </>
   )
 }

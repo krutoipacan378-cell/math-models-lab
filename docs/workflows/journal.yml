@@ -1,0 +1,36 @@
+# Открытый журнал прогнозов. Чтобы включить: положить этот файл в .github/workflows/journal.yml ветки main (см. README).
+# Каждые 2 часа записывает новые прогнозы и исходы закончившихся. Ветка data только дополняется.
+name: Журнал прогнозов
+on:
+  schedule:
+    - cron: '7 */2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: journal
+  cancel-in-progress: false
+jobs:
+  write:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Ветка data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin data; then
+            git fetch origin data && git worktree add ../data origin/data && git -C ../data checkout -B data
+          else
+            git worktree add --detach ../data && git -C ../data checkout --orphan data && git -C ../data rm -rfq .
+          fi
+      - name: Исходы и новые прогнозы
+        run: node scripts/journal.ts ../data/journal
+      - name: Сохранить
+        run: |
+          cd ../data && git add journal && git diff --cached --quiet && exit 0
+          git commit -m "журнал $(date -u +'%Y-%m-%d %H:%M')" && git push origin data

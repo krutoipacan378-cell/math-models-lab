@@ -1,6 +1,6 @@
 /** Раздел «Alt Data»: терминал альтернативных данных. Маршруты #/alt и #/alt/<раздел>. */
 import './alt.css'
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, DataTable, ErrorBox, KeyGate, KpiTile, KV, Loading, SidePanel, SourceBar, StaleNote, fmtDur, fmtNum, fmtPct, fmtUTC, toneCls, useAltData, useNow, type Col, type DataState, type SourceInfo } from './components'
 import { KEY_DOCS, hasKey, type KeyName } from './config'
 import type { MapPoint } from './AltMap'
@@ -21,32 +21,40 @@ const PositioningScreen = lazy(() => import('./screens/Positioning'))
 
 type Section = { id: string; label: string; title: string; about: string; sources: { name: string; href: string; note: string }[]; keys?: KeyName[]; ready?: boolean }
 export const SECTIONS: Section[] = [
-  { id: 'events', label: 'Events', title: 'События мира', about: 'Новости, которые двигают рынок (захваты судов, санкции, удары, ставки), и природные события — на карте и в ленте.', sources: [{ name: 'USGS', href: 'https://earthquake.usgs.gov', note: 'без ключа' }, { name: 'NASA EONET', href: 'https://eonet.gsfc.nasa.gov', note: 'без ключа' }, { name: 'GDELT DOC 2.0', href: 'https://www.gdeltproject.org', note: 'без ключа' }], ready: true },
-  { id: 'ships', label: 'Ships', title: 'Суда и проливы', about: 'Трафик через ключевые проливы: суда в день, отклонение от нормы, типы судов.', sources: [{ name: 'IMF PortWatch', href: 'https://portwatch.imf.org', note: 'без ключа, раз в неделю' }], ready: true },
-  { id: 'jets', label: 'Jets', title: 'Авиация и бизнес-джеты', about: 'Пассажиры аэропортов США по дням, рейсы Европы и аэропорты бизнес-авиации: сравнение с прошлым годом.', sources: [{ name: 'TSA', href: 'https://www.tsa.gov/travel/passenger-volumes', note: 'без ключа, по будням' }, { name: 'EUROCONTROL', href: 'https://ansperformance.eu/data/', note: 'без ключа, раз в месяц' }], ready: true },
-  { id: 'orbit', label: 'Orbit', title: 'Спутники', about: 'Где спутники пролетают сейчас и когда пройдут над проливами, портами и хранилищами нефти.', sources: [{ name: 'CelesTrak', href: 'https://celestrak.org', note: 'орбиты обновляются несколько раз в сутки, без ключа' }], ready: true },
-  { id: 'positioning', label: 'Positioning', title: 'Позиционирование (COT)', about: 'Нетто-позиции крупных спекулянтов и хеджеров по фьючерсам.', sources: [{ name: 'CFTC Commitments of Traders', href: 'https://publicreporting.cftc.gov', note: 'еженедельно, данные на вторник, без ключа' }], ready: true },
-  { id: 'prediction', label: 'Prediction', title: 'Рынки предсказаний', about: 'Вероятности событий по ставкам на игровые деньги: ФРС, рецессия, S&P 500, крипта, геополитика.', sources: [{ name: 'Manifold', href: 'https://manifold.markets', note: 'игровые деньги, без ключа, реальное время' }], ready: true },
-  { id: 'attention', label: 'Attention', title: 'Внимание публики', about: 'Просмотры статей Википедии по компаниям и темам как прокси интереса.', sources: [{ name: 'Wikimedia Pageviews API', href: 'https://wikimedia.org/api/rest_v1/', note: 'дневные данные, задержка ~1 сутки, без ключа' }], ready: true },
-  { id: 'insiders', label: 'Insiders', title: 'Сделки инсайдеров', about: 'Покупки и продажи акций менеджментом (Form 4).', sources: [{ name: 'Yahoo Finance (формы SEC)', href: 'https://finance.yahoo.com', note: 'без ключа, раз в день' }], ready: true },
-  { id: 'power', label: 'Power', title: 'Электроэнергия', about: 'Выработка и спрос на электроэнергию в США по регионам и видам топлива.', sources: [{ name: 'U.S. EIA · EIA-930', href: 'https://www.eia.gov/electricity/gridmonitor/', note: 'без ключа, раз в день' }], ready: true },
+  { id: 'events', label: 'События', title: 'События мира', about: 'Новости, которые двигают рынок (захваты судов, санкции, удары, ставки), и природные события — на карте и в ленте.', sources: [{ name: 'USGS', href: 'https://earthquake.usgs.gov', note: 'без ключа' }, { name: 'NASA EONET', href: 'https://eonet.gsfc.nasa.gov', note: 'без ключа' }, { name: 'GDELT DOC 2.0', href: 'https://www.gdeltproject.org', note: 'без ключа' }], ready: true },
+  { id: 'ships', label: 'Суда', title: 'Суда и проливы', about: 'Трафик через ключевые проливы: суда в день, отклонение от нормы, типы судов.', sources: [{ name: 'IMF PortWatch', href: 'https://portwatch.imf.org', note: 'без ключа, раз в неделю' }], ready: true },
+  { id: 'jets', label: 'Авиация', title: 'Авиация и бизнес-джеты', about: 'Пассажиры аэропортов США по дням, рейсы Европы и аэропорты бизнес-авиации: сравнение с прошлым годом.', sources: [{ name: 'TSA', href: 'https://www.tsa.gov/travel/passenger-volumes', note: 'без ключа, по будням' }, { name: 'EUROCONTROL', href: 'https://ansperformance.eu/data/', note: 'без ключа, раз в месяц' }], ready: true },
+  { id: 'orbit', label: 'Спутники', title: 'Спутники', about: 'Где спутники пролетают сейчас и когда пройдут над проливами, портами и хранилищами нефти.', sources: [{ name: 'CelesTrak', href: 'https://celestrak.org', note: 'орбиты обновляются несколько раз в сутки, без ключа' }], ready: true },
+  { id: 'positioning', label: 'Позиции', title: 'Позиционирование (COT)', about: 'Нетто-позиции крупных спекулянтов и хеджеров по фьючерсам.', sources: [{ name: 'CFTC Commitments of Traders', href: 'https://publicreporting.cftc.gov', note: 'еженедельно, данные на вторник, без ключа' }], ready: true },
+  { id: 'prediction', label: 'Предсказания', title: 'Рынки предсказаний', about: 'Вероятности событий по ставкам на игровые деньги: ФРС, рецессия, S&P 500, крипта, геополитика.', sources: [{ name: 'Manifold', href: 'https://manifold.markets', note: 'игровые деньги, без ключа, реальное время' }], ready: true },
+  { id: 'attention', label: 'Внимание', title: 'Внимание публики', about: 'Просмотры статей Википедии по компаниям и темам как прокси интереса.', sources: [{ name: 'Wikimedia Pageviews API', href: 'https://wikimedia.org/api/rest_v1/', note: 'дневные данные, задержка ~1 сутки, без ключа' }], ready: true },
+  { id: 'insiders', label: 'Инсайдеры', title: 'Сделки инсайдеров', about: 'Покупки и продажи акций менеджментом (Form 4).', sources: [{ name: 'Yahoo Finance (формы SEC)', href: 'https://finance.yahoo.com', note: 'без ключа, раз в день' }], ready: true },
+  { id: 'power', label: 'Энергия', title: 'Электроэнергия', about: 'Выработка и спрос на электроэнергию в США по регионам и видам топлива.', sources: [{ name: 'U.S. EIA · EIA-930', href: 'https://www.eia.gov/electricity/gridmonitor/', note: 'без ключа, раз в день' }], ready: true },
 ]
 
+const GLYPH: Record<string, string> = {
+  overview: 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z', events: 'M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12ZM2 8h12M8 2c2.2 2 2.2 10 0 12M8 2c-2.2 2-2.2 10 0 12', ships: 'M2 10h12l-1.6 3.5H3.6zM4.5 10V6.5h7V10M8 6.5v-4',
+  jets: 'M8 1.8v12.4M8 6 1.8 9.6M8 6l6.2 3.6M8 11.6l-2.6 2M8 11.6l2.6 2', orbit: 'M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM2.6 11.6c-1.8-2.4 7-9.6 10.3-7.5 2.6 2.4-7.4 10-10.3 7.5Z', positioning: 'M3 13.5V8M6.3 13.5v-11M9.6 13.5V6M13 13.5v-4',
+  prediction: 'M2.5 11a5.5 5.5 0 0 1 11 0M8 11l2.6-3.6M1.8 13.5h12.4', attention: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8ZM8 9.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6Z', insiders: 'M8 7.5A2.6 2.6 0 1 0 8 2.3a2.6 2.6 0 0 0 0 5.2ZM2.8 13.7c.5-2.6 2.6-4 5.2-4s4.700 1.400 5.200 4', power: 'M9 1.800 3.500 9H7.500L7 14.200 12.500 7H8.500z',
+}
+const Glyph = ({ id }: { id: string }) => <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={GLYPH[id]} /></svg>
+
 export default function AltApp({ sub }: { sub: string }) {
-  const sec = SECTIONS.find((s) => s.id === sub)
+  const sec = SECTIONS.find((s) => s.id === sub), nav = useRef<HTMLElement>(null)
+  // на телефоне выбранный раздел всегда виден в строке разделов
+  useEffect(() => { const n = nav.current, a = n?.querySelector<HTMLElement>('[aria-current]'); if (n && a) n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2 }, [sub])
   return (
     <div className="alt-root">
-      <div className="flex items-center gap-3 border-b border-[var(--alt-line)] px-[var(--gutter)] py-2">
-        <span className="num text-[13px] font-semibold text-[var(--alt-fg)]">ALT<span className="alt-acc">/</span>DATA</span>
-        <span className="alt-cap hidden sm:inline">терминал альтернативных данных · только реальные публичные источники</span>
-      </div>
-      <nav className="alt-tabs px-[var(--gutter)]" aria-label="Разделы Alt Data">
-        <a href="#/alt" className="alt-tab" aria-current={!sec ? 'page' : undefined}>Overview</a>
-        {SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id} className="alt-tab" aria-current={sec?.id === s.id ? 'page' : undefined}>{s.label}{!s.ready && <span className="soon">soon</span>}</a>)}
+      <nav className="alt-tabs" aria-label="Разделы Alt Data" ref={nav}>
+        <a href="#/alt" className="alt-tab" aria-current={!sec ? 'page' : undefined}><Glyph id="overview" />Обзор</a>
+        {SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id} className="alt-tab" title={s.title} aria-current={sec?.id === s.id ? 'page' : undefined}><Glyph id={s.id} />{s.label}{!s.ready && <span className="soon">скоро</span>}</a>)}
       </nav>
-      {sec?.id !== 'orbit' && <div className="px-[var(--gutter)] pt-4"><RefreshButton key={sec?.id ?? ''} alt /></div>}
-      <div className="px-[var(--gutter)] py-4">
-        {sec?.id === 'events' ? <Suspense fallback={<Loading what="Events" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="Ships" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="Orbit" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="Attention" />}><AttentionScreen /></Suspense> : sec?.id === 'prediction' ? <Suspense fallback={<Loading what="Prediction" />}><PredictionScreen /></Suspense> : sec?.id === 'jets' ? <Suspense fallback={<Loading what="Jets" />}><JetsScreen /></Suspense> : sec?.id === 'power' ? <Suspense fallback={<Loading what="Power" />}><PowerScreen /></Suspense> : sec?.id === 'insiders' ? <Suspense fallback={<Loading what="Insiders" />}><InsidersScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="Positioning" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-acc">Overview</a></div> : <Overview />}
+      <div className="alt-page">
+        <div className="alt-top">
+          <div><h1>{sec?.title ?? 'Альтернативные данные'}</h1><p>{sec?.about ?? 'Терминал альтернативных данных: только реальные публичные источники. Здесь землетрясения USGS, дневные цены рынков и ключи API.'}</p></div>
+          {sec?.id !== 'orbit' && <RefreshButton key={sec?.id ?? ''} alt />}
+        </div>
+        {sec?.id === 'events' ? <Suspense fallback={<Loading what="события" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="суда" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="спутники" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="внимание" />}><AttentionScreen /></Suspense> : sec?.id === 'prediction' ? <Suspense fallback={<Loading what="предсказания" />}><PredictionScreen /></Suspense> : sec?.id === 'jets' ? <Suspense fallback={<Loading what="авиация" />}><JetsScreen /></Suspense> : sec?.id === 'power' ? <Suspense fallback={<Loading what="энергия" />}><PowerScreen /></Suspense> : sec?.id === 'insiders' ? <Suspense fallback={<Loading what="инсайдеры" />}><InsidersScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="позиции" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-link">Обзор</a></div> : <Overview />}
       </div>
     </div>
   )
@@ -56,7 +64,7 @@ export default function AltApp({ sub }: { sub: string }) {
 function ComingSoon({ s }: { s: Section }) {
   return (
     <>
-      <Box title={`${s.label} · ${s.title}`} right={<span className="num text-[13px] text-[var(--alt-warn)]">COMING SOON</span>}>
+      <Box title={s.title} right={<span className="num text-[13px] text-[var(--alt-warn)]">В разработке</span>}>
         <div className="px-4 py-5">
           <div className="max-w-[640px] text-[13px] leading-relaxed text-[var(--alt-fg-2)]">{s.about}</div>
           <div className="alt-cap mt-4 mb-1.5">Планируемый источник</div>
@@ -77,7 +85,7 @@ const USGS_URL = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_
 const DAY = 86400000
 
 /** сильнее толчок — ярче точка (размер на карте тоже растёт) */
-const magColor = (m: number) => (m >= 6 ? 'var(--fg)' : m >= 5 ? 'var(--fg-2)' : m >= 4 ? 'var(--fg-3)' : 'var(--ctl)')
+const magColor = (m: number) => (m >= 6 ? 'var(--r8)' : m >= 5 ? 'var(--r6)' : m >= 4 ? 'var(--r5)' : 'var(--r3)')
 
 function Overview() {
   const q = useAltData<USGS, { gen: number; list: Quake[] }>(USGS_URL, 5 * 60000, (raw) => {
@@ -96,10 +104,7 @@ function Overview() {
   const close = useCallback(() => setPick(null), [])
 
   return (
-    <div className="space-y-3">
-      <div className="text-[13px] text-[var(--alt-fg-3)]">
-        Обзор проверяет основу раздела на живых данных без ключей: землетрясения USGS (карта, KPI, таблица, панель деталей) и рынки из дневных цен сайта.
-      </div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <QuakeBlock st={q} pick={pick} setPick={setPick} />
       <MarketsBlock />
       <KeysBlock />
@@ -131,29 +136,25 @@ function QuakeBlock({ st, pick, setPick }: { st: DataState<{ gen: number; list: 
     { key: 'time', label: 'Время UTC', get: (x) => x.time, render: (x) => fmtUTC(x.time, false).replace(' UTC', '') },
     { key: 'mag', label: 'M', align: 'r', get: (x) => x.mag, render: (x) => <span className={x.mag >= 5 ? 'font-semibold' : ''}>{x.mag.toFixed(1)}</span> },
     { key: 'depth', label: 'Глуб., км', align: 'r', get: (x) => x.depth, render: (x) => x.depth.toFixed(0) },
-    { key: 'place', label: 'Место', get: (x) => x.place, mono: false },
+    { key: 'place', label: 'Место', get: (x) => x.place, mono: false, render: (x) => <span className="block max-w-[215px] truncate" title={x.place}>{x.place}</span> },
   ], [])
   const src: SourceInfo = { name: 'USGS Earthquake Hazards Program · M2.5+ за 7 дней', href: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php', dataTime: st.data?.gen ?? null, fetchedAt: st.fetchedAt, delayNote: 'лента USGS обновляется каждую минуту; событие появляется через ~2–20 мин после толчка', status: st.status === 'error' ? 'error' : st.stale ? 'stale' : st.status === 'loading' ? 'loading' : 'ok' }
 
   return (
-    <Box title="Монитор · землетрясения мира (живые данные)" right={<button type="button" className="alt-btn" onClick={st.reload}>Обновить</button>}>
-      <div className="py-2">
+    <Box title="Землетрясения мира, живые данные" right={<button type="button" className="alt-btn" onClick={st.reload}>Обновить</button>}>
+      <div className="alt-b">
         {st.status === 'error' ? <ErrorBox source="USGS earthquake feed" error={st.error} onRetry={st.reload} /> : st.status === 'loading' || !k ? <Loading what="USGS" /> : (
-          <div className="space-y-3">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5">
             <StaleNote st={st} />
             <div className="alt-grid-kpi">
               <KpiTile label="M2.5+ за 24 ч" value={k.n24} change={k.ch24} changeLabel="к пред. 24 ч" spark={k.spark24} tone="neutral" />
               <KpiTile label="M4.5+ за 7 дней" value={k.n45} spark={k.spark45} tone="neutral" sub="по дням" />
-              <KpiTile label="Сильнейшее за 7 дней" value={'M ' + k.top.mag.toFixed(1)} spark={k.sparkMax} tone="neutral" sub={k.top.place} />
+              <KpiTile label="Сильнейшее за 7 дней" value={'M\u00A0' + k.top.mag.toFixed(1)} spark={k.sparkMax} tone="neutral" sub={k.top.place} />
               <KpiTile label="Последнее событие" value={fmtDur(now - k.latest.time)} sub={`M ${k.latest.mag.toFixed(1)} · ${k.latest.place}`} />
             </div>
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <div className="alt-box"><Suspense fallback={<div style={{ height: 420 }}><Loading what="карта" /></div>}><AltMap points={points} onPick={setPick} selected={pick} height={420} /></Suspense></div>
-              <div className="alt-box"><DataTable rows={list} cols={cols} rowKey={(x) => x.id} onRow={(x) => setPick(x.id)} selected={pick} initialSort={{ key: 'mag', dir: 'desc' }} maxHeight={420} /></div>
-            </div>
-            <div className="num flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[var(--alt-fg-3)]">
-              {[[2.5, 'M2.5–4'], [4, 'M4–5'], [5, 'M5–6'], [6, 'M6+']].map(([m, l]) => <span key={l} className="flex items-center gap-1.5"><span className="inline-block h-2 w-2 rounded-full" style={{ background: magColor(m as number) }} />{l}</span>)}
-              <span>· медианная глубина {k.depthMed.toFixed(0)} км · событий в ленте {list.length}</span>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3.5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+              <div className="min-w-0 overflow-hidden rounded-xl border border-line"><Suspense fallback={<div style={{ height: 500 }}><Loading what="карта" /></div>}><AltMap points={points} onPick={setPick} selected={pick} height="clamp(320px, 56vh, 500px)" legend={<>{[[2.5, 'M2.5–4'], [4, 'M4–5'], [5, 'M5–6'], [6, 'M6+']].map(([m, l]) => <span key={l}><i className="alt-dot" style={{ color: magColor(m as number) }} />{l}</span>)}<p>Медианная глубина {k.depthMed.toFixed(0)} км, событий в ленте {list.length}</p></>} /></Suspense></div>
+              <div className="min-w-0 overflow-hidden rounded-xl border border-line"><DataTable rows={list} cols={cols} rowKey={(x) => x.id} onRow={(x) => setPick(x.id)} selected={pick} initialSort={{ key: 'mag', dir: 'desc' }} maxHeight={500} /></div>
             </div>
           </div>
         )}
@@ -178,8 +179,8 @@ function QuakeDetails({ x }: { x: Quake }) {
         ['Тип', x.type],
         ['Обновлено (UTC)', fmtUTC(x.updated)],
       ]} />
-      <div className="px-3 py-3"><a href={x.url} target="_blank" rel="noopener noreferrer" className="alt-btn inline-block">Карточка события на USGS ↗</a></div>
-      <div className="px-3 pb-3 text-[13px] text-[var(--alt-fg-3)]">Источник: USGS. Параметры могут уточняться в течение часов после события.</div>
+      <div className="px-[var(--alt-pad)] py-3"><a href={x.url} target="_blank" rel="noopener noreferrer" className="alt-btn inline-block">Карточка события на USGS</a></div>
+      <div className="px-[var(--alt-pad)] pb-3 text-[13px] text-[var(--alt-fg-3)]">Источник: USGS. Параметры могут уточняться в течение часов после события.</div>
     </>
   )
 }
@@ -221,10 +222,10 @@ function MarketsBlock() {
   if (fresh.length) srcs.push({ name: 'Binance Futures · живая цена акций, фондов и металлов (' + fresh.length + ')', href: 'https://www.binance.com', dataTime: Math.max(...fresh.map((r) => Date.parse(r.s.liveAt!))), delayNote: 'цена контракта, приведённая к уровню Yahoo; вне торгов США — последнее закрытие', status: 'ok' })
   if (live.length) srcs.push({ name: 'Binance · дневные свечи крипты (' + live.map((r) => r.ticker).join(', ') + ')', href: 'https://www.binance.com', dataTime: lTime, delayNote: 'текущая дневная свеча, цена на момент загрузки', status: 'ok' })
   return (
-    <Box title="Рынки · дневные цены (таблица со спарклайнами)">
-      <div className="py-2">
+    <Box title="Рынки, дневные цены">
+      <div className="alt-b">
         {M.loading ? <Loading what="цены" /> : !rows.length ? <ErrorBox source="файлы цен сайта (Yahoo Finance)" error={M.error || 'нет данных'} /> : (
-          <div className="alt-box"><DataTable rows={rows} cols={cols} rowKey={(r) => r.id} onRow={(r) => setPick(r.id)} selected={pick} initialSort={{ key: 'd1', dir: 'desc' }} /></div>
+          <div className="alt-bleed"><DataTable rows={rows} cols={cols} rowKey={(r) => r.id} onRow={(r) => setPick(r.id)} selected={pick} initialSort={{ key: 'd1', dir: 'desc' }} /></div>
         )}
         <SourceBar sources={srcs} />
       </div>
@@ -251,7 +252,7 @@ function AssetDetails({ r }: { r: MRow }) {
         ['Дата данных', r.last],
         ['Источник', r.src],
       ]} />
-      <div className="px-3 py-3"><a href={'#/m/asset-analysis'} onClick={() => { try { const k = 'mml:params:asset-analysis', p = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...p, profile: r.id, mode: 'real' })) } catch { /* без сохранения */ } }} className="alt-btn inline-block">Полный анализ актива →</a></div>
+      <div className="px-[var(--alt-pad)] py-3"><a href={'#/m/asset-analysis'} onClick={() => { try { const k = 'mml:params:asset-analysis', p = JSON.parse(localStorage.getItem(k) || '{}'); localStorage.setItem(k, JSON.stringify({ ...p, profile: r.id, mode: 'real' })) } catch { /* без сохранения */ } }} className="alt-btn inline-block">Полный анализ актива</a></div>
     </>
   )
 }
@@ -260,15 +261,15 @@ function AssetDetails({ r }: { r: MRow }) {
 const LOADED_AT = Date.now()
 function KeysBlock() {
   return (
-    <Box title="Ключи API · config.js">
-      <div className="py-2">
-        <div className="alt-box overflow-x-auto">
-          <table className="alt-table">
+    <Box title="Ключи API, файл config.js">
+      <div className="alt-b">
+        <div className="alt-scroll">
+          <table className="alt-table is-plain">
             <thead><tr><th>Ключ</th><th>Экран</th><th>Статус</th><th>Где получить бесплатно</th></tr></thead>
             <tbody>{KEY_DOCS.map((d) => (
-              <tr key={d.key} style={{ cursor: 'default' }}>
+              <tr key={d.key}>
                 <td className="num">{d.key}</td>
-                <td className="num">{d.screen}{!d.required && <span className="text-[var(--alt-fg-3)]"> · необяз.</span>}</td>
+                <td className="num">{d.screen}{!d.required && <span className="text-fg-3">, необяз.</span>}</td>
                 <td className="num">{hasKey(d.key) ? <span className="alt-up">✓ задан</span> : <span className={d.required ? 'alt-down' : 'text-[var(--alt-fg-3)]'}>✗ не задан</span>}</td>
                 <td><a href={d.where} target="_blank" rel="noopener noreferrer" className="alt-acc hover:underline">{d.where.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')}</a> <span className="text-[var(--alt-fg-3)]">— {d.how}</span></td>
               </tr>))}</tbody>

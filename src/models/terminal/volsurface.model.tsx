@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { Surface3D } from '../../components/Surface3D'
-import { CsvButton, Panel, Segmented, StatsCard } from '../../components/ui'
+import { CsvButton, Note, Panel, Segmented } from '../../components/ui'
 import { LineChartBox } from '../../components/charts'
+import { Cap, Stats } from './parts'
 import { blackScholes, type OptType } from '../../lib/finance'
 import { linspace } from '../../lib/stats'
 import { fmt, pct } from '../../lib/format'
@@ -51,30 +52,30 @@ function View({ params: p, setParam }: ViewProps<P>) {
   const atm1y = impliedVol(p, 1, 1), rr = impliedVol(p, 0.9, 1) - impliedVol(p, 1.1, 1), bf = (impliedVol(p, 0.9, 1) + impliedVol(p, 1.1, 1)) / 2 - atm1y
   const atmOpt = blackScholes(p.S, p.S, p.r, atm1y, 1, p.type as OptType)
   return (
-    <>
-      <div className="border-l-2 border-line pl-3 py-2 text-[13px] text-fg-2"><b>Модельные данные:</b> поверхность строится по параметрам модели (уровень, наклон, кривизна) из панели слева — это учебная модель, а не рыночные котировки опционов.</div>
-      <StatsCard items={[
-        { label: 'ATM IV · 1M', value: pct(impliedVol(p, 1, 1 / 12), 2), tone: 'accent' },
-        { label: 'ATM IV · 1Y', value: pct(atm1y, 2), hint: `${p.type === 'call' ? 'колл' : 'пут'} ATM 1Y = ${fmt(atmOpt.price, 4)}` },
-        { label: 'Skew 90/110 · 1Y', value: (rr >= 0 ? '+' : '') + fmt(rr * 100, 2) + ' vol', hint: 'IV(90%) − IV(110%)' },
-        { label: 'Butterfly · 1Y', value: fmt(bf * 100, 2) + ' vol', hint: 'кривизна улыбки' },
-        { label: 'Арбитраж', value: calArb + butArb === 0 ? 'нет' : `${calArb + butArb} узл.`, tone: calArb + butArb ? 'bad' : 'good', hint: `календарный ${calArb} · бабочка ${butArb}` },
+    <div className="tm">
+      <Note><b>Модельные данные:</b> поверхность строится по параметрам модели (уровень, наклон, кривизна) из панели слева — это учебная модель, а не рыночные котировки опционов.</Note>
+      <Stats items={[
+        { label: 'ATM IV, 1 мес.', value: pct(impliedVol(p, 1, 1 / 12), 2), tone: 'accent' },
+        { label: 'ATM IV, 1 год', value: pct(atm1y, 2), hint: `${p.type === 'call' ? 'колл' : 'пут'} ATM 1Y = ${fmt(atmOpt.price, 4)}` },
+        { label: 'Skew 90/110, 1 год', value: (rr >= 0 ? '+' : '') + fmt(rr * 100, 2) + ' vol', hint: 'IV(90%) − IV(110%)' },
+        { label: 'Butterfly, 1 год', value: fmt(bf * 100, 2) + ' vol', hint: 'кривизна улыбки' },
+        { label: 'Арбитраж', value: calArb + butArb === 0 ? 'нет' : `${calArb + butArb} узл.`, tone: calArb + butArb ? 'bad' : 'good', hint: `календарный ${calArb}, бабочка ${butArb}` },
       ]} />
-      <Panel title={`Поверхность · ${surf.z}`} actions={<Segmented value={p.surface} options={SURF.map((s) => ({ value: s.value, label: s.label }))} onChange={(v) => setParam('surface', v)} />}>
-        <Surface3D xs={ms} ys={Ts} z={z} xLabel="страйк K/S" yLabel="срок T, лет" zLabel={surf.z} xFmt={(v) => pct(v, 0)} yFmt={(v) => fmt(v, 2)} zFmt={surf.f} height={500}
-          markers={[{ x: 1, y: Math.min(2, Math.max(0.05, p.sliceT)), z: z[Math.round(((p.sliceT - 0.05) / 1.95) * 29)][16], label: 'ATM · срез' }]} />
+      <Panel title={<Cap sub={surf.z}>Поверхность</Cap>} actions={<Segmented value={p.surface} options={SURF.map((s) => ({ value: s.value, label: s.label }))} onChange={(v) => setParam('surface', v)} />}>
+        <Surface3D xs={ms} ys={Ts} z={z} xLabel="страйк K/S" yLabel="срок T, лет" zLabel={surf.z} xFmt={(v) => pct(v, 0)} yFmt={(v) => fmt(v, 2)} zFmt={surf.f} height={560}
+          markers={[{ x: 1, y: Math.min(2, Math.max(0.05, p.sliceT)), z: z[Math.round(((p.sliceT - 0.05) / 1.95) * 29)][16], label: 'ATM, срез' }]} />
       </Panel>
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title={`Улыбка волатильности · T = ${fmt(p.sliceT, 2)}`} actions={<CsvButton rows={() => smileRows} />}>
-          <LineChartBox data={smileRows} x="m" height={240} xLabel="страйк K/S" xFmt={(v) => pct(v, 0)} refX={[{ v: 1, label: 'ATM' }]}
+      <div className="tm-2">
+        <Panel title={<Cap sub={`T = ${fmt(p.sliceT, 2)}`}>Улыбка волатильности</Cap>} actions={<CsvButton rows={() => smileRows} />}>
+          <LineChartBox data={smileRows} x="m" height={280} xLabel="страйк K/S" xFmt={(v) => pct(v, 0)} refX={[{ v: 1, label: 'ATM' }]}
             series={[{ key: 'iv', name: `T = ${fmt(p.sliceT, 2)}`, color: 'var(--accent)', width: 2.5 }, { key: 'iv3m', name: '3M', color: 'var(--s1)', dash: true }, { key: 'iv2y', name: '2Y', color: 'var(--s3)', dash: true }]} />
         </Panel>
         <Panel title="Срочная структура" actions={<CsvButton rows={() => termRows} />}>
-          <LineChartBox data={termRows} x="T" height={240} xLabel="срок, лет"
+          <LineChartBox data={termRows} x="T" height={280} xLabel="срок, лет"
             series={[{ key: 'atm', name: 'ATM', color: 'var(--accent)', width: 2.5 }, { key: 'put90', name: 'страйк 90%', color: 'var(--s8)' }, { key: 'call110', name: 'страйк 110%', color: 'var(--s3)' }]} />
         </Panel>
       </div>
-    </>
+    </div>
   )
 }
 

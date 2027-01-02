@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { defineModel, type ViewProps } from '../types'
 import { useSim } from '../../hooks/useWorker'
 import { RunControls } from '../../components/RunControls'
@@ -49,24 +50,24 @@ function View({ params: p }: ViewProps<P>) {
         <Panel title="Распределение убытков портфеля">
           <Histogram bins={s?.hist ?? []} height={300} xLabel="убыток (положительный = потеря)" shade={(x0) => s && x0 >= s.VaR}
             refLines={s ? [{ v: s.VaR, label: 'VaR' }, { v: s.CVaR, label: 'CVaR', color: 'var(--bad)' }] : []} />
-          <div className="mt-1 text-[13px] text-fg-3">Другим тоном — хвост за VaR; CVaR — средний убыток в этом хвосте.</div>
+          <div className="cap">Другим тоном — хвост за VaR; CVaR — средний убыток в этом хвосте.</div>
         </Panel>
-        <Panel title="Сходимость VaR (МК)"><ConvergenceChart history={s?.history ?? []} exact={p.dist === 'normal' ? pVaR : null} label="VaR" height={276} /></Panel>
+        <Panel title="Сходимость VaR (МК)"><ConvergenceChart history={s?.history ?? []} exact={p.dist === 'normal' ? pVaR : null} label="VaR" height={300} /></Panel>
       </div>
       <Panel title="Корреляции, Холецкий и вклад в риск">
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div><div className="mb-1 text-[13px] text-fg-3">Корреляционная матрица R</div><Tex display tex={`R = \\begin{pmatrix}${corr.map((r) => r.map((c) => c.toFixed(2)).join('&')).join('\\\\')}\\end{pmatrix}`} /></div>
-          <div><div className="mb-1 text-[13px] text-fg-3">Разложение Холецкого R = LLᵀ</div>{L ? <Tex display tex={`L = \\begin{pmatrix}${L.map((r) => r.map((c) => c.toFixed(3)).join('&')).join('\\\\')}\\end{pmatrix}`} /> : '—'}</div>
+        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-3">
+          <div><div className="sub">Корреляционная матрица R</div><Tex display tex={`R = \\begin{pmatrix}${corr.map((r) => r.map((c) => c.toFixed(2)).join('&')).join('\\\\')}\\end{pmatrix}`} /></div>
+          <div><div className="sub">Разложение Холецкого R = LLᵀ</div>{L ? <Tex display tex={`L = \\begin{pmatrix}${L.map((r) => r.map((c) => c.toFixed(3)).join('&')).join('\\\\')}\\end{pmatrix}`} /> : '—'}</div>
           <div>
-            <div className="mb-1 text-[13px] text-fg-3">Вклад активов в σ портфеля (Эйлер)</div>
+            <div className="sub">Вклад активов в σ портфеля (Эйлер)</div>
             {comp.map((c, i) => (
-              <div key={i} className="mb-1 grid grid-cols-[60px_1fr_60px] items-center gap-2 text-[13px]">
-                <span className="text-fg-2">Актив {i + 1}</span>
-                <div className="h-2.5 " style={{ width: Math.max(0, (c / sdP) * 100) + '%', background: `var(--s${i + 1})` }} />
-                <span className="num text-right">{pct(c / sdP, 1)}</span>
+              <div key={i} className="share" style={{ '--k': `var(--s${i + 1})`, '--w': Math.max(0, (c / sdP) * 100) + '%' } as CSSProperties}>
+                <span>Актив {i + 1}</span>
+                <i />
+                <span>{pct(c / sdP, 1)}</span>
               </div>
             ))}
-            <div className="mt-1 text-[13px] text-fg-3">Веса после нормировки: {w.map((x) => pct(x, 0)).join(' / ')}</div>
+            <div className="cap">Веса после нормировки: {w.map((x) => pct(x, 0)).join(' / ')}</div>
           </div>
         </div>
       </Panel>

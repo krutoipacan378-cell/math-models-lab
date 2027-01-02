@@ -13,6 +13,8 @@ function worker() {
   }
   return w
 }
+export type { Explain } from './ergodic'
+export const explain = (h: Hist) => new Promise<import('./ergodic').Explain>((ok, no) => { const id = ++seq; wait.set(id, { ok: (r) => ok((r as unknown as { explain: import('./ergodic').Explain }).explain), no }); worker().postMessage({ id, explain: true, asset: h.id, r: h.r.slice(-1000), t: h.t[h.t.length - 1], base: new URL(import.meta.env.BASE_URL, location.href).href }) })
 export type Ask = { model: ModelId; H: number; N: number; W?: number; R?: number; back?: number; cols?: number; rows?: number; step?: (k: number) => void }
 export type Forecast = Res & { h: Hist; model: ModelId; back: number; seed: number; H: number }
 /** Один прогноз. Случайность задана временем последней закрытой свечи: те же данные дают тот же результат. */

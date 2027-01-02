@@ -37,32 +37,30 @@ function View({ params: p }: ViewProps<P>) {
           <LineChartBox data={s?.sample ?? []} x="t" height={260} xLabel="ставка №" series={[0, 1, 2].map((j) => ({ key: 's' + j, name: LABELS[j], color: COLORS[j], width: 1.4 }))} refY={[{ v: 0 }]} />
         </Panel>
       </div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Panel title="Рост и просадки по стратегиям">
+      <Panel title="Рост и просадки по стратегиям">
           <div className="overflow-x-auto">
-            <table className="num w-full text-[13px]">
-              <thead><tr className="text-left text-[13px] tracking-wider text-fg-3"><th className="py-1 pr-3 font-normal">Стратегия</th><th className="pr-3 font-normal">f</th><th className="pr-3 font-normal">Медиана W_T</th><th className="pr-3 font-normal">10%…90%</th><th className="pr-3 font-normal">Ср. макс. просадка</th><th className="pr-3 font-normal">P(просадка ≥ 50%)</th><th className="font-normal">P(W_T &lt; W₀)</th></tr></thead>
+            <table className="lt">
+              <thead><tr><th>Стратегия</th><th className="r">f</th><th className="r">Медиана W<sub>T</sub></th><th className="r">10%…90%</th><th className="r">Ср. макс. просадка</th><th className="r">P(просадка ≥ 50%)</th><th className="r">P(W<sub>T</sub> &lt; W₀)</th></tr></thead>
               <tbody>
                 {(s?.stats ?? fs.map((f) => ({ f }))).map((x: any, j: number) => (
-                  <tr key={j} className="border-t border-line">
-                    <td className="py-1.5 pr-3 font-sans"><span style={{ color: COLORS[j] }}>■</span> {LABELS[j]}</td>
-                    <td className="pr-3">{pct(x.f, 1)}</td>
-                    <td className="pr-3">{x.medianFinal !== undefined ? '×' + fmt(x.medianFinal, 3) : '—'}</td>
-                    <td className="pr-3 text-fg-2">{x.q10 !== undefined ? `×${fmt(x.q10, 2)} … ×${fmt(x.q90, 2)}` : '—'}</td>
-                    <td className="pr-3">{x.avgDD !== undefined ? pct(x.avgDD, 1) : '—'}</td>
-                    <td className="pr-3">{x.pDD50 !== undefined ? pct(x.pDD50, 1) : '—'}</td>
-                    <td>{x.pBelow !== undefined ? pct(x.pBelow, 1) : '—'}</td>
+                  <tr key={j}>
+                    <td className="whitespace-nowrap"><i className="key" style={{ background: COLORS[j] }} />{LABELS[j]}</td>
+                    <td className="r">{pct(x.f, 1)}</td>
+                    <td className="r">{x.medianFinal !== undefined ? '×' + fmt(x.medianFinal, 3) : '—'}</td>
+                    <td className="r whitespace-nowrap">{x.q10 !== undefined ? `×${fmt(x.q10, 2)} … ×${fmt(x.q90, 2)}` : '—'}</td>
+                    <td className="r">{x.avgDD !== undefined ? pct(x.avgDD, 1) : '—'}</td>
+                    <td className="r">{x.pDD50 !== undefined ? pct(x.pDD50, 1) : '—'}</td>
+                    <td className="r">{x.pBelow !== undefined ? pct(x.pBelow, 1) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </Panel>
-        <Panel title="Скорость роста g(f) = E[ln(1 + f·X)]">
-          <LineChartBox data={gCurve} x="f" height={220} xLabel="доля капитала f" series={[{ key: 'g', name: 'g(f)' }]} refY={[{ v: 0 }]}
+      <Panel title="Скорость роста g(f) = E[ln(1 + f·X)]">
+          <LineChartBox data={gCurve} x="f" height={250} xLabel="доля капитала f" series={[{ key: 'g', name: 'g(f)' }]} refY={[{ v: 0 }]}
             refX={fs.map((f, j) => ({ v: f, label: LABELS[j], color: COLORS[j] }))} xFmt={(v) => pct(v, 0)} />
-        </Panel>
-      </div>
+      </Panel>
     </>
   )
 }
