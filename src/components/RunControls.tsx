@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { SimHandle } from '../hooks/useWorker'
 import { Button } from './ui'
 import { InfoButton } from './Info'
@@ -13,6 +14,9 @@ export function Ico({ d }: { d: 'play' | 'pause' | 'reset' }) {
 
 /** Run / Pause / Reset + прогресс для стохастических моделей. */
 export function RunControls({ sim, extra, disabled }: { sim: SimHandle; extra?: React.ReactNode; disabled?: boolean }) {
+  // симуляция стартует сама: при открытии сразу, после смены параметров через паузу. «Сброс» оставляет экран пустым до следующего изменения
+  const first = useRef(true), { start } = sim
+  useEffect(() => { if (disabled) return; const t = setTimeout(() => { first.current = false; start() }, first.current ? 60 : 350); return () => clearTimeout(t) }, [start, disabled])
   const pct = sim.total ? (sim.done / sim.total) * 100 : 0
   return (
     <div className="runbar">

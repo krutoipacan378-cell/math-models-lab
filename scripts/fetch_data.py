@@ -7,6 +7,7 @@
   public/data/prices/<id>.json   — 10 лет дневных OHLCV (цены скорректированы на сплиты и дивиденды)
   public/data/fundamentals.json  — мультипликаторы, аналитики, дата отчёта (только акции)
   public/data/crypto.json        — индекс страха и жадности, капитализация и объём (крипта)
+  public/data/quotes.json        — последнее и предыдущее закрытие по всем активам
   public/data/meta.json          — когда и что обновлено, ошибки
 
 Запуск локально:  python scripts/fetch_data.py        (нужен: pip install yfinance)
@@ -66,7 +67,9 @@ def fetch_coingecko(a):
     pr, vol = d["prices"], {int(x[0]) // 86400000: x[1] for x in d["total_volumes"]}
     days = {}
     for ms, px in pr:
-        days[datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m-%d")] = (px, vol.get(int(ms) // 86400000, 0))
+        # точка на полночь UTC это закрытие прошедших суток, а не начавшихся. Без сдвига ряд отстаёт от остальных на день
+        back = 3600 if ms % 86400000 < 3600000 else 0
+        days[datetime.fromtimestamp(ms / 1000 - back, timezone.utc).strftime("%Y-%m-%d")] = (px, vol.get(int(ms) // 86400000, 0))
     t = sorted(days)
     c = [r4(days[k][0]) for k in t]
     return {"id": a["id"], "symbol": a["cg"], "source": "CoinGecko (только цены закрытия, 365 дней)", "adjusted": False, "updated": NOW,
@@ -167,7 +170,11 @@ def extra_fundamentals(t, out):
             cols = sorted(q.columns)[-8:]
             def row(name):
                 return [clean(q.at[name, c]) if name in q.index else None for c in cols]
-            out["quarters"] = {"date": [c.strftime("%Y-%m-%d") for c in cols], "revenue": row("Total Revenue"), "netIncome": row("Net Income"),
+            # Yahoo переименовал строку выручки: берём первую, которая есть, иначе валовая прибыль плюс себестоимость
+            rev = next((row(k) for k in ("Total Revenue", "Operating Revenue") if k in q.index), None)
+            if rev is None:
+                rev = [g + c if g is not None and c is not None else None for g, c in zip(row("Gross Profit"), row("Cost Of Revenue"))]
+            out["quarters"] = {"date": [c.strftime("%Y-%m-%d") for c in cols], "revenue": rev, "netIncome": row("Net Income"),
                                "grossProfit": row("Gross Profit"), "operatingIncome": row("Operating Income"), "eps": row("Diluted EPS")}
     except Exception:
         pass
@@ -228,7 +235,22 @@ def fetch_crypto():
     return res
 
 
+def save_quotes():
+    """Короткая сводка для ленты и списка активов: последнее закрытие и предыдущее. Чтобы ради двух чисел не качать всю историю."""
+    q = {}
+    for a in CONFIG:
+        path = os.path.join(PRICES, a["id"] + ".json")
+        if not os.path.exists(path):
+            continue
+        p = json.load(open(path, encoding="utf-8"))
+        if len(p["c"]) > 1:
+            q[a["id"]] = [p["c"][-1], p["c"][-2], p["t"][-1]]
+    save(os.path.join(OUT, "quotes.json"), {"updated": NOW, "q": q})
+
+
 def main():
+    if "--quotes" in sys.argv:  # только пересобрать сводку из уже скачанных цен
+        return save_quotes()
     only = set(sys.argv[1:])
     os.makedirs(PRICES, exist_ok=True)
     meta_path = os.path.join(OUT, "meta.json")
@@ -265,6 +287,7 @@ def main():
                 print(f"{a['id']:7s} ОШИБКА новостей: {e}", file=sys.stderr)
         meta["assets"][a["id"]] = m
         time.sleep(0.4)
+    save_quotes()
     save(fund_path, fund)
     save(news_path, {"updated": NOW, "source": "Yahoo Finance (yfinance)", "items": news})
     save(os.path.join(OUT, "crypto.json"), fetch_crypto())

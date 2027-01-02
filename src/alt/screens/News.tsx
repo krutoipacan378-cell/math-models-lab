@@ -149,7 +149,7 @@ const LEVEL: Record<Level, { label: string; color: string; bars: number }> = {
 const hhmm = (t: number) => new Date(t).toISOString().slice(11, 16)
 /** время в списке: сегодня — ЧЧ:ММ, раньше — ДД.ММ и ЧЧ:ММ (всё в UTC) */
 const whenLabel = (t: number, now: number) => { const d = new Date(t).toISOString(); return d.slice(0, 10) === new Date(now).toISOString().slice(0, 10) ? d.slice(11, 16) : <>{d.slice(8, 10)}.{d.slice(5, 7)}<br />{d.slice(11, 16)}</> }
-const ago = (ms: number) => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? `${m} мин` : m < 1440 ? `${Math.floor(m / 60)} ч ${m % 60} мин` : `${Math.floor(m / 1440)} д` }
+const ago = (ms: number) => { const m = Math.max(0, Math.round(ms / MIN)); return m < 60 ? `${m} мин` : m < 1440 ? `${Math.floor(m / 60)} ч${m % 60 && m < 360 ? ` ${m % 60} мин` : ''}` : `${Math.floor(m / 1440)} д` }
 
 function Bars({ level }: { level: Level }) {
   const L = LEVEL[level]
@@ -157,14 +157,15 @@ function Bars({ level }: { level: Level }) {
 }
 
 /* ================================================================ */
-export default function News() {
+/** top: короткая сводка для обзора Alt Data, только самые важные сюжеты за сутки, без GDELT и без загрузки модели перевода. */
+export default function News({ top }: { top?: boolean } = {}) {
   const R = useAltData<Rules>(RULES_URL, 0, (m) => { if (!Array.isArray(m?.feeds) || !Array.isArray(m.topics) || !Array.isArray(m.triggers)) throw new Error('нет feeds/topics/triggers'); return m }, { timeoutMs: 15000 })
   const rules = R.data
   const { st: feeds, reload: reloadFeeds } = useFeeds(rules?.feeds)
 
   const [query, setQuery] = useState(() => { try { return localStorage.getItem(LSQ) || DEFAULT_Q } catch { return DEFAULT_Q } })
   const [draft, setDraft] = useState(query)
-  const g = useAltData<string, Item[]>(gdeltUrl(query), 5 * MIN, parseGdelt, { refreshMs: 5 * MIN, as: 'text', timeoutMs: 45000, validate: gdeltProblem })
+  const g = useAltData<string, Item[]>(top ? null : gdeltUrl(query), 5 * MIN, parseGdelt, { refreshMs: 5 * MIN, as: 'text', timeoutMs: 45000, validate: gdeltProblem })
   // GDELT: лимит 1 запрос в 5 с; ответ о лимите приходит без CORS → браузер видит «сбой сети». Повторяем с паузой.
   const [gTry, setGTry] = useState(0)
   useEffect(() => { setGTry(0) }, [query])
@@ -203,8 +204,9 @@ export default function News() {
 
   // перевод заголовков (как в «Анализе актива»): на компьютере модель грузится сама, на телефоне — по кнопке
   const ai = useNewsAI()
-  useEffect(() => { if (autoEnable()) enableNewsAI() }, [])
-  const visible = filtered.slice(0, 120)
+  useEffect(() => { if (!top && autoEnable()) enableNewsAI() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const best = useMemo(() => (top ? market.filter((s) => s.time > now - DAY).sort((a, b) => b.score - a.score || b.time - a.time).slice(0, 8) : []), [top, market, now])
+  const visible = top ? best : filtered.slice(0, 120)
   const ids = useMemo(() => visible.map((s) => ({ id: newsId(s.title, s.items[0].link), title: s.title })), [visible])
   useEffect(() => { if (ids.length) requestAnalysis(ids) }, [ids, ai.enabled])
   const ruOf = (s: Story) => ai.results[newsId(s.title, s.items[0].link)]?.ru
@@ -249,6 +251,18 @@ export default function News() {
 
   if (R.status === 'error') return <ErrorBox source="справочник alt/impact-map.json" error={R.error} onRetry={R.reload} />
   if (!rules) return <Loading what="справочник тем и лент" />
+
+  if (top) return (
+    <Box title="Что двигает рынок за сутки" right={<a className="alt-btn" href="#/alt/events">Все новости и карта</a>}>
+      {best.length ? <ul className="alt-top8">{best.map((s) => (
+        <li key={s.id}><a href={s.items[0].link} target="_blank" rel="noopener noreferrer">
+          <span className="pt-[4px]"><Bars level={s.level} /></span>
+          <span className="min-w-0"><span className="block text-[15px] font-medium leading-snug">{show(s)}</span>
+            <span className="num mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-fg-3"><span>{s.feeds[0]}{s.feeds.length > 1 && ` и ещё ${s.feeds.length - 1}`}, {ago(now - s.time)} назад</span>{s.topics.slice(0, 2).map((t) => <span key={t.id} className="alt-tag">{t.label}</span>)}</span></span>
+        </a></li>))}</ul> : <p className="px-[var(--alt-pad)] py-8 text-[14.5px] text-fg-2">{loadingFeeds ? 'Ленты отвечают.' : okFeeds ? 'За сутки рыночных новостей нет.' : 'Источник недоступен: ни одна лента не ответила.'}</p>}
+      <div className="px-[var(--alt-pad)] pb-3"><SourceBar sources={[summary]} /></div>
+    </Box>
+  )
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">

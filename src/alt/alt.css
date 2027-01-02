@@ -152,3 +152,16 @@
   .alt-story { grid-template-columns: 40px 14px minmax(0, 1fr); gap: 0 9px; }
 }
 @media (pointer: coarse) { .alt-map .maplibregl-ctrl-group button { width: 44px; height: 44px; } .alt-tab { height: 42px; } }
+/* обзор: важные сюжеты в две колонки, под ними двери в разделы */
+.alt-top8 { display: grid; padding: 6px var(--alt-pad) 10px; }
+.alt-top8 a { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; padding: 13px 0; }
+.alt-top8 a:hover b, .alt-top8 a:hover span:first-child { color: var(--accent); }
+.alt-top8 li + li { border-top: 1px solid var(--line); }
+@media (min-width: 1000px) { .alt-top8 { grid-template-columns: 1fr 1fr; column-gap: 40px; } .alt-top8 li:nth-child(2) { border-top: 0; } }
+.alt-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.alt-doors a { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 2px 13px; align-content: start; padding: 15px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: border-color var(--dur-1), background var(--dur-1); }
+.alt-doors a:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--surface-2); }
+.alt-doors span { grid-row: span 2; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
+.alt-doors b { font-size: 15px; font-weight: 600; }
+.alt-doors p { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 13.5px; line-height: 1.4; color: var(--fg-2); }
+@media (max-width: 640px) { .alt-doors { grid-template-columns: 1fr 1fr; gap: 8px; } .alt-doors a { grid-template-columns: 1fr; padding: 12px; } .alt-doors p { display: none; } }

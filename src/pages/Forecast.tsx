@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { REGISTRY } from '../lib/assets'
 import { usePersistentState } from '../lib/storage'
-import { hName, MODEL_NAME, money, pc, spc, useHist, when } from '../quant/data'
+import { hName, MODEL_NAME, money, pc, setAsset, spc, useAsset, useHist, when } from '../quant/data'
 import { race, type ModelId, type Summary } from '../quant/engine'
 import { Fan, type Levels } from '../quant/Fan'
 import { ask, EXAMPLES, type Answer } from '../quant/ask'
@@ -36,9 +37,8 @@ export function Forecast() {
       <section className="card q-top">
         <div className="q-top-a">
           <div className="min-w-0">
-            <h1 className="flex items-baseline gap-3"><span className="sr-only">Прогноз: </span><span className="q-name">{a.name}</span><span className="lg:hidden"><AssetPicker className="text-[18px]" /></span><span className="text-[15px] font-medium tracking-normal text-fg-3">{a.ticker}</span></h1>
-            {h && <p className="num mt-3 text-[30px] font-semibold leading-none tracking-[-0.03em]">{money(h.price)}<span className="ml-1.5 text-[18px] font-medium text-fg-3">$</span></p>}
-            {h && <p className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-fg-2"><span className={'pill ' + (ch >= 0 ? 'is-good' : 'is-bad')}>{spc(ch)}</span>{mode.kind === 'crypto' ? 'за сутки' : `за день, закрытие ${when(mode, h.t[h.t.length - 1])}`}</p>}
+            <h1 className="flex items-baseline gap-3"><span className="sr-only">Прогноз: </span><span className="q-name">{a.name}</span><span className="lg:hidden"><AssetPicker className="text-[18px]" /></span><span className="text-[15px] font-medium tracking-normal text-fg-3">{a.ticker}</span><Step /></h1>
+            {h && <p className="num mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] text-fg-2"><span className="mr-1 text-[28px] font-semibold leading-none tracking-[-0.03em] text-fg">{money(h.price)}<span className="ml-1 text-[17px] font-medium text-fg-3">$</span></span><span className={'pill ' + (ch >= 0 ? 'is-good' : 'is-bad')}>{spc(ch)}</span>{mode.kind === 'crypto' ? 'за сутки' : `за день, закрытие ${when(mode, h.t[h.t.length - 1])}`}</p>}
           </div>
           <div className={'q-top-p ' + (busy ? 'opacity-60' : '')}>
             {sum && h ? <>
@@ -111,6 +111,13 @@ export function Forecast() {
       </div>
     </div>
   )
+}
+
+/** Соседний актив: кнопками или клавишами [ и ]. */
+function Step() {
+  const a = useAsset(), go = (d: number) => { const i = REGISTRY.findIndex((x) => x.id === a.id); setAsset(REGISTRY[(i + d + REGISTRY.length) % REGISTRY.length].id) }, ref = useRef(go); ref.current = go
+  useEffect(() => { const on = (e: KeyboardEvent) => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || e.ctrlKey || e.metaKey || e.altKey) return; if (e.code === 'BracketLeft') ref.current(-1); else if (e.code === 'BracketRight') ref.current(1) }; addEventListener('keydown', on); return () => removeEventListener('keydown', on) }, [])
+  return <span className="ml-auto flex gap-1.5 self-center">{([[-1, 'Предыдущий актив, клавиша [', 'M10 3.5 5.5 8l4.500 4.500'], [1, 'Следующий актив, клавиша ]', 'M6 3.500 10.500 8 6 12.500']] as const).map(([d, t, p]) => <button key={d} type="button" className="step-btn" title={t} aria-label={t} onClick={() => go(d)}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={p} /></svg></button>)}</span>
 }
 
 /** Вывод о преимуществе: слова и две полосы одной шкалы, ход против издержек. */

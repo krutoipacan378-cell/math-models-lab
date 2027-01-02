@@ -2,14 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Panel } from '../components/ui'
 import { GROUP_LABEL, REGISTRY, type AssetGroup, type RegistryAsset } from '../lib/assets'
 import { usePersistentState } from '../lib/storage'
-import { loadHist, modeOf, money, NoForecast, pc, setAsset, spc, type Hist, type SummaryFile } from '../quant/data'
+import { change, loadHist, modeOf, money, NoForecast, pc, setAsset, spc, type Hist, type SummaryFile } from '../quant/data'
 import { hstat, Seg, useSeen } from '../quant/ui'
 import { forecast } from '../quant/useForecast'
 import { useFavs } from '../shell/favs'
 import { Star } from '../shell/Star'
 
-/** Изменение цены: у монет за сутки, у остальных за последний торговый день. */
-export const change = (h: Hist) => { const k = h.mode.kind === 'crypto' ? 289 : 2, ref = h.c[h.c.length - k]; return ref ? h.price / ref - 1 : 0 }
 
 type Cell = { h?: Hist; p?: number; lo?: number; hi?: number; vol?: number; note?: string }
 function Spark({ h }: { h: Hist }) {
@@ -58,9 +56,9 @@ export function Market({ stats, ready }: { stats: SummaryFile | null; ready: boo
   const by = (k: Key) => setSort(sort?.k === k ? (sort.d === -1 ? { k, d: 1 } : null) : { k, d: k === 'name' ? 1 : -1 })
   return (
     <Panel title="Рынок" actions={<>
-      <Seg label="Группа" value={g} set={setG} items={[['all', 'Все'], ['fav', 'Избранное'], ...ORDER.map((x) => [x, GROUP_LABEL[x]] as const)]} />
       <Seg label="Вид" value={view} set={setView} items={[['tiles', 'Плитки'], ['table', 'Таблица']] as const} />
     </>}>
+      <div className="mb-3"><Seg label="Группа" value={g} set={setG} items={[['all', 'Все'], ['fav', 'Избранное'], ...ORDER.map((x) => [x, GROUP_LABEL[x]] as const)]} /></div>
       <div ref={ref}>
         {!list.length ? <p className="py-6 text-[15px] text-fg-2">Здесь пусто. Отметь актив звёздочкой, и он появится тут.</p>
           : view === 'tiles' ? <div className="tiles">{list.map((a) => <Tile key={a.id} a={a} r={rows[a.id]} />)}</div>

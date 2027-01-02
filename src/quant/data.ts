@@ -84,6 +84,9 @@ export function useFile<T>(name: string | null): Load<T> {
   return s.name === name ? s : { data: null, error: '', loading: true }
 }
 
+/** Изменение цены: у монет за сутки, у остальных за последний торговый день. */
+export const change = (h: Hist) => { const k = h.mode.kind === 'crypto' ? 289 : 2, ref = h.c[h.c.length - k]; return ref ? h.price / ref - 1 : 0 }
+
 /* ───────── подписи ───────── */
 export const money = (v: number) => (v >= 1000 ? v.toLocaleString('ru-RU', { maximumFractionDigits: 0 }) : v >= 10 ? v.toFixed(2).replace('.', ',') : v.toPrecision(4).replace('.', ','))
 export const pc = (x: number, d = 1) => (x * 100).toFixed(d).replace('.', ',').replace('-', '−') + '\u00a0%'

@@ -10,6 +10,7 @@ import { assetById } from '../lib/assets'
 
 const AltMap = lazy(() => import('./AltMap'))
 const EventsScreen = lazy(() => import('./screens/EventsHub'))
+const TopNews = lazy(() => import('./screens/News'))
 const ShipsScreen = lazy(() => import('./screens/Ships'))
 const OrbitScreen = lazy(() => import('./screens/Orbit'))
 const AttentionScreen = lazy(() => import('./screens/Attention'))
@@ -51,7 +52,7 @@ export default function AltApp({ sub }: { sub: string }) {
       </nav>
       <div className="alt-page">
         <div className="alt-top">
-          <div><h1>{sec?.title ?? 'Альтернативные данные'}</h1><p>{sec?.about ?? 'Терминал альтернативных данных: только реальные публичные источники. Здесь землетрясения USGS, дневные цены рынков и ключи API.'}</p></div>
+          <div><h1>{sec?.title ?? 'Альтернативные данные'}</h1><p>{sec?.about ?? 'Новости, суда, самолёты, спутники, позиции фондов и сделки инсайдеров. Только реальные публичные источники.'}</p></div>
           {sec?.id !== 'orbit' && <RefreshButton key={sec?.id ?? ''} alt />}
         </div>
         {sec?.id === 'events' ? <Suspense fallback={<Loading what="события" />}><EventsScreen /></Suspense> : sec?.id === 'ships' ? <Suspense fallback={<Loading what="суда" />}><ShipsScreen /></Suspense> : sec?.id === 'orbit' ? <Suspense fallback={<Loading what="спутники" />}><OrbitScreen /></Suspense> : sec?.id === 'attention' ? <Suspense fallback={<Loading what="внимание" />}><AttentionScreen /></Suspense> : sec?.id === 'prediction' ? <Suspense fallback={<Loading what="предсказания" />}><PredictionScreen /></Suspense> : sec?.id === 'jets' ? <Suspense fallback={<Loading what="авиация" />}><JetsScreen /></Suspense> : sec?.id === 'power' ? <Suspense fallback={<Loading what="энергия" />}><PowerScreen /></Suspense> : sec?.id === 'insiders' ? <Suspense fallback={<Loading what="инсайдеры" />}><InsidersScreen /></Suspense> : sec?.id === 'positioning' ? <Suspense fallback={<Loading what="позиции" />}><PositioningScreen /></Suspense> : sec ? <ComingSoon s={sec} /> : sub && sub !== 'overview' ? <div className="py-10 text-center text-[var(--alt-fg-2)]">Раздел не найден. <a href="#/alt" className="alt-link">Обзор</a></div> : <Overview />}
@@ -105,8 +106,10 @@ function Overview() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <QuakeBlock st={q} pick={pick} setPick={setPick} />
+      <Suspense fallback={<Loading what="новости" />}><TopNews top /></Suspense>
+      <nav className="alt-doors" aria-label="Разделы">{SECTIONS.map((s) => <a key={s.id} href={'#/alt/' + s.id}><span><Glyph id={s.id} /></span><b>{s.title}</b><p>{s.about}</p></a>)}</nav>
       <MarketsBlock />
+      <QuakeBlock st={q} pick={pick} setPick={setPick} />
       <KeysBlock />
       <SidePanel open={!!quake} onClose={close} title={quake ? `M ${quake.mag.toFixed(1)} · ${quake.place}` : ''} subtitle={quake ? fmtUTC(quake.time) : ''}>
         {quake && <QuakeDetails x={quake} />}

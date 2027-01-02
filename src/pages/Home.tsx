@@ -5,13 +5,13 @@ import { GROUP_LABEL, REGISTRY, type AssetGroup, type RegistryAsset } from '../l
 import { NEWS_TARGETS, timeAgo, useNews } from '../lib/news'
 import { CATEGORIES } from '../models/categories'
 import { MODELS } from '../models/registry'
-import { hName, loadHist, MODEL_NAME, modeOf, money, NoForecast, pc, setAsset, spc, useHist, when, type Hist } from '../quant/data'
+import { change, hName, loadHist, MODEL_NAME, modeOf, money, NoForecast, pc, setAsset, spc, useHist, when, type Hist } from '../quant/data'
 import type { ModelId } from '../quant/engine'
 import { Fan } from '../quant/Fan'
 import { AssetPicker, horizonItems, hstat, Seg, strength, useChoice, useSeen } from '../quant/ui'
 import { cut, forecast, useForecast } from '../quant/useForecast'
 import { matchQuery } from '../shell/Side'
-import { change, Market } from './Market'
+import { Market } from './Market'
 
 const Terrain3D = lazy(() => import('../components/Terrain3D'))
 
