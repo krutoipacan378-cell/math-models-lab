@@ -4,7 +4,7 @@ import { StatsCard } from '../components/ui'
 import { usePersistentState } from '../lib/storage'
 import { hName, modeOf, MODEL_NAME, pc, setAsset, spc, useFile, type Detail, type Stat, type SummaryFile } from '../quant/data'
 import { Bell, Calib, Cover, Curves, One, Wall, type Done } from '../quant/checkviz'
-import { done, useJournal } from '../quant/journal'
+import { done, gaps, useJournal } from '../quant/journal'
 import { Advice, Signals } from '../quant/SignalsAdvice'
 import { blockCi, brier, coinTraders, logLoss, money as trade, reliability, wilson } from '../quant/score'
 import { AssetPicker, Ctl, horizonItems, hstat, Section, Seg, useChoice } from '../quant/ui'
@@ -46,7 +46,7 @@ export function Check() {
         { label: 'Логарифмическая ошибка', value: c4(st.logloss), hint: 'у монетки 0,6931, меньше значит лучше' },
       ]} />}
 
-      <Live wait={(j.book?.f ?? []).filter((f) => f.a === a.id && !j.book!.r.has(f.id)).length} live={live} state={j.state} mode={mode} H={mode.kind === 'crypto' ? 24 : 1} model={MODEL_NAME[model]} />
+      <Live gap={gaps(j.book, a.id, mode.kind === 'crypto' ? 24 : 1, 300)} wait={(j.book?.f ?? []).filter((f) => f.a === a.id && !j.book!.r.has(f.id)).length} live={live} state={j.state} mode={mode} H={mode.kind === 'crypto' ? 24 : 1} model={MODEL_NAME[model]} />
 
       {hs && st && <>
         <div className="q-two">
@@ -78,14 +78,16 @@ export function Check() {
   )
 }
 
-function Live({ wait, live, state, mode, H, model }: { wait: number; live: Done; state: string; mode: ReturnType<typeof modeOf>; H: number; model: string }) {
+function Live({ gap, wait, live, state, mode, H, model }: { gap: ReturnType<typeof gaps>; wait: number; live: Done; state: string; mode: ReturnType<typeof modeOf>; H: number; model: string }) {
   const n = live.r.length, up = live.r.map((x) => x > 0), k = live.p.filter((p, i) => p > 0.5 === up[i]).length
+  const crypto = mode.kind === 'crypto', miss = crypto ? gap.miss : 0, late = crypto && gap.last > 0 && Date.now() / 1000 - gap.last > 4 * 3600
   return (
     <Section title="Открытый журнал" note="Прогноз записывается до того, как известен исход, и потом не меняется. Задним числом в журнал ничего не попадает.">
       {n ? <>
         <p className="text-[15.5px] leading-relaxed">{n < 200 ? `Рано судить: исходов ${n}.` : `Исходов ${n.toLocaleString('ru-RU')}.`} {model}, {hName(mode, H)}. Угадано {k}, это {pc(k / n)}, погрешность {pc(wilson(k, n)[0])} – {pc(wilson(k, n)[1])}. Брайер {c4(brier(live.p, up))}, логарифмическая ошибка {c4(logLoss(live.p, up))}.{wait > 0 && ` Ждут исхода: ${wait}.`}</p>
         <div className="mt-4"><Wall d={live} mode={mode} /></div>
       </> : <p className="q-weak mt-0!"><span className={'dot mr-2.5 inline-block align-middle ' + (wait ? 'is-on' : '')} />{state === 'wait' ? 'Загружаем журнал.' : state === 'none' ? 'Журнал ещё не начат: первая запись появится после запуска расписания. Ниже проверка на прошлых данных, в журнал она не входит.' : (wait ? `Записано прогнозов: ${wait}, исходов пока нет.` : 'По этому активу и модели записей пока нет.') + ' Ниже проверка на прошлых данных, в журнал она не входит.'}</p>}
+      {gap.last > 0 && <p className="q-cap">Последняя запись: {new Date(gap.last * 1000).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.{miss > 0 ? ` Пропущено сроков: ${miss}.` : crypto ? ' Пропусков нет.' : ''}{gap.errors > 0 && ` Источник цен не ответил: ${gap.errors} раз.`}{late && ' Журнал сейчас не пополняется.'} Пропуски остаются пропусками, задним числом их никто не заполняет.</p>}
     </Section>
   )
 }

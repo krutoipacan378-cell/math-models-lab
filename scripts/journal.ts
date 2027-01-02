@@ -1,5 +1,6 @@
 // Открытый журнал: прогноз записывается до исхода, строки только добавляются, задним числом ничего не пишется.
-// Запуск: node scripts/journal.ts <папка>   (GitHub Actions раз в 2 часа, docs/workflows/journal.yml)
+// Запуск: node scripts/journal.ts <папка>   (GitHub Actions каждые 30 минут, docs/workflows/journal.yml)
+// По монетам новый прогноз появляется, когда закончился прошлый: примерно раз в 2 часа. Частый запуск нужен, потому что расписание GitHub опаздывает.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { CRYPTO, DAILY, fitGarch, logReturns, simulate, summarize } from '../src/quant/engine.ts'
 
@@ -25,12 +26,18 @@ async function daily(yf: string): Promise<Bars> {
   return { t, c, src: 'Yahoo Finance', ses: [r.meta.currentTradingPeriod.regular.start, end] }
 }
 // всё, что уже записано
-const files = readdirSync(DIR).filter((f) => f.endsWith('.jsonl')).sort(), F = new Map<string, any>(), R = new Set<string>()
-for (const f of files) for (const l of readFileSync(`${DIR}/${f}`, 'utf8').split('\n')) if (l.trim()) { const x = JSON.parse(l); if (x.k === 'f') F.set(x.id, x); else R.add(x.id) }
+const files = readdirSync(DIR).filter((f) => f.endsWith('.jsonl')).sort(), F = new Map<string, any>(), R = new Set<string>(), busy = new Map<string, number>() // busy: когда кончается последний прогноз актива
+for (const f of files) for (const l of readFileSync(`${DIR}/${f}`, 'utf8').split('\n')) if (l.trim()) { const x = JSON.parse(l); if (x.k === 'f') { F.set(x.id, x); busy.set(x.a, Math.max(busy.get(x.a) ?? 0, x.t0 + x.H * 300)) } else if (x.k === 'r') R.add(x.id) }
 const out: any[] = [], at = new Date().toISOString(), rd = (x: number, d = 6) => +x.toFixed(d), hash = (s: string) => [...s].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) >>> 0, 7)
 for (const a of ASSETS) {
   const cr = a.group === 'crypto', mode = cr ? CRYPTO : DAILY, H = cr ? CRYPTO.def : H_DAY; if (!cr && !a.yf) continue
-  let b: Bars; try { b = cr ? await crypto(a.id, a.binance) : await daily(a.yf!) } catch (e) { console.log(a.id, 'нет данных:', (e as Error).message); continue }
+  let b: Bars; try { b = cr ? await crypto(a.id, a.binance) : await daily(a.yf!) } catch (e) {
+    const why = (e as Error).message; console.log(a.id, 'нет данных:', why)
+    // источник не ответил, а прогноз был нужен: остаётся запись о пропуске, задним числом её никто не заполнит
+    if (cr && now >= (busy.get(a.id) ?? 0)) out.push({ k: 'x', a: a.id, H, at, why: 'источник не ответил: ' + why })
+    else if (!cr) out.push({ k: 'x', a: a.id, H, at, why: 'источник не ответил: ' + why })
+    continue
+  }
   // исходы: обе цены берём из одного ряда, поэтому дивиденды и смена источника не искажают результат
   for (const f of F.values()) if (f.a === a.id && !R.has(f.id)) {
     const i = b.t.indexOf(f.t0), j = i < 0 ? -1 : i + f.H
@@ -39,6 +46,7 @@ for (const a of ASSETS) {
   }
   if (b.c.length < mode.ctx + 1) { console.log(a.id, 'мало истории', b.c.length); continue }
   const n = b.c.length, t0 = b.t[n - 1], id = `${a.id}-${H}-${t0}-${VER}`; if (F.has(id)) continue
+  if (cr && t0 < (busy.get(a.id) ?? 0)) continue // прошлый прогноз ещё не закончился: сроки не пересекаются
   if (!cr && now - t0 > 5 * 86400) continue // старый день: исход мог быть уже известен
   const r = logReturns(b.c).slice(-1000), g = cr && SUM[a.id]?.garch ? SUM[a.id].garch : fitGarch(r, !cr), p = simulate({ model: 'garch', r, H, N, seed: hash(id), volWin: mode.vol, garch: g, mu: g.mu }), s = summarize(p, H)
   // по дневным активам пишем, только пока следующая сессия не открылась. У фьючерсов перерыва почти нет: им даём 12 часов после полуночи UTC
@@ -46,6 +54,5 @@ for (const a of ASSETS) {
   out.push({ k: 'f', id, a: a.id, H, m: VER, at, t0, s0: +b.c[n - 1].toPrecision(8), p: rd(s.pUp, 4), q: s.q.map((x) => rd(x)), src: b.src })
 }
 if (out.length) appendFileSync(`${DIR}/${at.slice(0, 7)}.jsonl`, out.map((x) => JSON.stringify(x)).join('\n') + '\n')
-writeFileSync(`${DIR}/index.json`, JSON.stringify({ files: readdirSync(DIR).filter((f) => f.endsWith('.jsonl')).sort(), updated: at }))
-console.log('прогнозов', out.filter((x) => x.k === 'f').length, 'исходов', out.filter((x) => x.k === 'r').length)
-if (!out.length && !existsSync(`${DIR}/index.json`)) process.exit(1)
+if (out.length || !existsSync(`${DIR}/index.json`)) writeFileSync(`${DIR}/index.json`, JSON.stringify({ files: readdirSync(DIR).filter((f) => f.endsWith('.jsonl')).sort(), updated: at }))
+console.log('прогнозов', out.filter((x) => x.k === 'f').length, 'исходов', out.filter((x) => x.k === 'r').length, 'пропусков', out.filter((x) => x.k === 'x').length)

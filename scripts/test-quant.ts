@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { fitGarch, logReturns, race, simulate, summarize, touch, cells, raster, terminal } from '../src/quant/engine.ts'
 import { blockCi, money, ncdf, holm } from '../src/quant/score.ts'
 import { makeRng } from '../src/lib/rng.ts'
+import { gaps, parse } from '../src/quant/journal.ts'
 const g0 = makeRng(1), noise = (n: number, s: number) => Float64Array.from({ length: n }, () => s * g0.normal())
 
 test('случайное блуждание совпадает с точной формулой', () => {
@@ -40,3 +41,8 @@ test('на чистом шуме преимущества нет', () => {
 test('один seed даёт один результат', () => { const r = noise(200, 0.01), a = { model: 'boot' as const, r, H: 5, N: 100, seed: 4, volWin: 20 }; assert.deepEqual(simulate(a), simulate(a)) })
 test('поправка Холма не уменьшает p', () => { const p = [0.01, 0.04, 0.03]; holm(p).forEach((v, i) => assert.ok(v >= p[i])); assert.equal(holm(p)[0], 0.03) })
 test('лог-доходности', () => assert.ok(Math.abs(logReturns([100, 110])[0] - Math.log(1.1)) < 1e-12))
+test('журнал: пропущенные сроки видны, опоздание до получаса не пропуск', () => {
+  const f = (t0: number) => JSON.stringify({ k: 'f', id: 'btc-24-' + t0 + '-garch-1', a: 'btc', H: 24, m: 'garch-1', at: '', t0, s0: 1, p: 0.5, q: [], src: 'Binance' })
+  const b = parse([f(0), f(7500), f(7500 + 4 * 7200), JSON.stringify({ k: 'x', a: 'btc', H: 24, at: '', why: 'нет ответа' })].join('\n'))
+  assert.deepEqual(gaps(b, 'btc', 24, 300), { miss: 3, last: 36300, errors: 1 })
+})
