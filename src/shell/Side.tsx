@@ -17,7 +17,7 @@ const short = (s: string) => s.split(' · ')[0].replace(/ \(.*\)$/, '')
 const GROUPS: AssetGroup[] = ['crypto', 'stock', 'index', 'commodity', 'bond'], TONE: Record<AssetGroup, string> = { crypto: 'var(--s2)', stock: 'var(--s1)', index: 'var(--s3)', commodity: 'var(--s4)', bond: 'var(--s6)' }
 
 /** Левая панель: поиск и список. В лаборатории и терминале модели, в прогнозе и проверке активы. Поиск ищет и там и там. */
-export function Side({ kind, modelId, home, query, setQuery, onPick }: { kind: 'models' | 'assets'; modelId?: string; home?: boolean; query: string; setQuery: (q: string) => void; onPick?: () => void }) {
+export function Side({ kind, modelId, home, path, query, setQuery, onPick }: { kind: 'models' | 'assets'; modelId?: string; home?: boolean; path?: boolean; query: string; setQuery: (q: string) => void; onPick?: () => void }) {
   const quotes = useQuotes()
   const a = useAsset(), q = query.trim().toLowerCase(), favs = useFavs(), [shut, setShut] = usePersistentState<string[]>('side-shut', [])
   const assets = q ? REGISTRY.filter((x) => (x.name + ' ' + x.ticker + ' ' + x.id).toLowerCase().includes(q)) : kind === 'assets' ? REGISTRY : [], models = q ? MODELS.filter((m) => matchQuery(m, q)) : kind === 'models' ? MODELS : []
@@ -30,6 +30,7 @@ export function Side({ kind, modelId, home, query, setQuery, onPick }: { kind: '
     <>
       <label className="side-find"><Icon name="analyze" size={16} /><span className="sr-only">Поиск</span><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={kind === 'models' ? 'Поиск модели' : 'Поиск актива'} /></label>
       {!q && kind === 'models' && <a href="#/" onClick={onPick} className="side-a" aria-current={home ? 'page' : undefined}>Обзор платформы</a>}
+      {!q && kind === 'models' && <a href="#/path" onClick={onPick} className="side-a" aria-current={path ? 'page' : undefined}>С нуля до кванта</a>}
       {!q && kind === 'assets' && <a href="#/how" onClick={onPick} className="side-a">Как это работает</a>}
       {!q && kind === 'assets' && favs.length > 0 && Group({ id: 'fav', name: 'Избранное', color: 'var(--warn)', n: favs.length, children: REGISTRY.filter((x) => favs.includes(x.id)).map((x) => <li key={x.id}>{Asset(x)}</li>) })}
       {GROUPS.map((g) => { const items = assets.filter((x) => x.group === g); return items.length ? <div key={g}>{Group({ id: g, name: GROUP_LABEL[g], color: TONE[g], n: items.length, children: items.map((x) => <li key={x.id}>{Asset(x)}</li>) })}</div> : null })}

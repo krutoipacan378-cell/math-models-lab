@@ -8,7 +8,7 @@ export function Tex({ tex, display = false, className = '' }: { tex: string; dis
 }
 
 /** Длинная формула чуть уменьшается, чтобы влезть в плашку целиком (не мельче 13 px); дальше прокрутка. */
-function FitTex({ tex }: { tex: string }) {
+export function FitTex({ tex }: { tex: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return

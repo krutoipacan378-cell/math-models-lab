@@ -11,8 +11,9 @@ import { refreshNews } from '../lib/news'
 import { assetById } from '../lib/assets'
 
 /** Модели на реальных рыночных данных. */
-const REAL = new Set(['asset-analysis', 'backtest', 'compare', 'portfolio-risk', 'aladdin'])
+const REAL = new Set(['asset-analysis', 'backtest', 'compare', 'portfolio-risk', 'aladdin', 'benford', 'garch'])
 import { ExplanationBlock } from './Formula'
+import { PathNav } from '../pages/Path'
 
 export function ModelPage({ model }: { model: ModelDef<any> }) {
   const defaults = useMemo(() => defaultParams(model.paramsSchema), [model])
@@ -56,6 +57,7 @@ export function ModelPage({ model }: { model: ModelDef<any> }) {
         <div className="mp-main">
           <View params={params} setParam={setParam} setParams={setParams} model={model} />
           <Panel title="Объяснение"><ExplanationBlock ex={model.explanation} /></Panel>
+          <PathNav id={model.id} />
         </div>
       </div>
     </div>

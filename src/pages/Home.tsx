@@ -99,7 +99,7 @@ export function Catalog({ gone, inside }: { gone?: boolean; inside?: boolean }) 
       {gone && <p role="status" className="mb-5 rounded-xl border border-line bg-surface px-4 py-3">Этой модели больше нет. Ниже всё, что осталось.</p>}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div><H2 className="text-[26px] leading-tight md:text-[30px]">{plural(lab.length, 'модель', 'модели', 'моделей')} с ползунками</H2><p className="mt-1.5 max-w-[64ch] text-[15px] text-fg-2">Меняй параметры и смотри, что получится. Считается в браузере, результат сверяется с точной формулой.</p></div>
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск модели" placeholder="Найти: опцион, VaR, Марков" className="field w-full sm:w-[320px]" />
+        <div className="flex w-full flex-wrap gap-2.5 sm:w-auto"><a className="btn" href="#/path">Пройти по порядку</a><input type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Поиск модели" placeholder="Найти: опцион, VaR, Марков" className="field w-full sm:w-[300px]" /></div>
       </div>
       <div className="mb-4 mt-5 flex flex-wrap gap-2" role="group" aria-label="Раздел">
         <button type="button" className="chip" aria-pressed={cat === 'all'} onClick={() => setCat('all')}>Все</button>

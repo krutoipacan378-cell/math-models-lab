@@ -1,8 +1,13 @@
+import { readdirSync, readFileSync } from 'node:fs'
 // Проверка математики прогноза.  Запуск: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { fitGarch, logReturns, race, simulate, summarize, touch, cells, raster, terminal } from '../src/quant/engine.ts'
 import { blockCi, money, ncdf, holm } from '../src/quant/score.ts'
+import { corr, onDates, riskRow } from '../src/pages/riskcalc.ts'
+import { benford, chi2Sf, digit, fake, law } from '../src/models/stats/benfordCalc.ts'
+import { acf, ahead, gain, halfLife, params, path } from '../src/models/finance/garchCalc.ts'
+import { LESSONS } from '../src/models/path.ts'
 import { makeRng } from '../src/lib/rng.ts'
 import { gaps, parse } from '../src/quant/journal.ts'
 const g0 = makeRng(1), noise = (n: number, s: number) => Float64Array.from({ length: n }, () => s * g0.normal())
@@ -45,4 +50,34 @@ test('журнал: пропущенные сроки видны, опоздан
   const f = (t0: number) => JSON.stringify({ k: 'f', id: 'btc-24-' + t0 + '-garch-1', a: 'btc', H: 24, m: 'garch-1', at: '', t0, s0: 1, p: 0.5, q: [], src: 'Binance' })
   const b = parse([f(0), f(7500), f(7500 + 4 * 7200), JSON.stringify({ k: 'x', a: 'btc', H: 24, at: '', why: 'нет ответа' })].join('\n'))
   assert.deepEqual(gaps(b, 'btc', 24, 300), { miss: 3, last: 36300, errors: 1 })
+})
+test('карта связей: корреляция, бета и пропуски дат', () => {
+  const t = Array.from({ length: 101 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10)), g = makeRng(3), x = noise(100, 0.01), c = [100], c2 = [50]
+  for (let i = 0; i < 100; i++) { c.push(c[i] * (1 + x[i])); c2.push(c2[i] * (1 + 2 * x[i] + 0 * g())) }
+  const a = { t, c }, b = { t, c: c2 }, ra = onDates(a, t), rb = onDates(b, t), k = corr(rb, ra)!
+  assert.ok(Math.abs(k.r - 1) < 1e-9 && Math.abs(k.beta - 2) < 1e-9)
+  const cut = onDates({ t: t.filter((_, i) => i !== 50), c: c.filter((_, i) => i !== 50) }, t); assert.equal(cut.filter((v) => v !== v).length, 2)
+  assert.equal(corr(ra.slice(0, 40), rb.slice(0, 40)), null)
+  const r = riskRow('a', a, t, ra)!; assert.ok(r.dd <= 0 && r.va < 0 && r.worst <= r.va && Math.abs(r.beta! - 1) < 1e-9)
+})
+test('Бенфорд: закон, цифры, χ² и подмешанная выдумка', () => {
+  for (const k of [1, 2] as const) assert.ok(Math.abs(law(k).reduce((a, b) => a + b, 0) - 1) < 1e-12)
+  assert.deepEqual([digit(4720, 1), digit(4720, 2), digit(0.0391, 1), digit(0.0391, 2), digit(1e9, 1), digit(9999999, 1)], [4, 7, 3, 9, 1, 9])
+  assert.ok(Math.abs(chi2Sf(15.507, 8) - 0.05) < 1e-4 && Math.abs(chi2Sf(16.919, 9) - 0.05) < 1e-4 && Math.abs(chi2Sf(2, 8) - 0.98101) < 1e-4)
+  const g = makeRng(5), x = Array.from({ length: 20000 }, () => 10 ** (6 * g())), a = benford(x, 1)!, b = benford(fake(x, 1), 1)!
+  assert.ok(a.p > 0.001 && a.grade === 0, `χ² ${a.chi2}`); assert.ok(b.grade === 3 && b.p < 1e-6)
+})
+test('GARCH: срочная структура, память и правдоподобие', () => {
+  const g = makeRng(9), q = { mu: 0, omega: 2e-6, alpha: 0.1, beta: 0.88, nu: 6, n: 0 }, r = new Float64Array(6000); let v = 1e-4
+  for (let i = 0; i < r.length; i++) { const t = Math.sqrt(6 * ((g() || 1e-12) ** (-2 / 6) - 1)) * Math.cos(2 * Math.PI * g()); r[i] = Math.sqrt(v) * t * Math.sqrt(4 / 6); v = q.omega + q.alpha * r[i] ** 2 + q.beta * v }
+  const f = params(r), p = path(r, f); assert.ok(Math.abs(f.alpha - 0.1) < 0.04 && Math.abs(f.beta - 0.88) < 0.05, `${f.alpha} ${f.beta}`)
+  assert.ok(Math.abs(ahead(f, p, 1) - p.next) < 1e-15 && Math.abs(ahead(f, p, 5000) / p.long - 1) < 1e-6)
+  const h = halfLife(f); assert.ok(Math.abs((ahead(f, p, 1 + h) - p.long) / (p.next - p.long) - 0.5) < 1e-9)
+  assert.ok(gain(r, f) > 50); const a = acf(r.map(Math.abs), 10), b = acf(p.z.map(Math.abs), 10); assert.ok(a[0] > 0.08 && Math.abs(b[0]) < 0.05, `${a[0]} ${b[0]}`)
+  assert.ok(gain(r, params(r, { alpha: 0, beta: 0, nu: 6 })) < 0.5) // без памяти модель не может обойти постоянную волатильность
+})
+test('путь «С нуля до кванта»: каждая видимая модель стоит ровно один раз', () => {
+  const files = readdirSync('src/models', { recursive: true }).map(String).filter((f) => f.endsWith('.model.tsx')), ids = files.map((f) => readFileSync('src/models/' + f, 'utf8').match(/^ {2}id: '([^']+)'/m)![1])
+  const hidden = new Set([...readFileSync('src/models/registry.ts', 'utf8').match(/HIDDEN = new Set\(\[(.*?)\]/)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]))
+  assert.deepEqual(LESSONS.filter((l) => !l.href).map((l) => l.id).sort(), ids.filter((i) => !hidden.has(i)).sort())
 })

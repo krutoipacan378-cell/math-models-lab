@@ -3,6 +3,7 @@ import { REMOVED, modelById } from './models/registry'
 import { setTheme, useTheme } from './hooks/useTheme'
 import { ModelPage } from './components/ModelPage'
 import { Catalog, Home } from './pages/Home'
+import { Path } from './pages/Path'
 import { TerminalHome } from './pages/Terminal'
 import { Icon, Mark, type IconName } from './shell/icons'
 import { Palette } from './shell/Palette'
@@ -46,9 +47,9 @@ export default function App() {
   const [query, setQuery] = useState(''), [menu, setMenu] = useState(false), [find, setFind] = useState(false)
   const modelId = route.startsWith('m/') ? route.slice(2).split(/[?/]/)[0] : undefined
   const model = modelId && !REMOVED.has(modelId) ? modelById(modelId) : undefined
-  const head = route.split(/[/?]/)[0], how = head === 'how', models = head === 'models'
+  const head = route.split(/[/?]/)[0], how = head === 'how', models = head === 'models', path = head === 'path'
   const tab: Tab = how ? 'forecast' : modelId ? (model?.category === 'terminal' ? 'terminal' : 'lab') : NAV.find((n) => n.id === head)?.id ?? 'lab'
-  const title = how ? 'Как это работает' : model?.name ?? (modelId || models ? 'Модели' : tab === 'lab' ? '' : NAV.find((n) => n.id === tab)!.label)
+  const title = how ? 'Как это работает' : path ? 'С нуля до кванта' : model?.name ?? (modelId || models ? 'Модели' : tab === 'lab' ? '' : NAV.find((n) => n.id === tab)!.label)
   useEffect(() => { document.title = (title ? title + ' · ' : '') + 'ERGODIC' }, [title])
   useEffect(() => { setMenu(false); setQuery('') }, [route])
   // быстрый поиск: Ctrl+K везде, «/» вне полей ввода
@@ -66,7 +67,7 @@ export default function App() {
 
   const wait = <p className="page-air text-[15px] text-fg-2">Загружаем раздел.</p>
   const sub = route.replace(/^[^/]*\/?/, '')
-  const side = { kind: tab === 'forecast' || tab === 'check' ? 'assets' as const : 'models' as const, modelId: model?.id, home: tab === 'lab' && !modelId, query, setQuery }
+  const side = { kind: tab === 'forecast' || tab === 'check' ? 'assets' as const : 'models' as const, modelId: model?.id, home: tab === 'lab' && !modelId && !path && !models, path, query, setQuery }
   return (
     <div className="app">
       <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>К содержанию</a>
@@ -93,7 +94,7 @@ export default function App() {
       <div className="body">
         {tab !== 'analyze' && tab !== 'alt' && <aside className="side" aria-label="Список"><Side {...side} /></aside>}
         <main id="main" tabIndex={-1}>
-          {how ? <Suspense fallback={wait}><How /></Suspense> : model ? <ModelPage key={model.id} model={model} />
+          {how ? <Suspense fallback={wait}><How /></Suspense> : path ? <Path /> : model ? <ModelPage key={model.id} model={model} />
             : modelId || models ? <div className="page-dense"><Catalog gone={!!modelId} /></div>
             : tab === 'analyze' ? <Suspense fallback={wait}><Analyze sub={decode(sub)} /></Suspense>
             : tab === 'alt' ? <Suspense fallback={wait}><AltApp sub={sub} /></Suspense>
