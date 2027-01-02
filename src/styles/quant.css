@@ -181,3 +181,8 @@
 @media (max-width: 1000px) { .q-sec .qt td { white-space: nowrap; } }
 @media (max-width: 640px) { .q-ctl .seg, .q-acts .seg { flex-wrap: wrap; overflow: visible; max-width: 100%; } }
 @media (pointer: coarse) { .q-sec .sig td button, .q-sec .qt td button { min-height: 42px; } .q-answer { min-height: 84px; } }
+/* студия роликов: кадр слева, настройки справа */
+.studio { display: grid; gap: 20px; }
+.st-view { position: relative; display: grid; place-items: center; justify-self: center; width: min(100%, calc((100vh - 150px) * 9 / 16)); min-width: min(100%, 280px); aspect-ratio: 9 / 16; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: #05070C; color: #AEBACA; }
+.st-view canvas { display: block; width: 100%; height: 100%; } .st-view p { position: absolute; padding: 24px; text-align: center; font-size: 15px; }
+@media (min-width: 1024px) { .studio { grid-template-columns: auto minmax(0, 1fr); } .st-view { position: sticky; top: 112px; width: calc((100vh - 136px) * 9 / 16); } }

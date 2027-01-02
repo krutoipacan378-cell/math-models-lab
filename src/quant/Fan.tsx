@@ -12,8 +12,8 @@ import type { Forecast } from './useForecast'
 const hex = (s: string) => { const h = s.trim().replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) }
 const rgba = (c: string, a: number) => { const [r, g, b] = hex(c); return `rgba(${r},${g},${b},${a})` }
 /** Плавная шкала плотности из токенов --d0…--d5, начинается с цвета карточки; 256 ступеней. */
-export function densityRamp(): Uint8ClampedArray {
-  const cs = getComputedStyle(document.documentElement), st = ['--surface', '--d0', '--d1', '--d2', '--d3', '--d4', '--d5'].map((n) => hex(cs.getPropertyValue(n))), at = [0, 0.05, 0.18, 0.36, 0.58, 0.86, 1], out = new Uint8ClampedArray(256 * 3)
+export function densityRamp(own?: string[]): Uint8ClampedArray {
+  const cs = getComputedStyle(document.documentElement), st = (own ?? ['--surface', '--d0', '--d1', '--d2', '--d3', '--d4', '--d5'].map((n) => cs.getPropertyValue(n))).map(hex), at = [0, 0.05, 0.18, 0.36, 0.58, 0.86, 1], out = new Uint8ClampedArray(256 * 3)
   for (let i = 0; i < 256; i++) { const t = i / 255; let k = 0; while (k < 5 && t > at[k + 1]) k++; const u = (t - at[k]) / (at[k + 1] - at[k]); for (let c = 0; c < 3; c++) out[i * 3 + c] = st[k][c] + (st[k + 1][c] - st[k][c]) * u }
   return out
 }

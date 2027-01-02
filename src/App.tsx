@@ -13,6 +13,7 @@ import { Clock, Tape } from './shell/Tape'
 // тяжёлые разделы грузятся отдельно: карта MapLibre, симулятор, нейросеть
 const AltApp = lazy(() => import('./alt/AltApp'))
 const Forecast = lazy(() => import('./pages/Forecast').then((m) => ({ default: m.Forecast })))
+const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })))
 const How = lazy(() => import('./pages/How').then((m) => ({ default: m.How })))
 const Check = lazy(() => import('./pages/Check').then((m) => ({ default: m.Check })))
 const Analyze = lazy(() => import('./analyze/Analyze'))
@@ -47,9 +48,9 @@ export default function App() {
   const [query, setQuery] = useState(''), [menu, setMenu] = useState(false), [find, setFind] = useState(false)
   const modelId = route.startsWith('m/') ? route.slice(2).split(/[?/]/)[0] : undefined
   const model = modelId && !REMOVED.has(modelId) ? modelById(modelId) : undefined
-  const head = route.split(/[/?]/)[0], how = head === 'how', models = head === 'models', path = head === 'path'
+  const head = route.split(/[/?]/)[0], how = head === 'how', models = head === 'models', path = head === 'path', studio = head === 'studio' // студия роликов: только по прямой ссылке, в меню её нет
   const tab: Tab = how ? 'forecast' : modelId ? (model?.category === 'terminal' ? 'terminal' : 'lab') : NAV.find((n) => n.id === head)?.id ?? 'lab'
-  const title = how ? 'Как это работает' : path ? 'С нуля до кванта' : model?.name ?? (modelId || models ? 'Модели' : tab === 'lab' ? '' : NAV.find((n) => n.id === tab)!.label)
+  const title = how ? 'Как это работает' : path ? 'С нуля до кванта' : studio ? 'Студия' : model?.name ?? (modelId || models ? 'Модели' : tab === 'lab' ? '' : NAV.find((n) => n.id === tab)!.label)
   useEffect(() => { document.title = (title ? title + ' · ' : '') + 'ERGODIC' }, [title])
   useEffect(() => { setMenu(false); setQuery('') }, [route])
   // быстрый поиск: Ctrl+K везде, «/» вне полей ввода
@@ -67,7 +68,7 @@ export default function App() {
 
   const wait = <p className="page-air text-[15px] text-fg-2">Загружаем раздел.</p>
   const sub = route.replace(/^[^/]*\/?/, '')
-  const side = { kind: tab === 'forecast' || tab === 'check' ? 'assets' as const : 'models' as const, modelId: model?.id, home: tab === 'lab' && !modelId && !path && !models, path, query, setQuery }
+  const side = { kind: tab === 'forecast' || tab === 'check' ? 'assets' as const : 'models' as const, modelId: model?.id, home: tab === 'lab' && !modelId && !path && !models && !studio, path, query, setQuery }
   return (
     <div className="app">
       <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>К содержанию</a>
@@ -94,7 +95,7 @@ export default function App() {
       <div className="body">
         {tab !== 'analyze' && tab !== 'alt' && <aside className="side" aria-label="Список"><Side {...side} /></aside>}
         <main id="main" tabIndex={-1}>
-          {how ? <Suspense fallback={wait}><How /></Suspense> : path ? <Path /> : model ? <ModelPage key={model.id} model={model} />
+          {how ? <Suspense fallback={wait}><How /></Suspense> : studio ? <Suspense fallback={wait}><Studio /></Suspense> : path ? <Path /> : model ? <ModelPage key={model.id} model={model} />
             : modelId || models ? <div className="page-dense"><Catalog gone={!!modelId} /></div>
             : tab === 'analyze' ? <Suspense fallback={wait}><Analyze sub={decode(sub)} /></Suspense>
             : tab === 'alt' ? <Suspense fallback={wait}><AltApp sub={sub} /></Suspense>
