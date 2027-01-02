@@ -29,7 +29,7 @@ export const useStats = () => useFile<SummaryFile>('summary.json')
 export const hstat = (s: AssetStat | undefined, H: number): HStat | undefined => s?.h?.[H]
 /** Модель и горизонт: запоминаются отдельно для монет и для дневных активов. */
 export function useChoice() {
-  const a = useAsset(), mode = modeOf(a), st = useStats(), stat = st.data?.assets[a.id], def: ModelId = 'garch' // Ergodic-1 точнее по интервалам, но в браузере считается минуты: включается вручную
+  const a = useAsset(), mode = modeOf(a), st = useStats(), stat = st.data?.assets[a.id], def: ModelId = 'garch' // Ergodic-1 точнее по интервалам, но в браузере считается 10–15 секунд: включается вручную
   const [m, setM] = usePersistentState<Record<string, ModelId | 'auto'>>('q-model', {}), [h, setH] = usePersistentState<Record<string, number>>('q-h', {})
   const has = mode.kind === 'crypto' && !!stat?.h?.[24]?.m.ergo, pick = m[mode.kind] ?? 'auto', ok = pick !== 'auto' && (pick !== 'ergo' || has)
   const H = mode.horizons.includes(h[mode.kind]) ? h[mode.kind] : mode.def

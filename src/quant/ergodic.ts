@@ -10,7 +10,7 @@ async function open(base: string) {
   ort.env.wasm.wasmPaths = { wasm: new URL(wasmUrl, self.location.href).href, mjs: new URL(mjsUrl, self.location.href).href }; ort.env.wasm.numThreads = 1; ort.env.logLevel = 'error'
   const [m, b] = await Promise.all([fetch(base + 'data/quant/ergodic1.json').then((r) => { if (!r.ok) throw new Error('Модель Ergodic-1 не обучена.'); return r.json() as Promise<Meta> }), fetch(base + 'data/quant/ergodic1.onnx').then((r) => { if (!r.ok) throw new Error('Файл модели Ergodic-1 не загрузился.'); return r.arrayBuffer() })])
   const gpu = 'gpu' in self.navigator && !!(await (self.navigator as unknown as { gpu: { requestAdapter(): Promise<unknown> } }).gpu.requestAdapter().catch(() => null))
-  if (gpu) try { return { s: await ort.InferenceSession.create(b, { executionProviders: ['webgpu'] }), m, device: 'WebGPU' } } catch { /* ниже запасной вариант */ }
+  if (gpu) try { return { s: await ort.InferenceSession.create(b, { executionProviders: ['webgpu'], preferredOutputLocation: { present: 'gpu-buffer' } }), m, device: 'WebGPU' } } catch { /* ниже запасной вариант */ }
   return { s: await ort.InferenceSession.create(b, { executionProviders: ['wasm'] }), m, device: 'WASM' }
 }
 const i64 = (a: number[] | Int32Array, d: number[]) => new ort.Tensor('int64', BigInt64Array.from(a as number[], (x) => BigInt(x)), d)
@@ -31,6 +31,8 @@ export async function explain(asset: string, r: Float64Array, t: number, base: s
   return { tok, prob: Float32Array.from((await o.prob.getData()) as Float32Array), vals: m.vals.map((x) => x.reduce((a, b) => a + b, 0) / x.length), sigma: Math.max(1e-5, Math.sqrt(v)), device }
 }
 
+/** Память внимания на 128 путей занимает около 60 МБ. Она остаётся на видеокарте между шагами: копирование туда и обратно стоило минут. */
+const BATCH = 128
 export async function rollout({ asset, r, t, N, seed, base, onStep }: { asset: string; r: Float64Array; t: number; N: number; seed: number; base: string; onStep?: (k: number) => void }) {
   P ??= open(base); P.catch(() => { P = null }); const { s, m, device } = await P
   const c = m.coins.indexOf(asset), n = r.length, { ctx, h: H, vol, edges, vals } = m, SUB = vals[0].length
@@ -39,8 +41,8 @@ export async function rollout({ asset, r, t, N, seed, base, onStep }: { asset: s
   const { tok, hr, sec } = encode(r, t, m)
   const empty = new ort.Tensor('float32', new Float32Array(0), [2 * m.layers, 1, m.heads, 0, m.d / m.heads])
   const pre = await s.run({ tok: i64(tok, [1, ctx]), hour: i64(hr, [1, ctx]), coin: i64([c], [1]), past: empty })
-  const p0 = (await pre.prob.getData()) as Float32Array, k0 = (await pre.present.getData()) as Float32Array
-  const paths = new Float32Array(N * H), rng = mulberry32(seed), B = Math.min(N, 512), dh = m.d / m.heads, lay = 2 * m.layers, one = k0.length / lay
+  const p0 = (await pre.prob.getData()) as Float32Array, k0 = (await pre.present.getData(true)) as Float32Array
+  const paths = new Float32Array(N * H), rng = mulberry32(seed), B = Math.min(N, BATCH), dh = m.d / m.heads, lay = 2 * m.layers, one = k0.length / lay
   for (let o = 0; o < N; o += B) {
     const b = Math.min(B, N - o), kv = new Float32Array(one * lay * b), hist = new Float64Array(b * vol), cum = new Float64Array(b), cur = new Int32Array(b)
     for (let l = 0; l < lay; l++) { const src = k0.subarray(l * one, (l + 1) * one); for (let i = 0; i < b; i++) kv.set(src, (l * b + i) * one) }

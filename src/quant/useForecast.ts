@@ -32,7 +32,8 @@ export function useForecast(h: Hist | null, a: Omit<Ask, 'step'>) {
   useEffect(() => {
     if (!h) { run.current++; set({ f: null, error: '', busy: false, step: 0 }); return }
     const me = ++run.current
-    set((p) => ({ f: p.f?.h.id === h.id ? p.f : null, error: '', busy: true, step: 0 }))
+    // чужие числа под именем нейросети не показываем: вместо них ход расчёта
+    set((p) => ({ f: p.f?.h.id === h.id && (a.model !== 'ergo' || p.f.model === 'ergo') ? p.f : null, error: '', busy: true, step: 0 }))
     forecast(h, { ...a, step: (k) => me === run.current && set((p) => ({ ...p, step: k })) }).then((f) => me === run.current && set({ f, error: '', busy: false, step: 0 }), (e) => me === run.current && set({ f: null, error: (e as Error).message, busy: false, step: 0 }))
   }, [h?.id, last, a.model, a.H, a.N, a.W, a.R, a.back, a.rows, a.cols]) // eslint-disable-line react-hooks/exhaustive-deps
   return s

@@ -16,10 +16,11 @@ const WHAT: Record<ModelId, [string, string]> = {
 
 export function Forecast() {
   const c = useChoice(), { a, mode, H, model, stat } = c, { data: h, error, loading, reload } = useHist(a.id)
-  const [N, setN] = usePersistentState('q-n', 4096), [view, setView] = usePersistentState<'all' | 'near' | 'ahead'>('q-view', 'all'), [line, setLine] = usePersistentState<'line' | 'candles'>('q-line', 'line'), [look, setLook] = usePersistentState<'fan' | 'grid'>('q-look', 'fan')
+  const [nAll, setNAll] = usePersistentState('q-n', 4096), [nErgo, setNErgo] = usePersistentState('q-n-ergo', 1024), [view, setView] = usePersistentState<'all' | 'near' | 'ahead'>('q-view', 'all'), [line, setLine] = usePersistentState<'line' | 'candles'>('q-line', 'line'), [look, setLook] = usePersistentState<'fan' | 'grid'>('q-look', 'fan')
+  const N = model === 'ergo' ? nErgo : nAll, setN = model === 'ergo' ? setNErgo : setNAll // нейросеть медленнее, у неё свой счёт путей
   const back = view === 'ahead' ? 0 : view === 'near' ? (mode.kind === 'crypto' ? 24 : 40) : mode.ctx
   const { f, error: ferr, busy, step } = useForecast(c.ready ? h : null, { model, H, N, W: 760, R: 460, back, cols: mode.kind === 'crypto' ? 24 : H, rows: 24 })
-  const wait = model === 'ergo' ? `Нейросеть строит пути прямо в браузере, это может занять несколько минут. Готово ${Math.round(step * 100)} %.` : 'Считаем пути.'
+  const wait = model === 'ergo' ? `Нейросеть строит пути прямо в браузере. Готово ${Math.round(step * 100)}\u00a0%.` : 'Считаем пути.'
   const [side, setSide] = useState<1 | -1>(1), [lv, setLv] = useState<Levels | null>(null), [fee, setFee] = usePersistentState<Record<string, number>>('q-fee', {})
   const cost = fee[mode.kind] ?? mode.taker, sum = f?.sum
   // новый актив, срок или модель: уровни ставим по ширине прогноза
