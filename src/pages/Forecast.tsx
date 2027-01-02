@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { REGISTRY } from '../lib/assets'
 import { usePersistentState } from '../lib/storage'
-import { hName, MODEL_NAME, money, pc, setAsset, spc, useAsset, useHist, when } from '../quant/data'
+import { hName, type HStat, MODEL_NAME, money, pc, setAsset, spc, useAsset, useHist, when } from '../quant/data'
 import { race, type ModelId, type Summary } from '../quant/engine'
 import { Fan, type Levels } from '../quant/Fan'
 import { ask, EXAMPLES, type Answer } from '../quant/ask'
 import { AssetPicker, Ctl, edgeOf, horizonItems, hstat, Section, Seg, strength, useChoice, useEdgeText } from '../quant/ui'
 import { useForecast } from '../quant/useForecast'
+import type { Res } from '../quant/worker'
 
 const WHAT: Record<ModelId, [string, string]> = {
+  ai: ['GARCH строит пути, а маленькая нейросеть смотрит на рынок и на свои последние промахи и правит их разброс.', 'Направление не предсказывает: меняется только ширина веера. Новостей не видит.'],
   rw: ['Цена шагает случайно с волатильностью последних шагов. Это планка: модель сложнее обязана быть лучше.', 'Не знает про всплески и тяжёлые хвосты.'],
   garch: ['Волатильность помнит прошлое: после резкого движения шаги крупнее, потом успокаиваются. Хвосты по Стьюденту.', 'Направление не предсказывает. Новости видит только после того, как цена уже дёрнулась.'],
   boot: ['Берёт куски настоящих доходностей и склеивает в новые пути под нынешнюю волатильность.', 'Чего не было в истории, того не покажет.'],
@@ -30,7 +32,7 @@ export function Forecast() {
   const r = useMemo(() => (f && levels ? race(f.paths, f.H, side, levels.stop, levels.take, 2 * cost, f.vol) : null), [f, side, levels?.stop, levels?.take, cost]) // eslint-disable-line react-hooks/exhaustive-deps
   const edge = useEdgeText(sum, h, cost, H, stat, model), hs = hstat(stat, H), ms = hs?.m[model]
   const S = h ? h.c[h.c.length - 1] : 0, px = (x: number) => money(S * Math.exp(x)), up = (sum?.pUp ?? 0.5) >= 0.5
-  const models = (['garch', ...(mode.kind === 'crypto' ? ['ergo'] : []), 'boot', 'rw'] as ModelId[])
+  const models = (['ai', 'garch', ...(mode.kind === 'crypto' ? ['ergo'] : []), 'boot', 'rw'] as ModelId[])
   const ref = h ? h.c[h.c.length - (h.mode.kind === 'crypto' ? 289 : 2)] : 0, ch = h && ref ? h.price / ref - 1 : 0, p = sum?.pUp ?? 0.5, unit = sum ? Math.expm1((sum.q[5] - sum.q[1]) / 2.56) : 1
   return (
     <div className="page-dense grid gap-4">
@@ -90,6 +92,8 @@ export function Forecast() {
         </div>
       </div>
 
+      {f?.ai && h && sum && <Fixed ai={f.ai} sum={sum} px={px} hs={hs} name={hName(mode, H)} H={H} />}
+
       <div className="q-grid">
         {f && h && levels && <Section title="Где окажется цена">
             <Ranges sum={sum!} hist={f.hist} px={px} now={money(S)} />
@@ -98,7 +102,7 @@ export function Forecast() {
         <Section title={MODEL_NAME[model]} note={WHAT[model][0]} className="q-model">
           <dl className="facts">
             <div><dt>Данные</dt><dd>{mode.kind === 'crypto' ? '5-минутные свечи Binance' : 'дневные цены с поправкой на дивиденды и сплиты'}</dd></div>
-            {model === 'garch' && f && <div><dt>Параметры</dt><dd>α {f.garch.alpha.toFixed(3).replace('.', ',')}, β {f.garch.beta.toFixed(3).replace('.', ',')}, степеней свободы {f.garch.nu.toFixed(1).replace('.', ',')}</dd></div>}
+            {(model === 'garch' || model === 'ai') && f && <div><dt>Параметры</dt><dd>α {f.garch.alpha.toFixed(3).replace('.', ',')}, β {f.garch.beta.toFixed(3).replace('.', ',')}, степеней свободы {f.garch.nu.toFixed(1).replace('.', ',')}</dd></div>}
             {hs && <div><dt>Проверка на истории</dt><dd>{new Date(hs.from * 1000).toLocaleDateString('ru-RU')} – {new Date(hs.to * 1000).toLocaleDateString('ru-RU')}, прогнозов {hs.n.toLocaleString('ru-RU')}</dd></div>}
             {ms && <div><dt>Ошибка Брайера, у монетки 0,25</dt><dd>{ms.brier.toFixed(4).replace('.', ',')}</dd></div>}
             {ms && <div><dt>Угаданное направление</dt><dd>{pc(ms.hit)}, с погрешностью {pc(ms.hitCi[0])} – {pc(ms.hitCi[1])}</dd></div>}
@@ -110,6 +114,34 @@ export function Forecast() {
         <Ask sel={a.id} stats={c.stats} />
       </div>
     </div>
+  )
+}
+
+const WHY: Record<string, [string, string]> = { vol: ['Как рынок двигался только что', 'размах последних часов и дней'], miss: ['Свои последние промахи', '20 прошлых прогнозов против факта'], same: ['Этот же час раньше', 'вчера, позавчера и неделю назад'], hour: ['Время суток', 'ночью тише, на открытии США громче'], day: ['День недели', 'выходные и понедельник отличаются'] }
+/** Что ИИ поправил в Монте-Карло: до и после, причины, последние промахи и доказательство. */
+function Fixed({ ai, sum, px, hs, name, H }: { ai: NonNullable<Res['ai']>; sum: Summary; px: (x: number) => string; hs?: HStat; name: string; H: number }) {
+  const d = ai.k - 1, lo = Math.min(ai.was[0], sum.q[1]), hi = Math.max(ai.was[1], sum.q[5]), span = hi - lo || 1e-9, at = (v: number) => ((v - lo) / span) * 100, v = hs?.m.ai?.vsGarch, mx = Math.max(0.04, ...ai.parts.map((p) => Math.abs(p.d))), mm = Math.max(2, ...ai.miss), big = ai.miss.filter((z) => z > 1).length
+  const parts = [...ai.parts].sort((a, b) => Math.abs(b.d) - Math.abs(a.d))
+  if (!ai.seen) return <Section title="ИИ не вмешался"><p className="text-[15px] text-fg-2">Слишком мало истории цен, чтобы оценить последние промахи. Показан чистый прогноз GARCH.</p></Section>
+  return (
+    <Section title={Math.abs(d) < 0.015 ? 'ИИ почти не тронул разброс' : `ИИ ${d > 0 ? 'расширил' : 'сузил'} разброс на ${pc(Math.abs(d), 0)}`} note="GARCH построил пути, нейросеть проверила их и поправила ширину веера. Направление она не меняет. Пересчитывается с каждой новой свечой.">
+      <div className="ai-fix">
+        <div>
+          <h3>Интервал 80 % на {name}</h3>
+          {([['до поправки', ai.was[0], ai.was[1], 'var(--surface-3)'], ['после', sum.q[1], sum.q[5], 'var(--accent)']] as const).map(([t, a, b, c]) => <div key={t} className="ai-iv"><p><span>{t}</span><b className="num">{px(a)} – {px(b)}</b></p><i><u style={{ left: at(a) + '%', width: at(b) - at(a) + '%', background: c }} /></i></div>)}
+          <p className="q-cap">{!v ? 'Проверки на истории для этого срока нет.' : v[1] > 0 ? `Проверка: ${hs!.n.toLocaleString('ru-RU')} прогнозов, которых сеть при обучении не видела. С поправкой точнее, чем без неё, и это не случайность.` : v[2] < 0 ? `Проверка на ${hs!.n.toLocaleString('ru-RU')} прогнозах: для этого актива и срока с поправкой хуже. Лучше выбрать GARCH.` : `Проверка на ${hs!.n.toLocaleString('ru-RU')} прогнозах: для этого актива и срока ${v[0] > 0 ? 'чуть точнее, но разница в пределах случайности' : 'лучше не стало'}.`}</p>
+        </div>
+        <div>
+          <h3>Почему</h3>
+          <ul className="ai-why">{parts.map((p) => <li key={p.key}><span>{WHY[p.key][0]}<small>{WHY[p.key][1]}</small></span><i aria-hidden><u className={p.d > 0 ? 'is-up' : ''} style={{ width: (Math.abs(p.d) / mx) * 50 + '%' }} /></i><b className="num">{Math.abs(p.d) < 0.005 ? '0\u00a0%' : spc(p.d, 0)}</b></li>)}</ul>
+        </div>
+        <div>
+          <h3>Последние промахи GARCH</h3>
+          <div className="ai-miss" role="img" aria-label={`Из ${ai.miss.length} прошлых прогнозов ${big} раз цена ушла дальше обычного хода`}>{ai.miss.map((z, i) => <i key={i} className={z > 1 ? 'is-big' : ''} style={{ height: Math.max(3, (z / mm) * 100) + '%' }} title={`ход ${z.toFixed(1).replace('.', ',')} от обычного`} />)}<span style={{ bottom: (1 / mm) * 100 + '%' }}>обычный ход</span></div>
+          <p className="q-cap">{ai.miss.length} прошлых сроков подряд, последний справа. {big} из {ai.miss.length} раз цена ушла дальше, чем обычно ждёт модель. В среднем так бывает примерно в трети случаев{H === 20 ? ', но сроков по 20 дней мало' : ''}.</p>
+        </div>
+      </div>
+    </Section>
   )
 }
 

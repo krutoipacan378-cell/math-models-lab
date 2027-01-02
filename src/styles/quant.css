@@ -186,3 +186,13 @@
 .st-view { position: relative; display: grid; place-items: center; justify-self: center; width: min(100%, calc((100vh - 150px) * 9 / 16)); min-width: min(100%, 280px); aspect-ratio: 9 / 16; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: #05070C; color: #AEBACA; }
 .st-view canvas { display: block; width: 100%; height: 100%; } .st-view p { position: absolute; padding: 24px; text-align: center; font-size: 15px; }
 @media (min-width: 1024px) { .studio { grid-template-columns: auto minmax(0, 1fr); } .st-view { position: sticky; top: 112px; width: calc((100vh - 136px) * 9 / 16); } }
+/* что поправил ИИ: до и после, причины, промахи */
+.ai-fix { display: grid; gap: 22px 32px; } @media (min-width: 1180px) { .ai-fix { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ai-fix h3 { margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+.ai-iv + .ai-iv { margin-top: 12px; } .ai-iv p { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--fg-2); } .ai-iv b { font-weight: 600; color: var(--fg); }
+.ai-iv i { position: relative; display: block; height: 12px; margin-top: 6px; } .ai-iv u { position: absolute; top: 0; bottom: 0; border-radius: 6px; transition: left var(--dur-2) var(--ease), width var(--dur-2) var(--ease); }
+.ai-why { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; } .ai-why li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 48px; align-items: center; gap: 12px; font-size: 14px; line-height: 1.3; }
+.ai-why small { display: block; margin-top: 1px; font-size: 13px; color: var(--fg-3); } .ai-why b { text-align: right; font-weight: 600; }
+.ai-why i { position: relative; height: 10px; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 0.5px), var(--ctl) 0 calc(50% + 0.5px), transparent 0), var(--surface-2); } .ai-why u { position: absolute; top: 0; bottom: 0; right: 50%; border-radius: 3px 0 0 3px; background: var(--accent); } .ai-why u.is-up { right: auto; left: 50%; border-radius: 0 3px 3px 0; background: var(--warn); }
+.ai-miss { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 104px; border-bottom: 1px solid var(--line); } .ai-miss i { flex: 1; border-radius: 3px 3px 0 0; background: var(--surface-3); } .ai-miss i.is-big { background: var(--warn); }
+.ai-miss span { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--ctl); font-size: 13px; line-height: 1.5; color: var(--fg-2); pointer-events: none; }

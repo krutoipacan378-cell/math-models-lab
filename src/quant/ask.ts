@@ -1,14 +1,17 @@
 /** «Спросить модель»: разбор вопроса по шаблонам. Это не языковая модель: числа даёт симулятор, слова заготовлены. */
 import { assetById, REGISTRY } from '../lib/assets'
-import { hName, loadHist, modeOf, money, MODEL_NAME, NoForecast, pc, type SummaryFile } from './data'
+import { bestModel, hName, loadHist, modeOf, money, MODEL_NAME, NoForecast, pc, type SummaryFile } from './data'
 import { race, touch, type ModelId } from './engine'
 import { forecast } from './useForecast'
 import { strength } from './ui'
 
 export type Answer = { lines: string[]; text: string; asset?: string; examples?: boolean }
 export const EXAMPLES = ['Вырастет ли биткоин за 2 часа?', 'Какой диапазон у SPY на 5 дней?', 'Дойдёт ли эфир до +1 %?', 'Сколько можно потерять в NVIDIA за день?', 'Что раньше: стоп 1 % или тейк 2 % у золота?']
-const ALIAS: Record<string, string> = { битк: 'btc', биток: 'btc', bitcoin: 'btc', эфир: 'eth', ethereum: 'eth', солан: 'sol', тонкоин: 'ton', toncoin: 'ton', рипл: 'xrp', золот: 'gold', серебр: 'silver', нвиди: 'nvda', nvidia: 'nvda', тесл: 'tsla', tesla: 'tsla', эпл: 'aapl', яблок: 'aapl', apple: 'aapl', майкрософт: 'msft', microsoft: 'msft', амазон: 'amzn', amazon: 'amzn', гугл: 'googl', google: 'googl', мета: 'meta', палантир: 'pltr', palantir: 'pltr', кока: 'ko', макдон: 'mcd', спейс: 'spcx', spacex: 'spcx', бродком: 'avgo', нетфликс: 'nflx', netflix: 'nflx', беркш: 'brk', berkshire: 'brk', баффет: 'brk', коинбейс: 'coin', coinbase: 'coin', сипи: 'spy', 's&p': 'spy', снп: 'spy', насдак: 'qqq', nasdaq: 'qqq', казначей: 'ust', трежер: 'ust', джипи: 'jpm' }
+export const ALIAS: Record<string, string> = { битк: 'btc', битон: 'btc', бтс: 'btc', этер: 'eth', солян: 'sol', рипп: 'xrp', нвид: 'nvda', амд: 'amd', брод: 'avgo', облигац: 'ust', сиэнпи: 'spy', эсэнпи: 'spy', спай: 'spy', биток: 'btc', bitcoin: 'btc', эфир: 'eth', ethereum: 'eth', солан: 'sol', тонкоин: 'ton', toncoin: 'ton', рипл: 'xrp', золот: 'gold', серебр: 'silver', нвиди: 'nvda', nvidia: 'nvda', тесл: 'tsla', tesla: 'tsla', эпл: 'aapl', яблок: 'aapl', apple: 'aapl', майкрософт: 'msft', microsoft: 'msft', амазон: 'amzn', amazon: 'amzn', гугл: 'googl', google: 'googl', мета: 'meta', палантир: 'pltr', пальант: 'pltr', полантир: 'pltr', palantir: 'pltr', кока: 'ko', макдон: 'mcd', спейс: 'spcx', spacex: 'spcx', бродком: 'avgo', нетфликс: 'nflx', netflix: 'nflx', беркш: 'brk', berkshire: 'brk', баффет: 'brk', коинбейс: 'coin', coinbase: 'coin', сипи: 'spy', 's&p': 'spy', снп: 'spy', насдак: 'qqq', nasdaq: 'qqq', казначей: 'ust', трежер: 'ust', джипи: 'jpm' }
 const num = (s: string) => parseFloat(s.replace(/\s/g, '').replace(',', '.'))
+
+/** Ноль путей из 1 024 не значит «невозможно». */
+const few = (p: number) => (p < 0.005 ? 'меньше 1 %' : p > 0.995 ? 'больше 99 %' : pc(p, 0))
 
 export async function ask(q: string, sel: string, models: { stats: SummaryFile | null }): Promise<Answer> {
   const s = ' ' + q.toLowerCase().replace(/ё/g, 'е').replace(/−/g, '-') + ' '
@@ -22,11 +25,14 @@ export async function ask(q: string, sel: string, models: { stats: SummaryFile |
     if (mode.kind === 'crypto') { const m = n * (u.startsWith('мин') ? 1 : u.startsWith('ч') ? 60 : u.startsWith('нед') ? 10080 : u.startsWith('мес') ? 43200 : 1440); if (m !== 120) bad = `Для монет модель считает только ближайшие 2 часа.` }
     else { const k = u.startsWith('нед') ? n * 5 : u.startsWith('мес') ? n * 20 : u.startsWith('мин') || u.startsWith('ч') ? 0 : n; if (mode.horizons.includes(k)) H = k; else bad = `Для этого актива модель считает 1, 5 или 20 торговых дней.` }
   }
-  const pct = /([+-]?\s*\d+(?:[.,]\d+)?)\s*%/.exec(s), st = /стоп\D{0,6}(\d+(?:[.,]\d+)?)/.exec(s), tk = /(?:тейк|цел)\D{0,6}(\d+(?:[.,]\d+)?)/.exec(s), lvl = /(?:до|выше|ниже|больше|меньше|уровн\S*|отметк\S*|достиг\S*)\s+\$?\s*([+-]?\d[\d\s]*(?:[.,]\d+)?)\s*(%|к\b|k\b|тыс)?/.exec(s)
+  const pct = /([+-]?\s*\d+(?:[.,]\d+)?)\s*%/.exec(s), st = /стоп\D{0,6}(\d+(?:[.,]\d+)?)/.exec(s), tk = /(?:тейк|цел)\D{0,6}(\d+(?:[.,]\d+)?)/.exec(s), lvl = /(?:до|выше|ниже|больше|меньше|уровн\S*|отметк\S*|достиг\S*|будет(?!\s+\d+\s*(?:мин|час|дн|ден|нед|мес)))\s+\$?\s*([+-]?\d[\d\s]*(?:[.,]\d+)?)\s*(%|к\b|k\b|тыс)?/.exec(s)
   const kind = st && tk ? 'race' : lvl ? 'level' : /диапазон|интервал|коридор|где будет|какая цена|какой будет/.test(s) ? 'range' : /потеря|риск|просад|худш|упасть макс|var/.test(s) ? 'risk' : /волатильн|колеба|разброс/.test(s) ? 'vol' : /выраст|рост|вверх|поднимет|лонг|подорожа/.test(s) ? 'up' : /упад|паден|вниз|снизит|шорт|подешев|обвал/.test(s) ? 'down' : /прогноз|шанс|вероятн|что будет|куда/.test(s) ? 'up' : ''
   if (!kind) return { lines: [], text: 'Не понял вопрос. Я умею отвечать про рост и падение, диапазон цены, уровень, риск, стоп и тейк.', examples: true }
-  if (bad) return { lines: [], text: bad, asset: a.id }
-  const model = 'garch' as ModelId
+  if (bad) {
+    const go = kind === 'level' && lvl![2] !== '%' && !pct ? num(lvl![1]) * (lvl![2] ? 1000 : 1) : 0, h = go ? await loadHist(a.id).catch(() => null) : null
+    return { lines: [], text: bad + (h ? ` Сейчас ${a.name} стоит ${money(h.price)} $, до ${money(go)} $ нужно ${go > h.price ? 'вырасти' : 'упасть'} на ${pc(Math.abs(go / h.price - 1), 0)}.` : ''), asset: a.id }
+  }
+  const model: ModelId = bestModel(models.stats?.assets[a.id], H)
   try {
     const h = await loadHist(a.id), f = await forecast(h, { model, H, N: 1024 }), N = 1024, S = h.c[h.c.length - 1], t = hName(mode, H), at = (x: number) => money(S * Math.exp(x))
     const sd = Math.sqrt(f.vol.reduce((x, v) => x + v * v, 0))
@@ -41,6 +47,6 @@ export async function ask(q: string, sel: string, models: { stats: SummaryFile |
     const target = isPct ? S * (1 + (num(pct ? pct[1] : lvl![1]) / 100) * (/упад|ниже|вниз/.test(s) && !/-/.test(pct?.[1] ?? '') ? -1 : 1)) : L
     if (!(target > S * 0.2 && target < S * 5)) return { asset: a.id, lines: lines.slice(0, 1), text: `Уровень ${money(target)} слишком далеко от нынешней цены ${money(S)}. Проверьте число.` }
     const k = touch(f.paths, H, Math.log(target / S), f.vol); let e = 0; for (const x of f.hist) if (target >= S ? x >= Math.log(target / S) : x <= Math.log(target / S)) e++
-    return { asset: a.id, lines: [...lines, `P(касание ${money(target)}) = ${frac(k)}`, `P(${target >= S ? 'выше' : 'ниже'} в конце) = ${frac(e)}`], text: `${who} До ${money(target)} цена дотронется с вероятностью ${pc(k / N, 0)}, а закончит срок ${target >= S ? 'выше' : 'ниже'} этой отметки с вероятностью ${pc(e / N, 0)}.` }
+    return { asset: a.id, lines: [...lines, `P(касание ${money(target)}) = ${frac(k)}`, `P(${target >= S ? 'выше' : 'ниже'} в конце) = ${frac(e)}`], text: `${who} До ${money(target)} цена дотронется с вероятностью ${few(k / N)}, а закончит срок ${target >= S ? 'выше' : 'ниже'} этой отметки с вероятностью ${few(e / N)}.` }
   } catch (e) { return { lines: [], text: `${a.name}. ${e instanceof NoForecast ? e.message : 'Источник цен сейчас недоступен.'}`, asset: a.id } }
 }

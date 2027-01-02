@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { GROUP_LABEL, REGISTRY, type RegistryAsset } from '../lib/assets'
 import { usePersistentState } from '../lib/storage'
-import { hName, modeOf, MODEL_NAME, pc, setAsset, useAsset, useFile, type AssetStat, type Hist, type HStat, type SummaryFile } from './data'
+import { bestModel, hName, modeOf, MODEL_NAME, pc, setAsset, useAsset, useFile, type AssetStat, type Hist, type HStat, type SummaryFile } from './data'
 import type { ModelId, Summary } from './engine'
 
 export function AssetPicker({ className = '' }: { className?: string }) {
@@ -29,10 +29,9 @@ export const useStats = () => useFile<SummaryFile>('summary.json')
 export const hstat = (s: AssetStat | undefined, H: number): HStat | undefined => s?.h?.[H]
 /** Модель и горизонт: запоминаются отдельно для монет и для дневных активов. */
 export function useChoice() {
-  const a = useAsset(), mode = modeOf(a), st = useStats(), stat = st.data?.assets[a.id], def: ModelId = 'garch' // Ergodic-1 точнее по интервалам, но в браузере считается 10–15 секунд: включается вручную
-  const [m, setM] = usePersistentState<Record<string, ModelId | 'auto'>>('q-model', {}), [h, setH] = usePersistentState<Record<string, number>>('q-h', {})
+  const a = useAsset(), mode = modeOf(a), st = useStats(), stat = st.data?.assets[a.id], [m, setM] = usePersistentState<Record<string, ModelId | 'auto'>>('q-model', {}), [h, setH] = usePersistentState<Record<string, number>>('q-h', {})
   const has = mode.kind === 'crypto' && !!stat?.h?.[24]?.m.ergo, pick = m[mode.kind] ?? 'auto', ok = pick !== 'auto' && (pick !== 'ergo' || has)
-  const H = mode.horizons.includes(h[mode.kind]) ? h[mode.kind] : mode.def
+  const H = mode.horizons.includes(h[mode.kind]) ? h[mode.kind] : mode.def, def: ModelId = bestModel(stat, H)
   return { a, mode, H, setH: (x: number) => setH((p) => ({ ...p, [mode.kind]: x })), model: (ok ? pick : def) as ModelId, setModel: (x: ModelId) => setM((p) => ({ ...p, [mode.kind]: x === def ? 'auto' : x })), def, hasErgo: has, stat, stats: st.data, ready: !st.loading }
 }
 

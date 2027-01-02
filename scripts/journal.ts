@@ -2,10 +2,11 @@
 // Запуск: node scripts/journal.ts <папка>   (GitHub Actions каждые 30 минут, docs/workflows/journal.yml)
 // По монетам новый прогноз появляется, когда закончился прошлый: примерно раз в 2 часа. Частый запуск нужен, потому что расписание GitHub опаздывает.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fix, stretch, type Net } from '../src/quant/corrector.ts'
 import { CRYPTO, DAILY, fitGarch, logReturns, simulate, summarize } from '../src/quant/engine.ts'
 
 const DIR = process.argv[2] ?? 'research/out/journal', ASSETS = JSON.parse(readFileSync('src/lib/assets.config.json', 'utf8')).assets as { id: string; yf: string | null; group: string; binance?: string }[]
-const SUM = JSON.parse(readFileSync('public/data/quant/summary.json', 'utf8')).assets, VER = 'garch-1', N = 10000, H_DAY = 1
+const SUM = JSON.parse(readFileSync('public/data/quant/summary.json', 'utf8')).assets, NETS = JSON.parse(readFileSync('public/data/quant/ai.json', 'utf8')).nets as Record<string, Net[]>, VER = 'garch-1', VERAI = 'ai-1', N = 10000, H_DAY = 1
 mkdirSync(DIR, { recursive: true })
 type Bars = { t: number[]; c: number[]; src: string; ses?: [number, number] } // t: время закрытия, секунды
 const get = async (u: string) => { const r = await fetch(u, { signal: AbortSignal.timeout(15000), headers: { 'User-Agent': 'Mozilla/5.0' } }); if (!r.ok) throw new Error(`${new URL(u).hostname} ${r.status}`); return r.json() as Promise<any> }
@@ -52,6 +53,8 @@ for (const a of ASSETS) {
   // по дневным активам пишем, только пока следующая сессия не открылась. У фьючерсов перерыва почти нет: им даём 12 часов после полуночи UTC
   if (!cr) { const [s0, s1] = b.ses!, wd = new Date(now * 1000).getUTCDay(), late = s1 - s0 > 43200 ? now - t0 - 86400 > 43200 && wd !== 0 && wd !== 6 : now > s0 && now < s1 + 1800 && t0 < Math.floor(s0 / 86400) * 86400; if (late) { console.log(a.id, 'сессия уже идёт, прогноз не пишем'); continue } }
   out.push({ k: 'f', id, a: a.id, H, m: VER, at, t0, s0: +b.c[n - 1].toPrecision(8), p: rd(s.pUp, 4), q: s.q.map((x) => rd(x)), src: b.src })
+  // рядом тот же прогноз с поправкой ИИ; если истории для поправки мало, строки нет
+  const x = fix(NETS[H], r, t0 * 1000, g, H, mode.kind, a.group); if (x.seen) { const z = summarize(stretch(p, H, x.k, g.mu), H); out.push({ k: 'f', id: `${a.id}-${H}-${t0}-${VERAI}`, a: a.id, H, m: VERAI, at, t0, s0: +b.c[n - 1].toPrecision(8), p: rd(z.pUp, 4), q: z.q.map((v) => rd(v)), fix: rd(x.k, 3), src: b.src }) }
 }
 if (out.length) appendFileSync(`${DIR}/${at.slice(0, 7)}.jsonl`, out.map((x) => JSON.stringify(x)).join('\n') + '\n')
 if (out.length || !existsSync(`${DIR}/index.json`)) writeFileSync(`${DIR}/index.json`, JSON.stringify({ files: readdirSync(DIR).filter((f) => f.endsWith('.jsonl')).sort(), updated: at }))

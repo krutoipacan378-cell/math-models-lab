@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ModelId } from './engine'
 import type { Req, Res } from './worker'
-import { type Hist, type SummaryFile, quantFile } from './data'
+import { assetById } from '../lib/assets'
+import { type AiFile, type Hist, type SummaryFile, quantFile } from './data'
 
 let w: Worker | null = null, seq = 0
 const wait = new Map<number, { ok: (r: Res) => void; no: (e: Error) => void; step?: (k: number) => void }>()
@@ -21,7 +22,8 @@ export type Forecast = Res & { h: Hist; model: ModelId; back: number; seed: numb
 export async function forecast(h: Hist, a: Ask): Promise<Forecast> {
   const n = h.c.length, back = Math.min(a.back ?? h.mode.ctx, n - 1), s0 = h.c[n - 1], ln = (c: number) => Math.log(c / s0), last = h.t[n - 1], seed = Math.floor(last / 300000) >>> 0
   const garch = h.mode.kind === 'crypto' ? (await quantFile<SummaryFile>('summary.json').catch(() => null))?.assets[h.id]?.garch : undefined // у монет параметры подобраны на 30 днях
-  const q: Req = { id: ++seq, model: a.model, asset: h.id, r: h.r.slice(-1000), t: last, H: a.H, N: a.N, seed, volWin: h.mode.vol, garch, drift: h.mode.kind === 'daily', W: a.W ?? 8, R: a.R ?? 8, hist: [ln(Math.min(s0, ...h.l.slice(n - back))), ln(Math.max(s0, ...h.h.slice(n - back)))], cols: a.cols ?? Math.min(a.H, 24), rows: a.rows ?? 26, base: new URL(import.meta.env.BASE_URL, location.href).href }
+  const nets = a.model === 'ai' ? (await quantFile<AiFile>('ai.json')).nets[a.H] : undefined
+  const q: Req = { id: ++seq, model: a.model, asset: h.id, r: h.r.slice(-1000), t: last, H: a.H, N: a.N, seed, volWin: h.mode.vol, garch, drift: h.mode.kind === 'daily', nets, group: assetById(h.id)?.group ?? '', W: a.W ?? 8, R: a.R ?? 8, hist: [ln(Math.min(s0, ...h.l.slice(n - back))), ln(Math.max(s0, ...h.h.slice(n - back)))], cols: a.cols ?? Math.min(a.H, 24), rows: a.rows ?? 26, base: new URL(import.meta.env.BASE_URL, location.href).href }
   return new Promise((ok, no) => { wait.set(q.id, { ok: (r) => ok({ ...r, h, model: a.model, back, seed, H: a.H }), no, step: a.step }); worker().postMessage(q) })
 }
 /** Ряд, обрезанный на k шагов назад: прогноз «как будто тогда», только по данным того момента. */
@@ -33,7 +35,7 @@ export function useForecast(h: Hist | null, a: Omit<Ask, 'step'>) {
     if (!h) { run.current++; set({ f: null, error: '', busy: false, step: 0 }); return }
     const me = ++run.current
     // чужие числа под именем нейросети не показываем: вместо них ход расчёта
-    set((p) => ({ f: p.f?.h.id === h.id && (a.model !== 'ergo' || p.f.model === 'ergo') ? p.f : null, error: '', busy: true, step: 0 }))
+    set((p) => ({ f: p.f?.h.id === h.id && ((a.model !== 'ergo' && a.model !== 'ai') || p.f.model === a.model) ? p.f : null, error: '', busy: true, step: 0 }))
     forecast(h, { ...a, step: (k) => me === run.current && set((p) => ({ ...p, step: k })) }).then((f) => me === run.current && set({ f, error: '', busy: false, step: 0 }), (e) => me === run.current && set({ f: null, error: (e as Error).message, busy: false, step: 0 }))
   }, [h?.id, last, a.model, a.H, a.N, a.W, a.R, a.back, a.rows, a.cols]) // eslint-disable-line react-hooks/exhaustive-deps
   return s

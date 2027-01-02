@@ -43,7 +43,7 @@ export function Clock() {
   useEffect(() => { const t = setInterval(() => set(new Date()), 1000); return () => clearInterval(t) }, [])
   const t = (tz: string) => now.toLocaleTimeString('ru-RU', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' }), open = usOpenNow()
   return (
-    <div className="num hidden items-center gap-4 text-[13px] text-fg-2 lg:flex">
+    <div className="clock num hidden items-center gap-4 text-[13px] text-fg-2 lg:flex">
       <span className="hidden items-center gap-2 2xl:flex"><span className={'dot ' + (open ? 'is-good' : '')} />Биржа США {open ? 'открыта' : 'закрыта'}</span>
       <span className="max-xl:hidden"><span className="text-fg-3">Нью-Йорк </span>{t('America/New_York')}</span>
       <span><span className="text-fg-3">Москва </span>{t('Europe/Moscow')}</span>

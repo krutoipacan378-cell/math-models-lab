@@ -4,6 +4,7 @@ import { assetById, REGISTRY, type RegistryAsset } from '../lib/assets'
 import { nyTime, usOpenNow } from '../lib/liveBars'
 import { fmtDate, loadSeries } from '../lib/marketData'
 import { load, save } from '../lib/storage'
+import type { Net } from './corrector'
 import { CRYPTO, DAILY, logReturns, type Garch, type Mode } from './engine'
 
 export type Hist = { id: string; mode: Mode; t: number[]; o: number[]; h: number[]; l: number[]; c: number[]; v: number[]; r: Float64Array; source: string; price: number; priceAt: number; stale?: boolean }
@@ -73,7 +74,9 @@ export function useAsset() { const [id, set] = useState(cur); useEffect(() => { 
 /* ───────── готовые расчёты (scripts/backtest.ts, scripts/signals.ts) ───────── */
 export type Stat = { brier: number; logloss: number; ls: number; crps: number; cov: { k: number; ci: [number, number]; w: number }[]; hit: number; hitCi: [number, number]; edge: [number, number, number, number]; vsGarch: [number, number, number, number] | null; pHolm: number }
 export type HStat = { n: number; from: number; to: number; up: number; m: Record<string, Stat>; race: { s: number; k: number; said: number[]; was: number[]; ci: [number, number][] }[] }
-export type AssetStat = { name?: string; skip?: string; mode?: string; h?: Record<string, HStat>; garch?: Garch; garchTo?: number; def?: 'garch' | 'ergo' }
+export type AssetStat = { name?: string; skip?: string; mode?: string; h?: Record<string, HStat>; garch?: Garch; garchTo?: number; def?: 'garch' | 'ergo' | 'ai' }
+/** Обученные сети ИИ-корректора по срокам (scripts/corrector.ts). */
+export type AiFile = { made: string; to: number; samples: Record<string, number>; nets: Record<string, Net[]> }
 export type SummaryFile = { assets: Record<string, AssetStat>; made: string; paths: number }
 export type Detail = { id: string; h: Record<string, { t: number[]; s: number[]; r: number[]; m: Record<string, { p: number[]; q?: number[][] }> }> }
 const files = new Map<string, Promise<unknown>>()
@@ -94,4 +97,6 @@ export const spc = (x: number, d = 2) => (x > 0 ? '+' : '') + pc(x, d)
 export const days = (n: number) => { const a = n % 10, b = n % 100; return `${n} ${a === 1 && b !== 11 ? 'день' : a > 1 && a < 5 && (b < 12 || b > 14) ? 'дня' : 'дней'}` }
 export const hName = (m: Mode, H: number) => (m.kind === 'crypto' ? '2 часа' : H === 1 ? '1 торговый день' : `${H} торговых дней`)
 export const when = (m: Mode, ms: number) => (m.kind === 'crypto' ? new Date(ms).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : fmtDate(new Date(ms).toISOString().slice(0, 10)))
-export const MODEL_NAME: Record<string, string> = { rw: 'Случайное блуждание', garch: 'GARCH', boot: 'Бутстрап', ergo: 'Ergodic-1' }
+export const MODEL_NAME: Record<string, string> = { rw: 'Случайное блуждание', garch: 'GARCH', boot: 'Бутстрап', ergo: 'Ergodic-1', ai: 'GARCH + ИИ' }
+/** Модель по умолчанию: ИИ-корректор там, где на проверке он оказался точнее чистой GARCH, иначе GARCH. */
+export const bestModel = (s: AssetStat | undefined, H: number) => (H !== 20 && (s?.h?.[H]?.m.ai?.vsGarch?.[0] ?? 0) > 0 ? 'ai' as const : 'garch' as const)

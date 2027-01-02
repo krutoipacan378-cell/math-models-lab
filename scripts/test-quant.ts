@@ -10,6 +10,8 @@ import { acf, ahead, gain, halfLife, params, path } from '../src/models/finance/
 import { LESSONS } from '../src/models/path.ts'
 import { makeRng } from '../src/lib/rng.ts'
 import { gaps, parse } from '../src/quant/journal.ts'
+import { fix, look, stretch, type Net } from '../src/quant/corrector.ts'
+import { clean, numbers } from '../src/ai/guard.ts'
 const g0 = makeRng(1), noise = (n: number, s: number) => Float64Array.from({ length: n }, () => s * g0.normal())
 
 test('случайное блуждание совпадает с точной формулой', () => {
@@ -80,4 +82,26 @@ test('путь «С нуля до кванта»: каждая видимая м
   const files = readdirSync('src/models', { recursive: true }).map(String).filter((f) => f.endsWith('.model.tsx')), ids = files.map((f) => readFileSync('src/models/' + f, 'utf8').match(/^ {2}id: '([^']+)'/m)![1])
   const hidden = new Set([...readFileSync('src/models/registry.ts', 'utf8').match(/HIDDEN = new Set\(\[(.*?)\]/)![1].matchAll(/'([^']+)'/g)].map((m) => m[1]))
   assert.deepEqual(LESSONS.filter((l) => !l.href).map((l) => l.id).sort(), ids.filter((i) => !hidden.has(i)).sort())
+})
+
+/* ───────── ИИ-корректор и помощник ───────── */
+test('корректор: поправка растягивает разброс вокруг дрейфа и не трогает середину', () => {
+  const g = { mu: 0.001, omega: 1e-6, alpha: 0.05, beta: 0.9, nu: 6, n: 1000 }, p = simulate({ model: 'garch', r: noise(800, 0.005), H: 5, N: 4000, seed: 3, volWin: 20, garch: g }), a = summarize(p, 5), b = summarize(stretch(p.slice(), 5, 1.3, g.mu), 5)
+  assert.ok(Math.abs((b.q[5] - b.q[1]) / (a.q[5] - a.q[1]) - 1.3) < 1e-3); assert.ok(Math.abs(b.q[3] - 0.005 - 1.3 * (a.q[3] - 0.005)) < 1e-6)
+})
+test('корректор: на обученных сетях поправка конечна, без истории не вмешивается, будущее не видно', () => {
+  const ai = JSON.parse(readFileSync('public/data/quant/ai.json', 'utf8')) as { nets: Record<string, Net[]> }, r = noise(1000, 0.002), g = fitGarch(r), t = Date.UTC(2026, 5, 3, 14)
+  for (const [H, kind, group] of [[24, 'crypto', 'crypto'], [1, 'daily', 'stock'], [5, 'daily', 'index'], [20, 'daily', 'commodity']] as const) {
+    const x = fix(ai.nets[H], r, t, g, H, kind, group); assert.equal(look(r, t, g, H, kind, group)!.x.length, ai.nets[H][0].d); assert.ok(x.seen && x.k > Math.exp(-1) && x.k < Math.E && x.miss.length > 10 && x.parts.every((p) => Number.isFinite(p.d)))
+    assert.deepEqual(look(r.slice(200), t, g, H, kind, group), look(r, t, g, H, kind, group)) // нужны только последние 700 шагов
+  }
+  assert.deepEqual(fix(ai.nets[24], r.slice(0, 300), t, g, 24, 'crypto', 'crypto'), { k: 1, seen: false, parts: [], miss: [] })
+})
+test('помощник: чужие числа и советы убираются, факты остаются', () => {
+  const f = 'Биткоин 47 212 $, −4,53 % за сутки. Интервал от 46 930 до 47 480 $.'
+  assert.equal(clean('Биткоин стоит 47 212 $ и упал на 4,53 %. К вечеру будет 52 000 $.', f, true).text, 'Биткоин стоит 47 212 $ и упал на 4,53 %.')
+  assert.equal(clean('Цена около 47 200 $. Стоит купить прямо сейчас.', f, true).text, 'Цена около 47 200 $.')
+  assert.equal(clean('Он потерял четверть стоимости. Это много.', f, true).text, 'Это много.')
+  assert.equal(clean('Я не советую покупать или продавать, решать тебе.', f, true).cut, 0)
+  assert.deepEqual(numbers('S&P 500 вырос на 1,5 % до 7 234,10'), [1.5, 7234.1])
 })

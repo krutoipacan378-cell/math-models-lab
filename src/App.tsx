@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { REMOVED, modelById } from './models/registry'
+import { load, save } from './lib/storage'
+import './ai/ai.css'
 import { setTheme, useTheme } from './hooks/useTheme'
 import { ModelPage } from './components/ModelPage'
 import { Catalog, Home } from './pages/Home'
@@ -16,6 +18,7 @@ const Forecast = lazy(() => import('./pages/Forecast').then((m) => ({ default: m
 const Studio = lazy(() => import('./pages/Studio').then((m) => ({ default: m.Studio })))
 const How = lazy(() => import('./pages/How').then((m) => ({ default: m.How })))
 const Check = lazy(() => import('./pages/Check').then((m) => ({ default: m.Check })))
+const Assistant = lazy(() => import('./ai/Assistant').then((m) => ({ default: m.Assistant })))
 const Analyze = lazy(() => import('./analyze/Analyze'))
 
 function useHashRoute() {
@@ -45,7 +48,8 @@ const decode = (s: string) => { try { return decodeURIComponent(s) } catch { ret
 
 export default function App() {
   const route = useHashRoute(), dark = useTheme() === 'dark'
-  const [query, setQuery] = useState(''), [menu, setMenu] = useState(false), [find, setFind] = useState(false)
+  const [query, setQuery] = useState(''), [menu, setMenu] = useState(false), [find, setFind] = useState(false), [ai, setAi] = useState<boolean>(() => innerWidth >= 1280 && load<boolean>('ai-open', false)) // на узком экране панель закрывает страницу, сама не открывается
+  useEffect(() => save('ai-open', ai), [ai])
   const modelId = route.startsWith('m/') ? route.slice(2).split(/[?/]/)[0] : undefined
   const model = modelId && !REMOVED.has(modelId) ? modelById(modelId) : undefined
   const head = route.split(/[/?]/)[0], how = head === 'how', models = head === 'models', path = head === 'path', studio = head === 'studio' // студия роликов: только по прямой ссылке, в меню её нет
@@ -55,7 +59,7 @@ export default function App() {
   useEffect(() => { setMenu(false); setQuery('') }, [route])
   // быстрый поиск: Ctrl+K везде, «/» вне полей ввода
   useEffect(() => {
-    const on = (e: KeyboardEvent) => { const t = e.target as HTMLElement, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable; if (((e.ctrlKey || e.metaKey) && e.code === 'KeyK') || (e.key === '/' && !typing)) { e.preventDefault(); setFind(true) } }
+    const on = (e: KeyboardEvent) => { const t = e.target as HTMLElement, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable; if (((e.ctrlKey || e.metaKey) && e.code === 'KeyK') || (e.key === '/' && !typing)) { e.preventDefault(); setFind(true) } else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyJ') { e.preventDefault(); setAi((v) => !v) } }
     addEventListener('keydown', on); return () => removeEventListener('keydown', on)
   }, [])
   // пока открыто меню, страница под ним не прокручивается
@@ -70,7 +74,7 @@ export default function App() {
   const sub = route.replace(/^[^/]*\/?/, '')
   const side = { kind: tab === 'forecast' || tab === 'check' ? 'assets' as const : 'models' as const, modelId: model?.id, home: tab === 'lab' && !modelId && !path && !models && !studio, path, query, setQuery }
   return (
-    <div className="app">
+    <div className={'app' + (ai ? ' has-ai' : '')}>
       <a href="#main" className="skip" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}>К содержанию</a>
       <header className="head">
         <div className="head-row">
@@ -78,6 +82,7 @@ export default function App() {
           <nav className="tabs" aria-label="Разделы">{NAV.map((n) => <a key={n.id} href={n.href} aria-current={n.id === tab ? 'page' : undefined}>{n.label}</a>)}</nav>
           <div className="ml-auto flex items-center gap-3">
             <Clock />
+            <button type="button" className="ai-open" onClick={() => setAi((v) => !v)} aria-expanded={ai} aria-label="Помощник" title="Помощник, Ctrl+J"><Icon name="ai" size={18} /><span>Спросить ИИ</span></button>
             <button type="button" className="find-btn" onClick={() => setFind(true)} aria-label="Быстрый поиск"><Icon name="analyze" size={17} /><span className="max-2xl:hidden">Быстрый поиск</span><span className="kbd max-lg:hidden!">Ctrl K</span></button>
             <button type="button" className="icon-btn max-md:hidden! lg:hidden!" onClick={() => setMenu(!menu)} aria-expanded={menu} aria-label="Меню и поиск"><Icon name={menu ? 'close' : 'more'} /></button>
             <button type="button" className="icon-btn" onClick={() => setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'Светлая тема' : 'Тёмная тема'} title={dark ? 'Светлая тема' : 'Тёмная тема'}><Icon name={dark ? 'sun' : 'moon'} /></button>
@@ -85,6 +90,7 @@ export default function App() {
         </div>
         <Tape />
       </header>
+      {ai && <Suspense fallback={null}><Assistant route={route} onClose={() => setAi(false)} /></Suspense>}
       {find && <Palette onClose={() => setFind(false)} />}
       {menu && (
         <div className="sheet lg:hidden" role="dialog" aria-label="Меню">

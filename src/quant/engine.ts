@@ -7,7 +7,7 @@
  */
 import { makeRng } from '../lib/rng.ts'
 
-export type ModelId = 'rw' | 'garch' | 'boot' | 'ergo'
+export type ModelId = 'rw' | 'garch' | 'boot' | 'ergo' | 'ai'
 export type Garch = { mu: number; omega: number; alpha: number; beta: number; nu: number; n: number }
 export type Mode = { kind: 'crypto' | 'daily'; step: number; ctx: number; horizons: number[]; def: number; vol: number; taker: number; maker: number }
 
@@ -57,7 +57,7 @@ export function fitGarch(r: ArrayLike<number>, drift = false): Garch {
 export function garchVar(r: ArrayLike<number>, g: Garch) { let v = rms(r, r.length) ** 2 || g.omega / (1 - g.alpha - g.beta); for (let i = 0; i < r.length; i++) v = g.omega + g.alpha * (r[i] - g.mu) ** 2 + g.beta * v; return v }
 
 /* ───────── Симуляция ───────── */
-export type SimArgs = { model: Exclude<ModelId, 'ergo'>; r: Float64Array; H: number; N: number; seed: number; volWin: number; garch?: Garch; mu?: number }
+export type SimArgs = { model: Exclude<ModelId, 'ergo' | 'ai'>; r: Float64Array; H: number; N: number; seed: number; volWin: number; garch?: Garch; mu?: number }
 const LAMBDA = 0.94, BLOCK = 6
 
 export function simulate({ model, r, H, N, seed, volWin, garch, mu = 0 }: SimArgs): Float32Array {

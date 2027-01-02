@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Panel } from '../components/ui'
 import { GROUP_LABEL, REGISTRY, type AssetGroup, type RegistryAsset } from '../lib/assets'
 import { usePersistentState } from '../lib/storage'
-import { change, loadHist, modeOf, money, NoForecast, pc, setAsset, spc, type Hist, type SummaryFile } from '../quant/data'
+import { bestModel, change, loadHist, modeOf, money, NoForecast, pc, setAsset, spc, type Hist, type SummaryFile } from '../quant/data'
 import { hstat, Seg, useSeen } from '../quant/ui'
 import { forecast } from '../quant/useForecast'
 import { useFavs } from '../shell/favs'
@@ -42,11 +42,11 @@ export function Market({ stats, ready }: { stats: SummaryFile | null; ready: boo
     if (!seen || !ready) return
     let on = true; const todo = [...REGISTRY].sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group))
     const one = async () => { for (let a = todo.shift(); a && on; a = todo.shift()) { const id = a.id, m = modeOf(a); let r: Cell
-      try { const h = await loadHist(id, 60000), f = await forecast(h, { model: 'garch', H: m.def, N: 1024 }); r = { h, p: f.sum.pUp, lo: Math.expm1(f.sum.q[1]), hi: Math.expm1(f.sum.q[5]), vol: yearVol(h) } } catch (e) { r = { note: e instanceof NoForecast ? e.message : 'Источник не ответил.' } }
+      try { const h = await loadHist(id, 60000), f = await forecast(h, { model: bestModel(stats?.assets[id], m.def), H: m.def, N: 1024 }); r = { h, p: f.sum.pUp, lo: Math.expm1(f.sum.q[1]), hi: Math.expm1(f.sum.q[5]), vol: yearVol(h) } } catch (e) { r = { note: e instanceof NoForecast ? e.message : 'Источник не ответил.' } }
       if (on) set((x) => ({ ...x, [id]: r })) } }
     void Promise.all([one(), one(), one(), one()]); return () => { on = false }
   }, [seen, ready])
-  const hit = (a: RegistryAsset) => hstat(stats?.assets[a.id], modeOf(a).def)?.m.garch?.hit
+  const hit = (a: RegistryAsset) => hstat(stats?.assets[a.id], modeOf(a).def)?.m[bestModel(stats?.assets[a.id], modeOf(a).def)]?.hit
   const list = useMemo(() => {
     const l = REGISTRY.filter((a) => g === 'all' || (g === 'fav' ? favs.includes(a.id) : a.group === g)).sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group))
     if (!sort || view === 'tiles') return l
@@ -75,7 +75,7 @@ export function Market({ stats, ready }: { stats: SummaryFile | null; ready: boo
                 <td className="r"><a href={'#/analyze/' + a.id} className="link text-fg-2" onClick={(e) => e.stopPropagation()}>анализ</a></td>
               </tr>) })}</tbody></table></div>}
       </div>
-      <p className="mt-4 text-[13px] leading-relaxed text-fg-3">Вероятность и интервал: монеты на 2 часа вперёд, остальные на 5 торговых дней. Модель GARCH, 1 024 пути на актив.{view === 'table' ? ' Волатильность годовая. «Угадано раньше»: доля верных направлений на истории, у монетки 50 %. Акции растут чаще, чем падают, поэтому 53–56 % у них ещё не заслуга модели.' : ''}</p>
+      <p className="mt-4 text-[13px] leading-relaxed text-fg-3">Вероятность и интервал: монеты на 2 часа вперёд, остальные на 5 торговых дней. Модель GARCH, там, где это помогло на проверке, с поправкой ИИ, 1 024 пути на актив.{view === 'table' ? ' Волатильность годовая. «Угадано раньше»: доля верных направлений на истории, у монетки 50 %. Акции растут чаще, чем падают, поэтому 53–56 % у них ещё не заслуга модели.' : ''}</p>
     </Panel>
   )
 }

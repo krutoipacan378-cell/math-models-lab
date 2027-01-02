@@ -2,6 +2,7 @@
 // Прогнозы одного актива не перекрываются: следующий начинается там, где закончился предыдущий.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { crps, CRYPTO, DAILY, fitGarch, logReturns, logScore, race, simulate, stepVol, summarize, terminal, type Garch, type ModelId } from '../src/quant/engine.ts'
+import { stretch } from '../src/quant/corrector.ts'
 import { blockCi, brier, holm, logLoss, wilson } from '../src/quant/score.ts'
 
 const ASSETS = JSON.parse(readFileSync('src/lib/assets.config.json', 'utf8')).assets as { id: string; name: string; group: string }[]
@@ -22,6 +23,8 @@ for (const a of ASSETS.filter(only1)) {
   const d = load(file), r = logReturns(d.c); if (crypto) for (let i = 1; i < d.n; i++) if (d.t[i] - d.t[i - 1] !== 300) r[i - 1] = 0 // разрыв в данных не доходность
   const need = crypto ? 8640 : 1000, back = crypto ? 1000 : 1000, t0 = Date.now()
   if (d.n < need + 60) { sum.assets[a.id] = { skip: `мало истории: ${d.n} дней, для проверки нужно ${need + 60}` }; console.log(a.id, 'мало истории', d.n); continue }
+  // множитель разброса от ИИ-корректора: каждый посчитан сетью, не видевшей будущего (scripts/corrector.ts run)
+  const kf = `research/out/corr_${a.id}.json`, K = existsSync(kf) ? JSON.parse(readFileSync(kf, 'utf8')) as Record<string, [number, number][]> : null
   const hs: any = {}, detail: any = { id: a.id, models: MODELS, h: {} }
   for (const H of mode.horizons) {
     const at: number[] = []
@@ -30,7 +33,7 @@ for (const a of ASSETS.filter(only1)) {
     // тест нейросети снят чуть раньше: моменты, которых в нём нет, убираем у всех моделей, чтобы сравнивать на одном и том же
     const ef0 = `research/out/ergo_test_${a.id}.json`
     if (crypto && existsSync(ef0)) { const have = new Set((JSON.parse(readFileSync(ef0, 'utf8')) as number[][]).map((e) => e[0])), both = at.filter((i) => have.has(d.t[i] + 300)); if (at.length - both.length <= 3) { if (both.length < at.length) console.log(a.id, 'без последних моментов:', at.length - both.length); at.splice(0, at.length, ...both) } }
-    const R: Record<string, Row> = { rw: empty(), garch: empty(), boot: empty() }, y: number[] = [], rc = SETUPS.map(() => ({ said: [0, 0, 0], was: [0, 0, 0] }))
+    const kt = new Map(K?.[H] ?? []), R: Record<string, Row> = { rw: empty(), garch: empty(), boot: empty(), ai: empty() }, y: number[] = [], rc = SETUPS.map(() => ({ said: [0, 0, 0], was: [0, 0, 0] }))
     let g: Garch | null = null, fitted = -1e9
     for (const i of at) {
       if (i - fitted >= (crypto ? 2016 : 60)) { g = fitGarch(r.subarray(i - need, i), !crypto); fitted = i }
@@ -39,6 +42,7 @@ for (const a of ASSETS.filter(only1)) {
         const P = simulate({ model: m, r: past, H, N, seed: hash(a.id + H + m) ^ i, volWin: mode.vol, garch: g!, mu: g!.mu }), T = terminal(P, H), s = summarize(P, H), o = R[m]
         o.p.push(s.pUp); o.ls.push(logScore(T, x)); o.cr.push(crps(T, x)); o.q.push(s.q)
         if (m === 'garch') {
+          { const lk = kt.get(d.t[i] + (crypto ? 300 : 0)) ?? 0, A = lk ? stretch(P.slice(), H, Math.exp(lk), g!.mu) : P, At = lk ? terminal(A, H) : T, z = lk ? summarize(A, H) : s, q = R.ai; q.p.push(z.pUp); q.ls.push(logScore(At, x)); q.cr.push(crps(At, x)); q.q.push(z.q) }
           const sd = (s.q[4] - s.q[2]) / 1.349, sv = stepVol(P, H)
           SETUPS.forEach(([ks, kt], j) => {
             const st = ks * sd, tk = kt * sd, w = race(P, H, 1, st, tk, 0, sv), e = rc[j]; e.said[0] += w.stop; e.said[1] += w.take; e.said[2] += w.none
@@ -47,7 +51,7 @@ for (const a of ASSETS.filter(only1)) {
         }
       }
     }
-    const n = y.length, t = at.map((i) => d.t[i] + (crypto ? 300 : 0)), names: ModelId[] = [...MODELS], ef = `research/out/ergo_test_${a.id}.json`
+    const n = y.length, t = at.map((i) => d.t[i] + (crypto ? 300 : 0)), names: ModelId[] = [...MODELS, ...(kt.size ? ['ai' as const] : [])], ef = `research/out/ergo_test_${a.id}.json`
     if (crypto && existsSync(ef)) { const by = new Map((JSON.parse(readFileSync(ef, 'utf8')) as number[][]).map((e) => [e[0], e])); if (t.every((v) => by.has(v))) { const o = (R.ergo = empty()); for (const v of t) { const e = by.get(v)!; o.p.push(e[1]); o.ls.push(e[2]); o.cr.push(e[3]); o.q.push(e.slice(4).map((z) => z / 1e6)) } names.push('ergo') } else console.log(a.id, 'Ergodic: моменты не совпали', t.filter((v) => !by.has(v)).length) }
     const up = y.map((v) => v > 0), stat: any = {}
     for (const m of names) {
@@ -56,10 +60,10 @@ for (const a of ASSETS.filter(only1)) {
       stat[m] = { brier: rd(brier(o.p, up), 5), logloss: rd(logLoss(o.p, up), 5), ls: rd(avg(o.ls), 4), crps: +avg(o.cr).toPrecision(4), cov, hit: rd(k / n), hitCi: wilson(k, n).map((z) => rd(z)), edge: [edge.mean, edge.lo, edge.hi, edge.p].map((z) => rd(z, 6)), vsGarch: vg && [vg.mean, vg.lo, vg.hi, vg.p].map((z) => rd(z, 5)) }
     }
     hs[H] = { n, from: t[0], to: t[n - 1], up: rd(up.filter(Boolean).length / n), m: stat, race: SETUPS.map(([s, k], j) => ({ s, k, said: rc[j].said.map((z) => rd(z / n)), was: rc[j].was.map((z) => rd(z / n)), ci: rc[j].was.map((z) => wilson(z, n).map((q) => rd(q))) })) }
-    detail.h[H] = { t, s: at.map((i) => +d.c[i].toPrecision(7)), r: y.map((v) => Math.round(v * 1e6)), m: Object.fromEntries(names.map((m) => [m, { p: R[m].p.map((v) => rd(v, 3)), ...(m === 'garch' || m === 'ergo' ? { q: R[m].q.map((q) => q.map((v) => Math.round(v * 1e5))) } : {}) }])) }
+    detail.h[H] = { t, s: at.map((i) => +d.c[i].toPrecision(7)), r: y.map((v) => Math.round(v * 1e6)), m: Object.fromEntries(names.map((m) => [m, { p: R[m].p.map((v) => rd(v, 3)), ...(m === 'garch' || m === 'ergo' || m === 'ai' ? { q: R[m].q.map((q) => q.map((v) => Math.round(v * 1e5))) } : {}) }])) }
   }
   sum.assets[a.id] = { name: a.name, mode: mode.kind, h: hs, garch: fitGarch(r.slice(-need), !crypto), garchTo: d.t[d.n - 1] }
-  const v = hs[mode.def].m.ergo?.vsGarch; sum.assets[a.id].def = v && v[1] > 0 ? 'ergo' : 'garch'
+  const v = hs[mode.def].m.ergo?.vsGarch; sum.assets[a.id].def = v && v[1] > 0 ? 'ergo' : 'garch'; const w = hs[mode.def].m.ai?.vsGarch; if (w && w[1] > 0) sum.assets[a.id].def = 'ai'
   writeFileSync(`${OUT}/bt/${a.id}.json`, JSON.stringify(detail))
   console.log(a.id, ((Date.now() - t0) / 1000).toFixed(0) + ' c', mode.horizons.map((H) => `${H}: n ${hs[H].n} ` + Object.entries(hs[H].m).map(([m, s]: any) => `${m} brier ${s.brier} ls ${s.ls} cov80 ${s.cov[1].k}`).join(' | ')).join('\n    '))
 }

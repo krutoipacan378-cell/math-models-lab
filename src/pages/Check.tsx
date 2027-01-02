@@ -35,7 +35,7 @@ export function Check() {
         </div>
         <div className="q-bar">
           {mode.horizons.length > 1 && <Ctl label="Срок"><Seg label="Срок" value={H} set={c.setH} items={horizonItems(a)} /></Ctl>}
-          <Ctl label="Модель"><Seg label="Модель" value={model} set={c.setModel} items={(['garch', ...(c.hasErgo ? ['ergo'] : []), 'boot', 'rw'] as const).map((m) => [m, MODEL_NAME[m]] as [typeof model, string])} /></Ctl>
+          <Ctl label="Модель"><Seg label="Модель" value={model} set={c.setModel} items={(['ai', 'garch', ...(c.hasErgo ? ['ergo'] : []), 'boot', 'rw'] as const).map((m) => [m, MODEL_NAME[m]] as [typeof model, string])} /></Ctl>
         </div>
       </section>
 
@@ -46,7 +46,7 @@ export function Check() {
         { label: 'Логарифмическая ошибка', value: c4(st.logloss), hint: 'у монетки 0,6931, меньше значит лучше' },
       ]} />}
 
-      <Live gap={gaps(j.book, a.id, mode.kind === 'crypto' ? 24 : 1, 300)} wait={(j.book?.f ?? []).filter((f) => f.a === a.id && !j.book!.r.has(f.id)).length} live={live} state={j.state} mode={mode} H={mode.kind === 'crypto' ? 24 : 1} model={MODEL_NAME[model]} />
+      <Live gap={gaps(j.book, a.id, mode.kind === 'crypto' ? 24 : 1, 300)} wait={(j.book?.f ?? []).filter((f) => f.a === a.id && f.m.startsWith(model) && !j.book!.r.has(f.id)).length} live={live} state={j.state} mode={mode} H={mode.kind === 'crypto' ? 24 : 1} model={MODEL_NAME[model]} />
 
       {hs && st && <>
         <div className="q-two">
